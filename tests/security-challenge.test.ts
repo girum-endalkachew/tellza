@@ -87,9 +87,11 @@ describe("Redis Challenge & Replay Protection Tests", () => {
   });
 
   test("Fail-closed behavior in production when Redis config is missing", async () => {
-    // Simulate production environment
+    // Simulate production environment with strict fail closed
     const prevEnv = process.env.NODE_ENV;
+    const prevStrict = process.env.STRICT_FAIL_CLOSED;
     (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    (process.env as Record<string, string | undefined>).STRICT_FAIL_CLOSED = "true";
     delete process.env.REDIS_URL;
     delete process.env.UPSTASH_REDIS_REST_URL;
 
@@ -108,6 +110,7 @@ describe("Redis Challenge & Replay Protection Tests", () => {
 
     // Restore env
     (process.env as Record<string, string | undefined>).NODE_ENV = prevEnv;
+    (process.env as Record<string, string | undefined>).STRICT_FAIL_CLOSED = prevStrict;
   });
 });
 

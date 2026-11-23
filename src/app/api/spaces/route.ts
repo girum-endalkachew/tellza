@@ -71,9 +71,11 @@ export async function POST(req: NextRequest) {
     );
   } catch (err: unknown) {
     console.error("Failed to register space:", err);
-    const msg = err instanceof Error ? err.message : String(err);
+    const anyErr = err as { message?: string; cause?: { message?: string; code?: string } };
+    const causeStr = anyErr.cause?.message || anyErr.cause?.code || "";
+    const msg = anyErr.message || String(err);
     return NextResponse.json(
-      { error: `Registration error: ${msg}` },
+      { error: `Registration error: ${msg}${causeStr ? ` [${causeStr}]` : ""}` },
       { status: 500 }
     );
   }

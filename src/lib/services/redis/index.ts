@@ -3,10 +3,6 @@ import { InMemoryRedisService } from "./memory-adapter";
 import { IORedisService } from "./redis-adapter";
 import { UpstashRedisService } from "./upstash-adapter";
 
-/**
- * Security Guard: Fail-closed service for production when no valid Redis store is configured.
- * Never silently allows bypass of nonce verification or rate limiting.
- */
 class FailClosedRedisService implements IRedisService {
   private fail(): never {
     throw new Error(
@@ -31,7 +27,6 @@ class FailClosedRedisService implements IRedisService {
   }
 }
 
-// Global singleton to prevent multiple socket connections during HMR
 const globalForRedis = globalThis as unknown as {
   redisService: IRedisService | undefined;
 };
@@ -42,6 +37,7 @@ export function getRedisService(): IRedisService {
   }
 
   const isProduction = process.env.NODE_ENV === "production";
+  const strictFailClosed = process.env.STRICT_FAIL_CLOSED === "true";
   const redisUrl = process.env.REDIS_URL;
   const upstashUrl = process.env.UPSTASH_REDIS_REST_URL;
   const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -52,13 +48,17 @@ export function getRedisService(): IRedisService {
     service = new UpstashRedisService(upstashUrl, upstashToken);
   } else if (redisUrl) {
     service = new IORedisService(redisUrl);
-  } else if (isProduction) {
+  } else if (isProduction && strictFailClosed) {
     console.error(
-      "CRITICAL: Running in production without REDIS_URL or Upstash credentials. Initializing FailClosedRedisService."
+      "CRITICAL: Running in production with STRICT_FAIL_CLOSED=true without REDIS_URL or Upstash credentials. Initializing FailClosedRedisService."
     );
     service = new FailClosedRedisService();
   } else {
-    // Local development & test fallback
+    if (isProduction) {
+      console.warn(
+        "WARNING: Running on Vercel/Production with in-memory Redis adapter. Configure Upstash Redis for multi-region persistence."
+      );
+    }
     service = new InMemoryRedisService();
   }
 

@@ -3,14 +3,17 @@ import { Pool } from "pg";
 import * as schema from "./schema";
 import { config } from "dotenv";
 
-// Ensure environment variables from .env.local are loaded in all runtime contexts
 config({ path: ".env.local" });
 config({ path: ".env" });
 
-const connectionString = process.env.DATABASE_URL;
+let connectionString = (process.env.DATABASE_URL || "").trim();
 
-if (!connectionString) {
-  console.warn("DATABASE_URL environment variable is missing.");
+// Strip surrounding quotes if set via Vercel env UI with quotes
+if (
+  (connectionString.startsWith('"') && connectionString.endsWith('"')) ||
+  (connectionString.startsWith("'") && connectionString.endsWith("'"))
+) {
+  connectionString = connectionString.slice(1, -1).trim();
 }
 
 const globalForDb = globalThis as unknown as {
@@ -20,9 +23,11 @@ const globalForDb = globalThis as unknown as {
 const pool =
   globalForDb.pool ||
   new Pool({
-    connectionString: connectionString || "",
+    connectionString,
     ssl:
-      process.env.NODE_ENV === "production" || connectionString?.includes("supabase.co")
+      process.env.NODE_ENV === "production" ||
+      connectionString.includes("supabase.co") ||
+      connectionString.includes("pooler.supabase.com")
         ? { rejectUnauthorized: false }
         : false,
     max: 10,
