@@ -71,8 +71,9 @@ export async function POST(req: NextRequest) {
     );
   } catch (err: unknown) {
     console.error("Failed to register space:", err);
+    const msg = err instanceof Error ? err.message : String(err);
     return NextResponse.json(
-      { error: "Internal server error registering space" },
+      { error: `Registration error: ${msg}` },
       { status: 500 }
     );
   }

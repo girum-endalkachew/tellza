@@ -1,6 +1,11 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "./schema";
+import { config } from "dotenv";
+
+// Ensure environment variables from .env.local are loaded in all runtime contexts
+config({ path: ".env.local" });
+config({ path: ".env" });
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -8,7 +13,6 @@ if (!connectionString) {
   console.warn("DATABASE_URL environment variable is missing.");
 }
 
-// Reuse connection pool in development to prevent connection exhaustion
 const globalForDb = globalThis as unknown as {
   pool: Pool | undefined;
 };
