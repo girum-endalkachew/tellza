@@ -4,12 +4,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --color-ocean-teal: #176f80;
-  --color-lagoon: #3aa6ad;
-  --color-clear-sky: #a9d8e2;
-  --color-sea-glass: #e0f1ef;
-  --color-cloud-white: #f6faf9;
-  --color-deep-current: #102a31;
+  --color-neon-lime: #d9ff3a;
+  --color-royal-blue: #0245ec;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -42,77 +38,77 @@
 }
 
 :root {
-  /* Ocean & Sky Light Appearance */
-  --background: #f6faf9; /* Cloud White */
-  --foreground: #102a31; /* Deep Current */
+  /* High-Contrast Royal Blue & Neon Lime Light Canvas */
+  --background: #f8fafc;
+  --foreground: #060913;
 
   --card: #ffffff;
-  --card-foreground: #102a31;
+  --card-foreground: #060913;
 
   --popover: #ffffff;
-  --popover-foreground: #102a31;
+  --popover-foreground: #060913;
 
-  --primary: #176f80; /* Ocean Teal */
-  --primary-foreground: #f6faf9;
+  --primary: #0245ec; /* Royal Blue */
+  --primary-foreground: #ffffff;
 
-  --secondary: #e0f1ef; /* Sea Glass */
-  --secondary-foreground: #102a31;
+  --secondary: #edf2fe;
+  --secondary-foreground: #0245ec;
 
-  --muted: #edf6f5;
-  --muted-foreground: #4a6d75;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
 
-  --accent: #e0f1ef;
-  --accent-foreground: #176f80;
+  --accent: #d9ff3a; /* Neon Lime */
+  --accent-foreground: #060913;
 
-  --destructive: #d44c47;
+  --destructive: #ef4444;
   --destructive-foreground: #ffffff;
 
-  --border: #d7e8e5;
-  --input: #eaf3f2;
-  --ring: #3aa6ad; /* Lagoon */
+  --border: #e2e8f0;
+  --input: #f1f5f9;
+  --ring: #0245ec;
   --radius: 0.75rem;
 }
 
 .dark {
-  /* Ocean & Sky Dark Appearance - Crafted using Deep Current */
-  --background: #102a31; /* Deep Current */
-  --foreground: #f6faf9; /* Cloud White */
+  /* Signature Dark Appearance — Deep Midnight Obsidian with Electric Neon Lime & Royal Blue */
+  --background: #060812;
+  --foreground: #f8fafc;
 
-  --card: #15363f; /* Deep Current 1-level elevation */
-  --card-foreground: #f6faf9;
+  --card: #0d1122;
+  --card-foreground: #f8fafc;
 
-  --popover: #15363f;
-  --popover-foreground: #f6faf9;
+  --popover: #0d1122;
+  --popover-foreground: #f8fafc;
 
-  --primary: #3aa6ad; /* Lagoon */
-  --primary-foreground: #0c2026;
+  --primary: #d9ff3a; /* Neon Lime — high visibility, electric */
+  --primary-foreground: #060812;
 
-  --secondary: #1a424d;
-  --secondary-foreground: #e0f1ef;
+  --secondary: #121a36;
+  --secondary-foreground: #d9ff3a;
 
-  --muted: #173b45;
-  --muted-foreground: #8cb4be;
+  --muted: #0e152c;
+  --muted-foreground: #8a9bb8;
 
-  --accent: #1e4b57;
-  --accent-foreground: #a9d8e2;
+  --accent: #0245ec; /* Royal Blue */
+  --accent-foreground: #ffffff;
 
   --destructive: #f87171;
-  --destructive-foreground: #0c2026;
+  --destructive-foreground: #060812;
 
-  --border: #1e4a55;
-  --input: #173d47;
-  --ring: #3aa6ad;
+  --border: #182242;
+  --input: #0f162e;
+  --ring: #d9ff3a;
   --radius: 0.75rem;
 }
 
-/* Subtle atmospheric surface reflections without excessive gradients */
+/* Atmospheric elevation */
 .surface-card {
   background-color: var(--card);
   color: var(--card-foreground);
   border: 1px solid var(--border);
-  box-shadow: 0 4px 20px -2px rgba(16, 42, 49, 0.05);
+  box-shadow: 0 4px 20px -2px rgba(2, 69, 236, 0.04);
 }
 
 .dark .surface-card {
-  box-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.45);
 }

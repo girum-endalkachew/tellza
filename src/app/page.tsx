@@ -85,12 +85,36 @@ export default function HomePage() {
 
     try {
       setIsSubmitting(true);
-      const newSpace = await createSpace(
-        cleanName,
-        cleanHandle,
+      // Generate client-side cryptographic keypairs
+      const { generateSpaceIdentity } = await import("@/lib/crypto/keys");
+      const { saveSpaceIdentity } = await import("@/lib/vault/indexeddb");
+      const identity = generateSpaceIdentity(cleanHandle, cleanName);
+
+      // Register space public keys with Supabase PostgreSQL
+      const res = await fetch("/api/spaces", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          spaceId: identity.spaceId,
+          handle: identity.handle,
+          displayName: identity.displayName,
+          publicSigningKey: identity.signing.publicKey,
+          publicEncryptionKey: identity.encryption.publicKey,
+        }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Failed to register space on server");
+      }
+
+      // Save full identity (including private keys) to local browser IndexedDB vault
+      await saveSpaceIdentity(
+        identity,
         vaultPassphrase.trim() ? vaultPassphrase.trim() : undefined
       );
-      router.push(`/inbox/${newSpace.spaceId}`);
+
+      router.push(`/inbox/${identity.spaceId}`);
     } catch (err: unknown) {
       setIsSubmitting(false);
       setFormError(err instanceof Error ? err.message : "Failed to generate cryptographic space");
@@ -167,9 +191,9 @@ export default function HomePage() {
     <div className="min-h-screen flex flex-col justify-between p-4 sm:p-6 md:p-8 max-w-5xl mx-auto w-full">
       {/* Product Top Header */}
       <header className="flex items-center justify-between py-2 border-b border-border/40 mb-8 sm:mb-12">
-        <div className="flex items-center gap-2">
-          <div className="h-7 w-7 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center">
-            <span className="w-2.5 h-2.5 rounded-full bg-primary" />
+        <div className="flex items-center gap-2.5">
+          <div className="h-8 w-8 rounded-lg bg-[#0245EC] flex items-center justify-center shadow-xs">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#D9FF3A]" />
           </div>
           <span className="font-semibold tracking-tight text-xl text-foreground font-mono">
             tellza
