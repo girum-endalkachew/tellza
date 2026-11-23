@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { useVault } from "@/lib/vault/vault-context";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import { TellzaLogo } from "@/components/tellza-logo";
 import {
   ShieldCheck,
   KeyRound,
@@ -193,12 +194,7 @@ export default function HomePage() {
       {/* Product Top Header */}
       <header className="flex items-center justify-between py-2 border-b border-border/40 mb-8 sm:mb-12">
         <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-lg bg-[#2563EB] flex items-center justify-center shadow-xs">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#38BDF8]" />
-          </div>
-          <span className="font-semibold tracking-tight text-xl text-foreground font-mono">
-            tellza
-          </span>
+          <TellzaLogo size={34} showText textClassName="text-xl" />
         </div>
 
         <div className="flex items-center gap-3">

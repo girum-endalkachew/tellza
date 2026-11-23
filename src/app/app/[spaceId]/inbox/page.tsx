@@ -12,6 +12,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { LinkKitModal } from "@/components/signature/link-kit-modal";
 import { AnswerCardModal } from "@/components/signature/answer-card-modal";
+import { TellzaLogo } from "@/components/tellza-logo";
 import {
   Inbox,
   Star,
@@ -441,12 +442,7 @@ function InboxDashboardContent({
             {/* Tellza Brand Header */}
             <div className="flex items-center justify-between">
               <Link href="/" className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-lg bg-[#2563EB] flex items-center justify-center shadow-xs">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#38BDF8]" />
-                </div>
-                <span className="font-semibold tracking-tight text-xl text-foreground font-mono">
-                  tellza
-                </span>
+                <TellzaLogo size={32} showText textClassName="text-xl" />
               </Link>
             </div>
 

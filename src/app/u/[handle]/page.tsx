@@ -8,6 +8,7 @@ import { encryptForSpace, decryptWithSpace } from "@/lib/crypto/encryption";
 import { generateSpaceIdentity } from "@/lib/crypto/keys";
 import { LinkKitModal } from "@/components/signature/link-kit-modal";
 import { QuestionPromptStudio } from "@/components/signature/question-prompt-studio";
+import { TellzaLogo } from "@/components/tellza-logo";
 import {
   ShieldCheck,
   Send,
@@ -274,10 +275,7 @@ function PublicSpaceContent({
       {/* Header */}
       <header className="flex items-center justify-between py-2 border-b border-border/40 mb-6">
         <Link href="/" className="flex items-center gap-2">
-          <div className="h-7 w-7 rounded-lg bg-[#2563EB] flex items-center justify-center shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-[#38BDF8]" />
-          </div>
-          <span className="font-semibold text-lg text-foreground font-mono">tellza</span>
+          <TellzaLogo size={30} showText textClassName="text-lg" />
         </Link>
         <div className="flex items-center gap-2">
           <Button

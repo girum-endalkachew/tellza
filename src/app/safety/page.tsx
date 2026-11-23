@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import { TellzaLogo } from "@/components/tellza-logo";
 import { ArrowLeft, ShieldCheck, HeartHandshake, Eye, Flag, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -11,7 +12,8 @@ export default function SafetyPage() {
           href="/"
           className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <TellzaLogo size={22} />
+          <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Tellza</span>
         </Link>
         <span className="font-semibold text-xs tracking-tight text-primary flex items-center gap-1.5 uppercase font-mono">

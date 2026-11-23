@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useVault } from "@/lib/vault/vault-context";
+import { TellzaLogo } from "@/components/tellza-logo";
 import {
   User,
   Shield,
@@ -56,10 +57,11 @@ export default function SettingsLayout({
         <div className="flex items-center gap-3">
           <Link
             href={activeSpace ? `/app/${activeSpace.spaceId}/inbox` : "/"}
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+            className="flex items-center gap-2 p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
             title="Back to Inbox"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <TellzaLogo size={24} />
+            <ArrowLeft className="w-4 h-4" />
           </Link>
           <div className="flex items-center gap-2">
             <span className="font-semibold text-sm tracking-tight">Space Settings</span>

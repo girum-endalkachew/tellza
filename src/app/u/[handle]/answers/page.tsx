@@ -4,6 +4,7 @@ import React, { useEffect, useState, use, Suspense } from "react";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import { TellzaLogo } from "@/components/tellza-logo";
 import { Sparkles, ArrowLeft, MessageSquare, ExternalLink, AlertCircle } from "lucide-react";
 
 interface PublicAnswerItem {
@@ -57,6 +58,9 @@ function AnswersListContent({
       {/* Header */}
       <header className="flex items-center justify-between py-2 border-b border-border/40 mb-6">
         <div className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-2">
+            <TellzaLogo size={26} />
+          </Link>
           <Link href={`/u/${handle}`} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to @{handle}</span>

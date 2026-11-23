@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Copy, Check, Share2, X, Download, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { TellzaLogo } from "@/components/tellza-logo";
 
 interface LinkKitModalProps {
   handle: string;
@@ -47,9 +48,7 @@ export function LinkKitModal({ handle, displayName, isOpen, onClose }: LinkKitMo
       <div className="bg-card border border-border rounded-2xl max-w-md w-full p-6 shadow-xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
         <div className="flex items-center justify-between border-b border-border/50 pb-3">
           <div className="flex items-center gap-2">
-            <div className="h-6 w-6 rounded-md bg-[#2563EB] flex items-center justify-center">
-              <span className="w-2 h-2 rounded-full bg-[#38BDF8]" />
-            </div>
+            <TellzaLogo size={24} />
             <span className="font-bold text-sm text-foreground">Tellza Link Kit</span>
           </div>
           <button

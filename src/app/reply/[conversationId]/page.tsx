@@ -4,6 +4,7 @@ import React, { useEffect, useState, use, Suspense } from "react";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import { TellzaLogo } from "@/components/tellza-logo";
 import { decryptWithSpace } from "@/lib/crypto/encryption";
 import type { EncryptedEnvelope } from "@/lib/crypto/types";
 import {
@@ -119,10 +120,7 @@ function ReplyContent({
       {/* Header */}
       <header className="flex items-center justify-between py-2 border-b border-border/40 mb-8">
         <Link href="/" className="flex items-center gap-2">
-          <div className="h-7 w-7 rounded-lg bg-[#2563EB] flex items-center justify-center shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-[#38BDF8]" />
-          </div>
-          <span className="font-semibold text-lg text-foreground font-mono">tellza</span>
+          <TellzaLogo size={30} showText textClassName="text-lg" />
         </Link>
         <ThemeToggle />
       </header>
