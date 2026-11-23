@@ -7,6 +7,8 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { encryptForSpace } from "@/lib/crypto/encryption";
 import { generateSpaceIdentity } from "@/lib/crypto/keys";
+import { LinkKitModal } from "@/components/signature/link-kit-modal";
+import { QuestionPromptStudio } from "@/components/signature/question-prompt-studio";
 import {
   ShieldCheck,
   Send,
@@ -17,6 +19,7 @@ import {
   Check,
   ArrowRight,
   MessageSquare,
+  Share2,
 } from "lucide-react";
 
 interface PublicSpaceData {
@@ -60,6 +63,7 @@ function PublicSpaceContent({
   } | null>(null);
 
   const [copiedLink, setCopiedLink] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
 
   useEffect(() => {
     async function loadProfile() {
@@ -197,7 +201,18 @@ function PublicSpaceContent({
           </div>
           <span className="font-semibold text-lg text-foreground font-mono">tellza</span>
         </Link>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <Button
+            onClick={() => setShowShareModal(true)}
+            variant="outline"
+            size="sm"
+            className="text-xs h-8 rounded-lg flex items-center gap-1.5"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            <span>Share</span>
+          </Button>
+          <ThemeToggle />
+        </div>
       </header>
 
       {/* Main Content */}
@@ -240,6 +255,10 @@ function PublicSpaceContent({
                 )}
 
                 <form onSubmit={handleSendMessage} className="space-y-4">
+                  {space.acceptsMessages && (
+                    <QuestionPromptStudio onSelectPrompt={(text) => setMessageText(text)} />
+                  )}
+
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
                       <span>Write honestly and respectfully</span>
@@ -389,6 +408,16 @@ function PublicSpaceContent({
           )}
         </AnimatePresence>
       </main>
+
+      {/* Link Kit Sharing Modal */}
+      {space && (
+        <LinkKitModal
+          handle={space.handle}
+          displayName={space.displayName}
+          isOpen={showShareModal}
+          onClose={() => setShowShareModal(false)}
+        />
+      )}
 
       {/* Footer */}
       <footer className="py-4 text-center border-t border-border/30 mt-8">

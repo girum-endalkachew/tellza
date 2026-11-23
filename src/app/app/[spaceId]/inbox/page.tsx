@@ -1,0 +1,918 @@
+"use client";
+
+import React, { useEffect, useState, use, useCallback, Suspense } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "motion/react";
+import { useVault } from "@/lib/vault/vault-context";
+import { signCanonicalRequest } from "@/lib/crypto/keys";
+import { decryptWithSpace, encryptForSpace } from "@/lib/crypto/encryption";
+import type { EncryptedEnvelope } from "@/lib/crypto/types";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Button } from "@/components/ui/button";
+import { LinkKitModal } from "@/components/signature/link-kit-modal";
+import { AnswerCardModal } from "@/components/signature/answer-card-modal";
+import {
+  Inbox,
+  Star,
+  Archive,
+  Trash2,
+  Reply,
+  Lock,
+  Mail,
+  MailOpen,
+  Search,
+  ExternalLink,
+  ShieldCheck,
+  AlertCircle,
+  CheckCircle2,
+  Send,
+  Sparkles,
+  Share2,
+  BarChart3,
+  Settings,
+  ArrowLeft,
+  QrCode,
+} from "lucide-react";
+
+interface InboxMessageItem {
+  id: string;
+  envelope: EncryptedEnvelope;
+  state: {
+    isRead: boolean;
+    isStarred: boolean;
+    isArchived: boolean;
+    readAt: string | null;
+  };
+  createdAt: string;
+  conversation?: {
+    conversationId: string;
+    senderPublicEncryptionKey: string;
+    hasReply: boolean;
+  } | null;
+  decryptedText?: string;
+  decryptionError?: string;
+}
+
+function InboxDashboardContent({
+  params,
+}: {
+  params: Promise<{ spaceId: string }>;
+}) {
+  const resolvedParams = use(params);
+  const spaceId = resolvedParams.spaceId;
+  const router = useRouter();
+
+  const { status, spaces, activeSpace, unlockVault, switchSpace, lockVault } = useVault();
+
+  const [loading, setLoading] = useState(true);
+  const [messagesList, setMessagesList] = useState<InboxMessageItem[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  // Active view filter in left sidebar: "inbox" | "starred" | "archived"
+  const [activeNav, setActiveNav] = useState<"inbox" | "starred" | "archived">("inbox");
+  const [subFilter, setSubFilter] = useState<"all" | "unread" | "starred">("all");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Selected message for Reading Pane (desktop) / Detail View (mobile)
+  const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
+
+  // Inline Reply state
+  const [inlineReplyText, setInlineReplyText] = useState("");
+  const [isSendingReply, setIsSendingReply] = useState(false);
+  const [replySuccessMessage, setReplySuccessMessage] = useState<string | null>(null);
+
+  // Link Kit & Answer Publishing Modals
+  const [showLinkKit, setShowLinkKit] = useState(false);
+  const [publishingMessage, setPublishingMessage] = useState<InboxMessageItem | null>(null);
+
+  // Vault Unlock State (if device locked)
+  const [unlockPass, setUnlockPass] = useState("");
+  const [isUnlocking, setIsUnlocking] = useState(false);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
+
+  // Find target space identity in local vault
+  const currentIdentity = spaces.find((s) => s.spaceId === spaceId) || activeSpace;
+
+  const fetchAndDecryptInbox = useCallback(async () => {
+    if (!currentIdentity || !currentIdentity.signing.privateKey) {
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError(null);
+
+      // 1. Request fresh challenge
+      const chalRes = await fetch("/api/auth/challenge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ spaceId }),
+      });
+
+      if (!chalRes.ok) {
+        throw new Error("Failed to receive authentication challenge from server");
+      }
+      const { nonce, timestamp } = await chalRes.json();
+
+      // 2. Sign canonical authorization request
+      const payload = {
+        spaceId,
+        action: "READ_INBOX" as const,
+        nonce,
+        timestamp,
+      };
+      const signature = signCanonicalRequest(currentIdentity.signing.privateKey, payload);
+
+      // 3. Retrieve encrypted messages
+      const inboxRes = await fetch("/api/inbox/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ spaceId, signature, payload }),
+      });
+
+      if (!inboxRes.ok) {
+        const errData = await inboxRes.json().catch(() => ({}));
+        throw new Error(errData.error || "Failed to authenticate inbox access");
+      }
+
+      const { messages } = (await inboxRes.json()) as { messages: InboxMessageItem[] };
+
+      // 4. Decrypt client-side using owner's private encryption key
+      const decrypted = messages.map((msg) => {
+        try {
+          const text = decryptWithSpace(currentIdentity.encryption.privateKey, msg.envelope);
+          return { ...msg, decryptedText: text };
+        } catch {
+          return {
+            ...msg,
+            decryptionError: "Failed to authenticate or decrypt this message payload.",
+          };
+        }
+      });
+
+      setMessagesList(decrypted);
+
+      // Auto-select first message on desktop if none selected
+      if (decrypted.length > 0 && !selectedMessageId) {
+        setSelectedMessageId(decrypted[0].id);
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to load inbox");
+    } finally {
+      setLoading(false);
+    }
+  }, [currentIdentity, spaceId, selectedMessageId]);
+
+  useEffect(() => {
+    if (status === "unlocked" && currentIdentity?.signing.privateKey) {
+      fetchAndDecryptInbox();
+    } else if (status !== "loading") {
+      setLoading(false);
+    }
+  }, [status, currentIdentity, fetchAndDecryptInbox]);
+
+  const handleUnlock = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsUnlocking(true);
+    setUnlockError(null);
+    try {
+      const ok = await unlockVault(unlockPass);
+      if (!ok) {
+        setUnlockError("Incorrect local passphrase");
+      }
+    } catch (err: unknown) {
+      setUnlockError(err instanceof Error ? err.message : "Failed to unlock");
+    } finally {
+      setIsUnlocking(false);
+    }
+  };
+
+  const handleUpdateMessageState = async (
+    messageId: string,
+    action: "MARK_READ" | "MARK_UNREAD" | "STAR" | "UNSTAR" | "ARCHIVE" | "RESTORE" | "DELETE"
+  ) => {
+    if (!currentIdentity?.signing.privateKey) return;
+
+    try {
+      const chalRes = await fetch("/api/auth/challenge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ spaceId }),
+      });
+      const { nonce, timestamp } = await chalRes.json();
+
+      const payload = {
+        spaceId,
+        action,
+        nonce,
+        timestamp,
+        details: { messageId },
+      };
+      const signature = signCanonicalRequest(currentIdentity.signing.privateKey, payload);
+
+      await fetch("/api/inbox/state", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ spaceId, signature, payload }),
+      });
+
+      if (action === "DELETE") {
+        setMessagesList((prev) => prev.filter((m) => m.id !== messageId));
+        if (selectedMessageId === messageId) {
+          const remaining = messagesList.filter((m) => m.id !== messageId);
+          setSelectedMessageId(remaining.length > 0 ? remaining[0].id : null);
+        }
+      } else {
+        setMessagesList((prev) =>
+          prev.map((m) => {
+            if (m.id !== messageId) return m;
+            const updated = { ...m.state };
+            if (action === "MARK_READ") updated.isRead = true;
+            if (action === "MARK_UNREAD") updated.isRead = false;
+            if (action === "STAR") updated.isStarred = true;
+            if (action === "UNSTAR") updated.isStarred = false;
+            if (action === "ARCHIVE") updated.isArchived = true;
+            if (action === "RESTORE") updated.isArchived = false;
+            return { ...m, state: updated };
+          })
+        );
+      }
+    } catch (err: unknown) {
+      console.error("Action error:", err);
+    }
+  };
+
+  const handleSendInlineReply = async (message: InboxMessageItem) => {
+    if (
+      !message.conversation ||
+      !currentIdentity?.signing.privateKey ||
+      !inlineReplyText.trim()
+    )
+      return;
+
+    setIsSendingReply(true);
+    setReplySuccessMessage(null);
+
+    try {
+      // 1. Encrypt reply for the sender's ephemeral public key
+      const envelope = encryptForSpace(
+        message.conversation.senderPublicEncryptionKey,
+        inlineReplyText.trim(),
+        message.conversation.conversationId
+      );
+
+      // 2. Owner signs the ciphertext
+      const ownerSignature = signCanonicalRequest(currentIdentity.signing.privateKey, {
+        spaceId,
+        action: "REPLY_SIGNED",
+        nonce: envelope.ciphertext.slice(0, 16),
+        timestamp: Date.now(),
+      });
+
+      // 3. Challenge verification & submit
+      const chalRes = await fetch("/api/auth/challenge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ spaceId }),
+      });
+      const { nonce, timestamp } = await chalRes.json();
+
+      const payload = {
+        spaceId,
+        action: "REPLY_MESSAGE" as const,
+        nonce,
+        timestamp,
+        details: {
+          conversationId: message.conversation.conversationId,
+          envelope,
+          ownerSignature,
+        },
+      };
+      const signature = signCanonicalRequest(currentIdentity.signing.privateKey, payload);
+
+      const res = await fetch("/api/inbox/reply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ spaceId, signature, payload }),
+      });
+
+      if (!res.ok) throw new Error("Failed to deliver reply");
+
+      setReplySuccessMessage("Encrypted reply sent successfully to sender!");
+      setInlineReplyText("");
+      setTimeout(() => setReplySuccessMessage(null), 3000);
+      fetchAndDecryptInbox();
+    } catch (err: unknown) {
+      console.error("Reply error:", err);
+    } finally {
+      setIsSendingReply(false);
+    }
+  };
+
+  // Filter messages based on Active Navigation + Sub-filter + Search
+  const filteredMessages = messagesList.filter((m) => {
+    if (activeNav === "inbox" && m.state.isArchived) return false;
+    if (activeNav === "starred" && (!m.state.isStarred || m.state.isArchived)) return false;
+    if (activeNav === "archived" && !m.state.isArchived) return false;
+
+    // Sub-filters within Inbox
+    if (activeNav === "inbox") {
+      if (subFilter === "unread" && m.state.isRead) return false;
+      if (subFilter === "starred" && !m.state.isStarred) return false;
+    }
+
+    if (searchQuery.trim() && m.decryptedText) {
+      return m.decryptedText.toLowerCase().includes(searchQuery.toLowerCase());
+    }
+    return true;
+  });
+
+  const selectedMessage = messagesList.find((m) => m.id === selectedMessageId) || null;
+  const unreadCount = messagesList.filter((m) => !m.state.isRead && !m.state.isArchived).length;
+  const starredCount = messagesList.filter((m) => m.state.isStarred && !m.state.isArchived).length;
+  const archivedCount = messagesList.filter((m) => m.state.isArchived).length;
+
+  // View state: Vault Locked on device
+  if (status === "locked") {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4 bg-background">
+        <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-sm text-center">
+          <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 text-primary mx-auto flex items-center justify-center mb-4">
+            <Lock className="w-6 h-6" />
+          </div>
+          <h2 className="text-2xl font-bold tracking-tight text-foreground mb-1">
+            Unlock Vault to View Messages
+          </h2>
+          <p className="text-xs text-muted-foreground mb-6">
+            Your private decryption keys are locked on this browser. Enter your passphrase to decrypt
+            your inbox.
+          </p>
+
+          {unlockError && (
+            <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-xs flex items-center justify-center gap-1.5">
+              <AlertCircle className="w-4 h-4" />
+              <span>{unlockError}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleUnlock} className="space-y-4">
+            <input
+              type="password"
+              required
+              placeholder="Enter local passphrase"
+              value={unlockPass}
+              onChange={(e) => setUnlockPass(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-lg bg-input/40 border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            />
+            <Button
+              type="submit"
+              disabled={isUnlocking}
+              className="w-full h-11 text-sm font-medium rounded-xl cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90"
+            >
+              {isUnlocking ? "Unlocking..." : "Unlock Vault"}
+            </Button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  // View state: No identity on this machine
+  if (!currentIdentity || !currentIdentity.signing.privateKey) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4 text-center bg-background">
+        <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-sm">
+          <div className="w-12 h-12 rounded-xl bg-destructive/10 text-destructive mx-auto flex items-center justify-center mb-4">
+            <AlertCircle className="w-6 h-6" />
+          </div>
+          <h2 className="text-xl font-bold tracking-tight text-foreground mb-1">
+            Identity Key Not Found
+          </h2>
+          <p className="text-xs text-muted-foreground mb-6 leading-relaxed">
+            Tellza does not use passwords or accounts. Access to this inbox requires the private
+            signing key generated on your device.
+          </p>
+          <div className="space-y-2">
+            <Link href="/" className="block">
+              <Button className="w-full h-10 text-xs font-medium rounded-xl bg-primary text-primary-foreground">
+                Restore from Encrypted Backup
+              </Button>
+            </Link>
+            <Link href="/" className="text-xs text-muted-foreground hover:underline block pt-2">
+              Back to Tellza Home
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-background text-foreground">
+      {/* 3-COLUMN DESKTOP COMPOSITION */}
+      <div className="flex-1 flex overflow-hidden h-screen">
+        {/* COLUMN 1: LEFT NAVIGATION SIDEBAR */}
+        <aside className="w-64 border-r border-border/60 bg-card/50 flex flex-col justify-between p-4 shrink-0 hidden md:flex select-none">
+          <div className="space-y-6">
+            {/* Tellza Brand Header */}
+            <div className="flex items-center justify-between">
+              <Link href="/" className="flex items-center gap-2.5">
+                <div className="h-8 w-8 rounded-lg bg-[#0245EC] flex items-center justify-center shadow-xs">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#D9FF3A]" />
+                </div>
+                <span className="font-semibold tracking-tight text-xl text-foreground font-mono">
+                  tellza
+                </span>
+              </Link>
+            </div>
+
+            {/* Current Space Identity Pill */}
+            <div className="p-3 rounded-xl bg-secondary/40 border border-border/60 space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-foreground truncate max-w-[150px]">
+                  {currentIdentity.displayName}
+                </span>
+                <span className="w-2 h-2 rounded-full bg-emerald-500" title="Identity Verified" />
+              </div>
+              <p className="text-[11px] font-mono text-muted-foreground truncate">
+                tellza.me/u/{currentIdentity.handle}
+              </p>
+            </div>
+
+            {/* Navigation Links */}
+            <nav className="space-y-1 text-xs font-medium">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveNav("inbox");
+                  setSelectedMessageId(filteredMessages[0]?.id || null);
+                }}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-colors cursor-pointer ${
+                  activeNav === "inbox"
+                    ? "bg-primary text-primary-foreground font-semibold shadow-xs"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Inbox className="w-4 h-4" />
+                  <span>Inbox</span>
+                </div>
+                {unreadCount > 0 && (
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      activeNav === "inbox"
+                        ? "bg-black/20 text-white"
+                        : "bg-[#D9FF3A] text-black"
+                    }`}
+                  >
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveNav("starred");
+                  setSelectedMessageId(filteredMessages[0]?.id || null);
+                }}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-colors cursor-pointer ${
+                  activeNav === "starred"
+                    ? "bg-primary text-primary-foreground font-semibold shadow-xs"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Star className="w-4 h-4" />
+                  <span>Starred</span>
+                </div>
+                {starredCount > 0 && (
+                  <span className="text-[11px] font-mono opacity-80">{starredCount}</span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveNav("archived");
+                  setSelectedMessageId(filteredMessages[0]?.id || null);
+                }}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-colors cursor-pointer ${
+                  activeNav === "archived"
+                    ? "bg-primary text-primary-foreground font-semibold shadow-xs"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Archive className="w-4 h-4" />
+                  <span>Archived</span>
+                </div>
+                {archivedCount > 0 && (
+                  <span className="text-[11px] font-mono opacity-80">{archivedCount}</span>
+                )}
+              </button>
+
+              <Link
+                href={`/u/${currentIdentity.handle}/answers`}
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Sparkles className="w-4 h-4" />
+                  <span>Published Answers</span>
+                </div>
+              </Link>
+
+              <Link
+                href="/app/analytics"
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
+              >
+                <div className="flex items-center gap-2.5">
+                  <BarChart3 className="w-4 h-4" />
+                  <span>Analytics</span>
+                </div>
+              </Link>
+
+              <Link
+                href="/app/settings/profile"
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Settings className="w-4 h-4" />
+                  <span>Settings</span>
+                </div>
+              </Link>
+            </nav>
+          </div>
+
+          {/* Bottom Sidebar Utility Actions */}
+          <div className="pt-4 border-t border-border/50 space-y-2">
+            <button
+              onClick={() => setShowLinkKit(true)}
+              type="button"
+              className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-secondary/50 text-foreground hover:bg-secondary text-xs font-medium transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-1.5">
+                <QrCode className="w-3.5 h-3.5 text-primary" />
+                <span>Tellza Link Kit</span>
+              </div>
+              <Share2 className="w-3 h-3 text-muted-foreground" />
+            </button>
+
+            <div className="flex items-center justify-between px-1 pt-1">
+              <ThemeToggle />
+              <button
+                type="button"
+                onClick={lockVault}
+                className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 cursor-pointer"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                <span>Lock</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        {/* COLUMN 2: MESSAGE LIST COLUMN */}
+        <section
+          className={`w-full md:w-80 lg:w-96 border-r border-border/60 flex flex-col bg-card/20 shrink-0 ${
+            selectedMessageId ? "hidden md:flex" : "flex"
+          }`}
+        >
+          {/* List Header & Search */}
+          <div className="p-3.5 border-b border-border/60 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold tracking-tight text-foreground capitalize">
+                {activeNav}
+              </h2>
+              {/* Quick Tab Filters for Inbox */}
+              {activeNav === "inbox" && (
+                <div className="flex items-center gap-1 text-[11px] font-mono">
+                  <button
+                    onClick={() => setSubFilter("all")}
+                    className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                      subFilter === "all"
+                        ? "bg-primary text-primary-foreground font-semibold"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    All
+                  </button>
+                  <button
+                    onClick={() => setSubFilter("unread")}
+                    className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                      subFilter === "unread"
+                        ? "bg-primary text-primary-foreground font-semibold"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Unread
+                  </button>
+                  <button
+                    onClick={() => setSubFilter("starred")}
+                    className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                      subFilter === "starred"
+                        ? "bg-primary text-primary-foreground font-semibold"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Starred
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Search Bar */}
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="text"
+                placeholder="Search decrypted text..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-ring"
+              />
+            </div>
+          </div>
+
+          {/* Message Scroll Area */}
+          <div className="flex-1 overflow-y-auto divide-y divide-border/40">
+            {loading ? (
+              <div className="py-20 flex flex-col items-center justify-center gap-2">
+                <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                <span className="text-[11px] font-mono text-muted-foreground">
+                  Decrypting messages...
+                </span>
+              </div>
+            ) : filteredMessages.length === 0 ? (
+              <div className="py-16 text-center px-4 space-y-2">
+                <Inbox className="w-8 h-8 text-muted-foreground/60 mx-auto" />
+                <p className="text-xs font-semibold text-foreground">No messages found</p>
+                <p className="text-[11px] text-muted-foreground">
+                  Share your link to receive anonymous messages.
+                </p>
+              </div>
+            ) : (
+              filteredMessages.map((msg) => (
+                <div
+                  key={msg.id}
+                  onClick={() => {
+                    setSelectedMessageId(msg.id);
+                    if (!msg.state.isRead) {
+                      handleUpdateMessageState(msg.id, "MARK_READ");
+                    }
+                  }}
+                  className={`p-3.5 cursor-pointer transition-colors text-left relative ${
+                    selectedMessageId === msg.id
+                      ? "bg-primary/10 border-l-3 border-l-primary"
+                      : "hover:bg-secondary/40"
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-1.5">
+                      {!msg.state.isRead && (
+                        <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+                      )}
+                      <span className="text-xs font-medium text-foreground truncate max-w-[160px]">
+                        {msg.decryptedText?.slice(0, 24) || "Anonymous Message"}
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-mono text-muted-foreground">
+                      {new Date(msg.createdAt).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                    {msg.decryptedText || msg.decryptionError}
+                  </p>
+
+                  <div className="flex items-center justify-between pt-2 text-[10px] font-mono text-muted-foreground">
+                    <span>{msg.conversation ? "Replies allowed" : "Single message"}</span>
+                    {msg.state.isStarred && <Star className="w-3 h-3 text-amber-500 fill-current" />}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+
+        {/* COLUMN 3: READING PANE & INLINE REPLY (Page 8 Standard) */}
+        <main
+          className={`flex-1 flex flex-col bg-background overflow-y-auto ${
+            !selectedMessageId ? "hidden md:flex" : "flex"
+          }`}
+        >
+          {selectedMessage ? (
+            <div className="flex-1 flex flex-col justify-between max-w-3xl w-full mx-auto p-4 sm:p-6 md:p-8">
+              {/* Message Header & Action Toolbar */}
+              <div className="space-y-4">
+                {/* Mobile Back Button */}
+                <div className="md:hidden flex items-center justify-between pb-2 border-b border-border/40">
+                  <button
+                    onClick={() => setSelectedMessageId(null)}
+                    className="flex items-center gap-1 text-xs text-primary font-medium cursor-pointer"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>Back to Messages</span>
+                  </button>
+                  <ThemeToggle />
+                </div>
+
+                {/* Toolbar */}
+                <div className="flex items-center justify-between border-b border-border/60 pb-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-mono text-muted-foreground">
+                      {new Date(selectedMessage.createdAt).toLocaleString(undefined, {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
+                    </span>
+                    <span className="text-muted-foreground/30">·</span>
+                    <span className="inline-flex items-center gap-1 text-xs text-emerald-500 font-mono">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      Authenticated
+                    </span>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      title={selectedMessage.state.isStarred ? "Unstar" : "Star"}
+                      onClick={() =>
+                        handleUpdateMessageState(
+                          selectedMessage.id,
+                          selectedMessage.state.isStarred ? "UNSTAR" : "STAR"
+                        )
+                      }
+                      className={`p-1.5 rounded-lg border border-border/60 hover:bg-secondary transition-colors cursor-pointer ${
+                        selectedMessage.state.isStarred ? "text-amber-500" : "text-muted-foreground"
+                      }`}
+                    >
+                      <Star className="w-4 h-4 fill-current" />
+                    </button>
+
+                    <button
+                      type="button"
+                      title={selectedMessage.state.isArchived ? "Restore to active" : "Archive"}
+                      onClick={() =>
+                        handleUpdateMessageState(
+                          selectedMessage.id,
+                          selectedMessage.state.isArchived ? "RESTORE" : "ARCHIVE"
+                        )
+                      }
+                      className="p-1.5 rounded-lg border border-border/60 text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors cursor-pointer"
+                    >
+                      <Archive className="w-4 h-4" />
+                    </button>
+
+                    <button
+                      type="button"
+                      title="Delete message"
+                      onClick={() => handleUpdateMessageState(selectedMessage.id, "DELETE")}
+                      className="p-1.5 rounded-lg border border-border/60 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+
+                    {/* Publish Answer Card Trigger */}
+                    <Button
+                      onClick={() => setPublishingMessage(selectedMessage)}
+                      size="sm"
+                      variant="outline"
+                      className="h-8 text-xs font-medium rounded-lg border-border text-foreground hover:bg-secondary flex items-center gap-1.5 cursor-pointer ml-1"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-primary" />
+                      <span>Publish Card</span>
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Thoughtful Message Reveal Transition */}
+                <motion.div
+                  key={selectedMessage.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="py-4 space-y-4"
+                >
+                  <div className="text-base sm:text-lg font-sans text-foreground leading-relaxed whitespace-pre-wrap select-text">
+                    {selectedMessage.decryptedText || (
+                      <span className="text-destructive font-mono text-xs">
+                        {selectedMessage.decryptionError}
+                      </span>
+                    )}
+                  </div>
+                </motion.div>
+              </div>
+
+              {/* Reading Pane Bottom: Inline Private Reply Box (Page 8) */}
+              <div className="pt-6 border-t border-border/60 space-y-3 mt-8">
+                {replySuccessMessage && (
+                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-xs flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>{replySuccessMessage}</span>
+                  </div>
+                )}
+
+                {selectedMessage.conversation ? (
+                  <div className="space-y-2.5 bg-card border border-border rounded-xl p-4 shadow-xs">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground font-mono">
+                      <span className="flex items-center gap-1.5 text-foreground font-semibold">
+                        <Reply className="w-3.5 h-3.5 text-primary" />
+                        Write a private reply...
+                      </span>
+                      <span>Encrypted to sender</span>
+                    </div>
+
+                    <textarea
+                      rows={3}
+                      placeholder="Type a confidential reply to this anonymous sender..."
+                      value={inlineReplyText}
+                      onChange={(e) => setInlineReplyText(e.target.value)}
+                      className="w-full p-3 rounded-lg bg-input/40 border border-border text-foreground text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none transition-all"
+                    />
+
+                    <div className="flex items-center justify-between pt-1">
+                      <span className="text-[11px] text-muted-foreground">
+                        The sender retrieves your response using their secret device key.
+                      </span>
+                      <Button
+                        onClick={() => handleSendInlineReply(selectedMessage)}
+                        disabled={isSendingReply || !inlineReplyText.trim()}
+                        className="h-8 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-1.5 cursor-pointer"
+                      >
+                        {isSendingReply ? (
+                          "Encrypting..."
+                        ) : (
+                          <>
+                            <Send className="w-3 h-3" />
+                            <span>Send Reply</span>
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-3.5 rounded-xl bg-secondary/30 border border-border/50 text-xs text-muted-foreground flex items-center justify-between">
+                    <span>The sender opted out of private replies for this message.</span>
+                    <span className="font-mono text-[10px]">One-way delivery</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-muted-foreground">
+              <Inbox className="w-10 h-10 mb-3 opacity-40" />
+              <p className="text-sm font-semibold text-foreground">Select a message to read</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                All messages remain encrypted until decrypted with your local key.
+              </p>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* Link Kit Modal */}
+      {currentIdentity && (
+        <LinkKitModal
+          handle={currentIdentity.handle}
+          displayName={currentIdentity.displayName}
+          isOpen={showLinkKit}
+          onClose={() => setShowLinkKit(false)}
+        />
+      )}
+
+      {/* Answer Card Creator Modal */}
+      {publishingMessage && currentIdentity && (
+        <AnswerCardModal
+          spaceId={currentIdentity.spaceId}
+          signingPrivateKey={currentIdentity.signing.privateKey}
+          initialQuestion={publishingMessage.decryptedText || ""}
+          isOpen={!!publishingMessage}
+          onClose={() => setPublishingMessage(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+export default function InboxDashboardPage(props: {
+  params: Promise<{ spaceId: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center p-4">
+          <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+        </div>
+      }
+    >
+      <InboxDashboardContent {...props} />
+    </Suspense>
+  );
+}

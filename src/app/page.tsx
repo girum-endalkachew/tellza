@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { useVault } from "@/lib/vault/vault-context";
@@ -114,7 +115,7 @@ export default function HomePage() {
         vaultPassphrase.trim() ? vaultPassphrase.trim() : undefined
       );
 
-      router.push(`/inbox/${identity.spaceId}`);
+      router.push(`/app/${identity.spaceId}/inbox`);
     } catch (err: unknown) {
       setIsSubmitting(false);
       setFormError(err instanceof Error ? err.message : "Failed to generate cryptographic space");
@@ -156,7 +157,7 @@ export default function HomePage() {
       const restored = await restoreBackup(backupContent.trim(), restorePass);
       setIsSubmitting(false);
       if (restored.length > 0) {
-        router.push(`/inbox/${restored[0].spaceId}`);
+        router.push(`/app/${restored[0].spaceId}/inbox`);
       } else {
         setViewMode("main");
       }
@@ -670,7 +671,7 @@ export default function HomePage() {
               {/* Primary Actions */}
               <div className="space-y-2.5 pt-2">
                 <Button
-                  onClick={() => router.push(`/inbox/${activeSpace.spaceId}`)}
+                  onClick={() => router.push(`/app/${activeSpace.spaceId}/inbox`)}
                   size="lg"
                   className="w-full h-12 text-sm font-medium rounded-xl cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 transition-all flex items-center justify-center gap-2"
                 >
@@ -703,9 +704,26 @@ export default function HomePage() {
       </main>
 
       {/* Product Footer / Security Assertion */}
-      <footer className="py-4 text-center border-t border-border/30 mt-8 sm:mt-12">
-        <p className="text-xs text-muted-foreground font-mono">
-          Private by design · Built around your identity
+      <footer className="py-6 text-center border-t border-border/30 mt-8 sm:mt-12 space-y-2">
+        <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground flex-wrap">
+          <Link href="/privacy" className="hover:text-foreground hover:underline transition-colors">
+            Privacy Policy
+          </Link>
+          <span>·</span>
+          <Link href="/terms" className="hover:text-foreground hover:underline transition-colors">
+            Terms of Service
+          </Link>
+          <span>·</span>
+          <Link href="/safety" className="hover:text-foreground hover:underline transition-colors">
+            Safety Center
+          </Link>
+          <span>·</span>
+          <Link href="/report" className="hover:text-foreground hover:underline transition-colors">
+            Report Abuse
+          </Link>
+        </div>
+        <p className="text-[11px] text-muted-foreground font-mono">
+          Private by design · Zero accounts · Zero tracking · Client-side encrypted
         </p>
       </footer>
     </div>
