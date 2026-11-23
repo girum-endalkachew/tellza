@@ -39,7 +39,7 @@ export default function PrivacyPolicyPage() {
             </p>
           </div>
           <div className="p-4 rounded-xl bg-card border border-border space-y-2">
-            <EyeOff className="w-5 h-5 text-[#D9FF3A]" />
+            <EyeOff className="w-5 h-5 text-sky-400" />
             <h3 className="text-sm font-semibold text-foreground">Zero Accounts</h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
               No email addresses, phone numbers, Google OAuth, or passwords are ever requested or stored.

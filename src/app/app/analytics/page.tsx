@@ -125,7 +125,7 @@ export default function AnalyticsPage() {
       value: stats.unreadMessages,
       description: "Awaiting your private key decryption",
       icon: Lock,
-      accent: "text-[#D9FF3A]",
+      accent: "text-sky-400",
     },
     {
       title: "Starred Notes",

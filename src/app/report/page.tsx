@@ -82,7 +82,7 @@ function ReportFormContent() {
 
           {success ? (
             <div className="text-center py-6 space-y-4">
-              <div className="w-12 h-12 rounded-xl bg-[#D9FF3A]/20 text-primary mx-auto flex items-center justify-center">
+              <div className="w-12 h-12 rounded-xl bg-primary/20 text-primary mx-auto flex items-center justify-center">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <h3 className="text-lg font-bold text-foreground">Report Submitted</h3>

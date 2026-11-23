@@ -47,8 +47,8 @@ export function LinkKitModal({ handle, displayName, isOpen, onClose }: LinkKitMo
       <div className="bg-card border border-border rounded-2xl max-w-md w-full p-6 shadow-xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
         <div className="flex items-center justify-between border-b border-border/50 pb-3">
           <div className="flex items-center gap-2">
-            <div className="h-6 w-6 rounded-md bg-[#0245EC] flex items-center justify-center">
-              <span className="w-2 h-2 rounded-full bg-[#D9FF3A]" />
+            <div className="h-6 w-6 rounded-md bg-[#2563EB] flex items-center justify-center">
+              <span className="w-2 h-2 rounded-full bg-[#38BDF8]" />
             </div>
             <span className="font-bold text-sm text-foreground">Tellza Link Kit</span>
           </div>
@@ -152,20 +152,20 @@ export function LinkKitModal({ handle, displayName, isOpen, onClose }: LinkKitMo
         {/* Tab 3: Story Card Preview */}
         {activeTab === "story" && (
           <div className="space-y-3">
-            <div className="aspect-[9/14] max-h-64 mx-auto rounded-xl bg-[#060812] border-2 border-[#182242] p-5 flex flex-col justify-between text-center shadow-md text-white select-none relative overflow-hidden">
+            <div className="aspect-[9/14] max-h-64 mx-auto rounded-xl bg-card border border-border p-5 flex flex-col justify-between text-center shadow-md text-foreground select-none relative overflow-hidden surface-card">
               <div className="flex items-center justify-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-[#D9FF3A]" />
+                <span className="w-2 h-2 rounded-full bg-[#38BDF8]" />
                 <span className="font-mono text-xs font-bold tracking-wider">TELLZA</span>
               </div>
 
               <div className="space-y-1">
-                <p className="text-sm font-extrabold text-white">Say it. Stay unknown.</p>
-                <p className="text-xs text-[#8A9BB8]">
-                  Send an honest, anonymous message to <span className="text-[#D9FF3A]">@{handle}</span>
+                <p className="text-sm font-extrabold text-foreground">Say it. Stay unknown.</p>
+                <p className="text-xs text-muted-foreground">
+                  Send an honest, anonymous message to <span className="text-primary font-semibold">@{handle}</span>
                 </p>
               </div>
 
-              <div className="py-2 px-3 rounded-lg bg-[#0D1122] border border-[#182242] text-[11px] font-mono text-[#D9FF3A] truncate">
+              <div className="py-2 px-3 rounded-lg bg-muted/50 border border-border text-[11px] font-mono text-primary truncate">
                 tellza.me/u/{handle}
               </div>
             </div>

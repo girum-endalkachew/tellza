@@ -419,8 +419,8 @@ function InboxDashboardContent({
             {/* Tellza Brand Header */}
             <div className="flex items-center justify-between">
               <Link href="/" className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-lg bg-[#0245EC] flex items-center justify-center shadow-xs">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#D9FF3A]" />
+                <div className="h-8 w-8 rounded-lg bg-[#2563EB] flex items-center justify-center shadow-xs">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#38BDF8]" />
                 </div>
                 <span className="font-semibold tracking-tight text-xl text-foreground font-mono">
                   tellza
@@ -464,7 +464,7 @@ function InboxDashboardContent({
                     className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                       activeNav === "inbox"
                         ? "bg-black/20 text-white"
-                        : "bg-[#D9FF3A] text-black"
+                        : "bg-primary text-primary-foreground"
                     }`}
                   >
                     {unreadCount}

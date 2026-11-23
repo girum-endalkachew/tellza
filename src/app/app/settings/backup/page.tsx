@@ -86,7 +86,7 @@ export default function BackupSettingsPage() {
       </div>
 
       {success && (
-        <div className="p-3.5 rounded-xl bg-[#D9FF3A]/10 border border-[#D9FF3A]/30 text-foreground text-xs flex items-center gap-2">
+        <div className="p-3.5 rounded-xl bg-primary/10 border border-primary/30 text-foreground text-xs flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
           <span>Backup exported successfully! Keep your `.tellza` file safe.</span>
         </div>

@@ -193,8 +193,8 @@ export default function HomePage() {
       {/* Product Top Header */}
       <header className="flex items-center justify-between py-2 border-b border-border/40 mb-8 sm:mb-12">
         <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-lg bg-[#0245EC] flex items-center justify-center shadow-xs">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#D9FF3A]" />
+          <div className="h-8 w-8 rounded-lg bg-[#2563EB] flex items-center justify-center shadow-xs">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#38BDF8]" />
           </div>
           <span className="font-semibold tracking-tight text-xl text-foreground font-mono">
             tellza
@@ -248,25 +248,25 @@ export default function HomePage() {
               </div>
 
               {/* Primary Call to Actions */}
-              <div className="w-full max-w-md space-y-3 pt-2">
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full max-w-md pt-2">
                 <Button
                   onClick={() => setViewMode("create_flow")}
                   size="lg"
-                  className="w-full h-12 text-base font-medium rounded-xl cursor-pointer shadow-sm hover:shadow transition-all bg-primary text-primary-foreground hover:bg-primary/90 flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto px-6 h-11 text-sm font-semibold rounded-full cursor-pointer shadow-md shadow-blue-500/10 hover:shadow-lg transition-all bg-primary text-primary-foreground hover:bg-primary/90 flex items-center justify-center gap-2"
                 >
                   <Sparkles className="w-4 h-4" />
                   <span>Create my space</span>
-                  <ArrowRight className="w-4 h-4 ml-1" />
+                  <ArrowRight className="w-4 h-4 ml-0.5" />
                 </Button>
 
                 <Button
                   onClick={() => setViewMode("restore_flow")}
                   variant="outline"
                   size="lg"
-                  className="w-full h-11 text-sm font-medium rounded-xl cursor-pointer hover:bg-secondary/60 transition-colors border-border/80 text-foreground"
+                  className="w-full sm:w-auto px-6 h-11 text-sm font-medium rounded-full cursor-pointer bg-card/60 backdrop-blur-md hover:bg-secondary/70 transition-all border-border text-foreground flex items-center justify-center gap-2"
                 >
-                  <FolderInput className="w-4 h-4 mr-2 text-muted-foreground" />
-                  <span>Restore an existing space</span>
+                  <FolderInput className="w-4 h-4 text-muted-foreground" />
+                  <span>Restore space</span>
                 </Button>
               </div>
             </motion.div>

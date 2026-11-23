@@ -79,8 +79,8 @@ function AnswerContent({
       {/* Header */}
       <header className="flex items-center justify-between py-2 border-b border-border/40 mb-8">
         <Link href="/" className="flex items-center gap-2">
-          <div className="h-7 w-7 rounded-lg bg-[#0245EC] flex items-center justify-center shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-[#D9FF3A]" />
+          <div className="h-7 w-7 rounded-lg bg-[#2563EB] flex items-center justify-center shadow-xs">
+            <span className="w-2 h-2 rounded-full bg-[#38BDF8]" />
           </div>
           <span className="font-semibold text-lg text-foreground font-mono">tellza</span>
         </Link>
@@ -90,39 +90,39 @@ function AnswerContent({
       {/* Main Content */}
       <main className="flex-1 flex flex-col justify-center space-y-6">
         {/* High-Contrast Social Share Card */}
-        <div className="rounded-2xl bg-[#060812] border-2 border-[#182242] p-6 sm:p-8 shadow-xl text-white space-y-6">
-          <div className="flex items-center justify-between text-xs font-mono text-[#8A9BB8] border-b border-[#182242] pb-3">
+        <div className="rounded-2xl bg-card border border-border p-6 sm:p-8 shadow-xl text-foreground space-y-6 surface-card">
+          <div className="flex items-center justify-between text-xs font-mono text-muted-foreground border-b border-border pb-3">
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#D9FF3A]" />
-              <span className="text-white font-bold">{data.displayName}</span>
+              <span className="w-2 h-2 rounded-full bg-[#38BDF8]" />
+              <span className="font-bold text-foreground">{data.displayName}</span>
               <span>(@{data.handle})</span>
             </div>
             <span>{new Date(data.publishedAt).toLocaleDateString()}</span>
           </div>
 
           <div className="space-y-4">
-            <div className="p-3.5 rounded-xl bg-[#0D1122] border border-[#182242]">
-              <span className="text-[10px] font-mono text-[#8A9BB8] uppercase tracking-wider block mb-1">
+            <div className="p-3.5 rounded-xl bg-muted/40 border border-border">
+              <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider block mb-1">
                 Anonymous Question
               </span>
-              <p className="text-sm sm:text-base font-semibold text-white/90 leading-relaxed italic">
+              <p className="text-sm sm:text-base font-semibold text-foreground leading-relaxed italic">
                 "{data.questionExcerpt}"
               </p>
             </div>
 
             <div className="space-y-1">
-              <span className="text-[10px] font-mono text-[#D9FF3A] uppercase tracking-wider block">
+              <span className="text-[10px] font-mono text-primary uppercase tracking-wider block">
                 Answer:
               </span>
-              <p className="text-lg sm:text-xl font-extrabold text-[#D9FF3A] leading-relaxed">
+              <p className="text-lg sm:text-xl font-extrabold text-primary leading-relaxed">
                 {data.answerText}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-3 border-t border-[#182242] text-[11px] font-mono text-[#8A9BB8]">
+          <div className="flex items-center justify-between pt-3 border-t border-border text-[11px] font-mono text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#D9FF3A]" />
+              <ShieldCheck className="w-3.5 h-3.5 text-primary" />
               <span>Verified Space Owner</span>
             </span>
             <span>tellza.me</span>

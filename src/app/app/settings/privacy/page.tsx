@@ -113,7 +113,7 @@ export default function PrivacySettingsPage() {
       </div>
 
       {success && (
-        <div className="p-3.5 rounded-xl bg-[#D9FF3A]/10 border border-[#D9FF3A]/30 text-foreground text-xs flex items-center gap-2">
+        <div className="p-3.5 rounded-xl bg-primary/10 border border-primary/30 text-foreground text-xs flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
           <span>Privacy preferences updated on the network.</span>
         </div>
@@ -132,7 +132,7 @@ export default function PrivacySettingsPage() {
           <div className="space-y-1">
             <div className="text-sm font-semibold text-foreground flex items-center gap-2">
               {acceptsMessages ? (
-                <PlayCircle className="w-4 h-4 text-[#D9FF3A]" />
+                <PlayCircle className="w-4 h-4 text-primary" />
               ) : (
                 <PauseCircle className="w-4 h-4 text-amber-500" />
               )}
@@ -140,7 +140,7 @@ export default function PrivacySettingsPage() {
               <span
                 className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
                   acceptsMessages
-                    ? "bg-[#D9FF3A]/10 text-primary border border-[#D9FF3A]/30"
+                    ? "bg-primary/10 text-primary border border-primary/30"
                     : "bg-amber-500/10 text-amber-500 border border-amber-500/30"
                 }`}
               >

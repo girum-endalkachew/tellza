@@ -119,8 +119,8 @@ function ReplyContent({
       {/* Header */}
       <header className="flex items-center justify-between py-2 border-b border-border/40 mb-8">
         <Link href="/" className="flex items-center gap-2">
-          <div className="h-7 w-7 rounded-lg bg-[#0245EC] flex items-center justify-center shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-[#D9FF3A]" />
+          <div className="h-7 w-7 rounded-lg bg-[#2563EB] flex items-center justify-center shadow-xs">
+            <span className="w-2 h-2 rounded-full bg-[#38BDF8]" />
           </div>
           <span className="font-semibold text-lg text-foreground font-mono">tellza</span>
         </Link>

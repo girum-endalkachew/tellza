@@ -54,7 +54,7 @@ export default function SafetyPage() {
             </div>
 
             <div className="p-4 rounded-xl bg-card border border-border space-y-2">
-              <HeartHandshake className="w-5 h-5 text-[#D9FF3A]" />
+              <HeartHandshake className="w-5 h-5 text-sky-400" />
               <h3 className="text-sm font-semibold text-foreground">Prompt Starter Control</h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 Guide anonymous visitors towards thoughtful questions using Question Prompt Studio chips rather than open-ended vitriol.

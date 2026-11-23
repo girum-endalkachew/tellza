@@ -180,15 +180,15 @@ export function AnswerCardModal({
             </div>
 
             {/* Live Social Card Preview */}
-            <div className="p-4 rounded-xl bg-[#060812] border border-[#182242] text-white space-y-3">
-              <div className="flex items-center justify-between text-[10px] font-mono text-[#8A9BB8]">
+            <div className="p-4 rounded-xl bg-card border border-border text-foreground space-y-3 surface-card">
+              <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground">
                 <span>CARD PREVIEW</span>
-                <span className="text-[#D9FF3A]">TELLZA</span>
+                <span className="text-primary font-bold">TELLZA</span>
               </div>
-              <p className="text-xs font-semibold text-white/90 italic">
+              <p className="text-xs font-semibold text-foreground/90 italic">
                 "{questionExcerpt.slice(0, 100) || "Question text..."}"
               </p>
-              <p className="text-sm font-extrabold text-[#D9FF3A] leading-relaxed">
+              <p className="text-sm font-extrabold text-primary leading-relaxed">
                 {answerText || "Your answer will appear here..."}
               </p>
             </div>
