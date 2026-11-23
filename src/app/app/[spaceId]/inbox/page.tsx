@@ -81,6 +81,7 @@ function InboxDashboardContent({
   const [inlineReplyText, setInlineReplyText] = useState("");
   const [isSendingReply, setIsSendingReply] = useState(false);
   const [replySuccessMessage, setReplySuccessMessage] = useState<string | null>(null);
+  const [replyErrorMessage, setReplyErrorMessage] = useState<string | null>(null);
 
   // Link Kit & Answer Publishing Modals
   const [showLinkKit, setShowLinkKit] = useState(false);
@@ -254,6 +255,7 @@ function InboxDashboardContent({
 
     setIsSendingReply(true);
     setReplySuccessMessage(null);
+    setReplyErrorMessage(null);
 
     try {
       // 1. Encrypt reply for the sender's ephemeral public key
@@ -277,7 +279,11 @@ function InboxDashboardContent({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ spaceId }),
       });
-      const { nonce, timestamp } = await chalRes.json();
+      const chalData = await chalRes.json();
+      if (!chalRes.ok) {
+        throw new Error(chalData.error || "Failed to get security challenge");
+      }
+      const { nonce, timestamp } = chalData;
 
       const payload = {
         spaceId,
@@ -286,7 +292,12 @@ function InboxDashboardContent({
         timestamp,
         details: {
           conversationId: message.conversation.conversationId,
-          envelope,
+          envelope: {
+            ephemeralPublicKey: envelope.ephemeralPublicKey,
+            iv: envelope.iv,
+            ciphertext: envelope.ciphertext,
+            tag: envelope.tag,
+          },
           ownerSignature,
         },
       };
@@ -298,14 +309,25 @@ function InboxDashboardContent({
         body: JSON.stringify({ spaceId, signature, payload }),
       });
 
-      if (!res.ok) throw new Error("Failed to deliver reply");
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error || "Failed to deliver reply");
+      }
 
       setReplySuccessMessage("Encrypted reply sent successfully to sender!");
       setInlineReplyText("");
-      setTimeout(() => setReplySuccessMessage(null), 3000);
+      setTimeout(() => setReplySuccessMessage(null), 4000);
+      setMessagesList((prev) =>
+        prev.map((m) =>
+          m.id === message.id && m.conversation
+            ? { ...m, conversation: { ...m.conversation, hasReply: true } }
+            : m
+        )
+      );
       fetchAndDecryptInbox();
     } catch (err: unknown) {
       console.error("Reply error:", err);
+      setReplyErrorMessage(err instanceof Error ? err.message : "Failed to deliver reply");
     } finally {
       setIsSendingReply(false);
     }
@@ -816,6 +838,13 @@ function InboxDashboardContent({
                   <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-xs flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>{replySuccessMessage}</span>
+                  </div>
+                )}
+
+                {replyErrorMessage && (
+                  <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{replyErrorMessage}</span>
                   </div>
                 )}
 

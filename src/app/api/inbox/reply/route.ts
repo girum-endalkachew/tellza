@@ -18,10 +18,12 @@ const replySchema = z.object({
     details: z.object({
       conversationId: z.string(),
       envelope: z.object({
+        version: z.number().optional(),
         ephemeralPublicKey: z.string().length(64),
         iv: z.string().length(24),
         ciphertext: z.string().min(2),
         tag: z.string().length(32),
+        context: z.string().optional(),
       }),
       ownerSignature: z.string().length(128),
     }),
@@ -65,7 +67,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Space not found" }, { status: 404 });
     }
 
-    if (!verifyCanonicalRequest(spaceRecord[0].publicSigningKey, payload, signature)) {
+    if (!verifyCanonicalRequest(spaceRecord[0].publicSigningKey, body.payload, signature)) {
       return NextResponse.json({ error: "Signature verification failed" }, { status: 401 });
     }
 
