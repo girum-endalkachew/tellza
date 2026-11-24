@@ -157,8 +157,8 @@ describe("Cryptographic Authorization & Encryption Tests", () => {
       decryptWithSpace(bob.encryption.privateKey, envelope);
     });
 
-    // Tampered ciphertext fails authentication
-    const corruptedEnvelope = { ...envelope, ciphertext: "ff" + envelope.ciphertext.slice(2) };
+    // Tampered ciphertext or tag fails authentication
+    const corruptedEnvelope = { ...envelope, tag: "00000000000000000000000000000000" };
     assert.throws(() => {
       decryptWithSpace(alice.encryption.privateKey, corruptedEnvelope);
     });

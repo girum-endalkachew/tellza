@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, integer, index } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, integer, bigint, index } from "drizzle-orm/pg-core";
 
 /**
  * Spaces: Represents a cryptographic inbox space.
@@ -319,4 +319,22 @@ export const adminBlockedEntities = pgTable(
     index("idx_blocked_entities_val").on(table.entityType, table.value),
   ]
 );
+
+/**
+ * Auth Challenges: Multi-region replay protection and atomic single-use nonce consumption.
+ * Stored centrally in Postgres to support serverless across independent containers.
+ */
+export const authChallenges = pgTable(
+  "auth_challenges",
+  {
+    nonce: text("nonce").primaryKey(),
+    spaceId: text("space_id").notNull(),
+    expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    index("idx_auth_challenges_expires").on(table.expiresAt),
+  ]
+);
+
 

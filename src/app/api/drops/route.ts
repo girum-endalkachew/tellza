@@ -11,14 +11,15 @@ const createDropSchema = z.object({
   spaceId: z.string().min(8),
   signature: z.string().length(128), // Ed25519 signature
   payload: z.object({
+    spaceId: z.string().min(8).optional(),
     action: z.literal("CREATE_DROP"),
     nonce: z.string().min(16),
     timestamp: z.number(),
     details: z.object({
       format: z.enum(["ama", "feedback", "impressions", "suggestions", "pulse"]),
       title: z.string().min(2).max(180),
-      prompt: z.string().max(2000).default(""),
-      slug: z.string().min(3).max(64).optional(),
+      prompt: z.string().max(2000).default("").optional().nullable(),
+      slug: z.string().max(64).optional().nullable(),
       durationHours: z.number().int().min(1).max(720).nullable().optional(), // 1 hr to 30 days
       responseCap: z.number().int().min(1).max(10000).nullable().optional(),
       categories: z.array(z.string().max(50)).max(10).optional(),
@@ -72,7 +73,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Space suspended" }, { status: 403 });
     }
 
-    if (!verifyCanonicalRequest(spaceRecord[0].publicSigningKey, rawBody.payload, signature)) {
+    const canonicalPayload = {
+      action: payload.action,
+      details: payload.details || {},
+      nonce: payload.nonce,
+      spaceId,
+      timestamp: payload.timestamp,
+    };
+
+    const isSignatureValid =
+      verifyCanonicalRequest(spaceRecord[0].publicSigningKey, canonicalPayload, signature) ||
+      verifyCanonicalRequest(spaceRecord[0].publicSigningKey, rawBody.payload, signature);
+
+    if (!isSignatureValid) {
       return NextResponse.json({ error: "Signature verification failed" }, { status: 401 });
     }
 
@@ -114,7 +127,7 @@ export async function POST(req: NextRequest) {
       slug: finalSlug,
       format,
       title,
-      prompt,
+      prompt: prompt || "",
       status: "live",
       durationHours: durationHours || null,
       expiresAt,

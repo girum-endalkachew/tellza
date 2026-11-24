@@ -132,7 +132,19 @@ export async function PATCH(
       return NextResponse.json({ error: "Space not found" }, { status: 404 });
     }
 
-    if (!verifyCanonicalRequest(spaceRecord[0].publicSigningKey, rawBody.payload, signature)) {
+    const canonicalPayload = {
+      action: payload.action,
+      details: payload.details || {},
+      nonce: payload.nonce,
+      spaceId,
+      timestamp: payload.timestamp,
+    };
+
+    const isSigValid =
+      verifyCanonicalRequest(spaceRecord[0].publicSigningKey, canonicalPayload, signature) ||
+      verifyCanonicalRequest(spaceRecord[0].publicSigningKey, rawBody.payload, signature);
+
+    if (!isSigValid) {
       return NextResponse.json({ error: "Signature verification failed" }, { status: 401 });
     }
 
@@ -219,7 +231,19 @@ export async function DELETE(
       return NextResponse.json({ error: "Space not found" }, { status: 404 });
     }
 
-    if (!verifyCanonicalRequest(spaceRecord[0].publicSigningKey, rawBody.payload, signature)) {
+    const canonicalPayload = {
+      action: payload.action,
+      details: payload.details || {},
+      nonce: payload.nonce,
+      spaceId,
+      timestamp: payload.timestamp,
+    };
+
+    const isSigValid =
+      verifyCanonicalRequest(spaceRecord[0].publicSigningKey, canonicalPayload, signature) ||
+      verifyCanonicalRequest(spaceRecord[0].publicSigningKey, rawBody.payload, signature);
+
+    if (!isSigValid) {
       return NextResponse.json({ error: "Signature verification failed" }, { status: 401 });
     }
 

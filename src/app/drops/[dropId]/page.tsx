@@ -105,8 +105,15 @@ function DropDetailContent({
       setActionError(null);
 
       // Challenge nonce
-      const challengeRes = await fetch(`/api/auth/challenge?spaceId=${activeSpace.spaceId}`);
-      if (!challengeRes.ok) throw new Error("Challenge failed");
+      const challengeRes = await fetch("/api/auth/challenge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ spaceId: activeSpace.spaceId }),
+      });
+      if (!challengeRes.ok) {
+        const errJson = await challengeRes.json().catch(() => ({}));
+        throw new Error(errJson.error || "Challenge failed");
+      }
       const { nonce } = await challengeRes.json();
 
       // Sign
@@ -152,7 +159,15 @@ function DropDetailContent({
     if (!activeSpace || !confirm("Are you sure you want to delete this Drop?")) return;
     try {
       setActionLoading(true);
-      const challengeRes = await fetch(`/api/auth/challenge?spaceId=${activeSpace.spaceId}`);
+      const challengeRes = await fetch("/api/auth/challenge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ spaceId: activeSpace.spaceId }),
+      });
+      if (!challengeRes.ok) {
+        const errJson = await challengeRes.json().catch(() => ({}));
+        throw new Error(errJson.error || "Challenge failed");
+      }
       const { nonce } = await challengeRes.json();
 
       const { signCanonicalRequest } = await import("@/lib/crypto/keys");

@@ -10,16 +10,11 @@ const challengeSchema = z.object({
   spaceId: z.string().min(8),
 });
 
-export async function POST(req: NextRequest) {
+async function generateChallenge(spaceId: string, req: NextRequest) {
   try {
-    const body = await req.json();
-    const parsed = challengeSchema.safeParse(body);
-
-    if (!parsed.success) {
-      return NextResponse.json({ error: "Invalid challenge request" }, { status: 400 });
+    if (!spaceId || spaceId.length < 8) {
+      return NextResponse.json({ error: "Invalid spaceId" }, { status: 400 });
     }
-
-    const { spaceId } = parsed.data;
 
     // Verify space exists
     const existing = await db
@@ -47,7 +42,7 @@ export async function POST(req: NextRequest) {
     const nonce = bytesToHex(nonceBytes);
     const timestamp = Date.now();
 
-    // Store in Redis with 60 seconds TTL
+    // Store in Redis (and fallback storage) with 60 seconds TTL
     await redis.set(`challenge:${nonce}`, spaceId, 60);
 
     return NextResponse.json({
@@ -58,5 +53,29 @@ export async function POST(req: NextRequest) {
   } catch (err: unknown) {
     console.error("Challenge generation error:", err);
     return NextResponse.json({ error: "Failed to generate security challenge" }, { status: 500 });
+  }
+}
+
+export async function GET(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const spaceId = searchParams.get("spaceId");
+  if (!spaceId) {
+    return NextResponse.json({ error: "spaceId query parameter required" }, { status: 400 });
+  }
+  return generateChallenge(spaceId, req);
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const parsed = challengeSchema.safeParse(body);
+
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Invalid challenge request" }, { status: 400 });
+    }
+
+    return generateChallenge(parsed.data.spaceId, req);
+  } catch {
+    return NextResponse.json({ error: "Malformed request body" }, { status: 400 });
   }
 }

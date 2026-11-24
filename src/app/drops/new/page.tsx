@@ -232,9 +232,14 @@ export default function NewDropPage() {
       setPublishError(null);
 
       // 1. Request single-use challenge nonce from server
-      const challengeRes = await fetch(`/api/auth/challenge?spaceId=${activeSpace.spaceId}`);
+      const challengeRes = await fetch("/api/auth/challenge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ spaceId: activeSpace.spaceId }),
+      });
       if (!challengeRes.ok) {
-        throw new Error("Failed to get challenge nonce from server");
+        const errJson = await challengeRes.json().catch(() => ({}));
+        throw new Error(errJson.error || "Failed to get challenge nonce from server");
       }
       const { nonce } = await challengeRes.json();
 

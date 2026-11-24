@@ -41,6 +41,27 @@ export class InMemoryRedisService implements IRedisService {
   async set(key: string, value: string, ttlSeconds?: number): Promise<void> {
     const expiresAt = ttlSeconds ? Date.now() + ttlSeconds * 1000 : null;
     this.store.set(key, { value, expiresAt });
+
+    if (key.startsWith("challenge:")) {
+      const nonce = key.replace("challenge:", "");
+      const now = Date.now();
+      const exp = expiresAt || now + 60000;
+      try {
+        const { db } = await import("@/db");
+        const { authChallenges } = await import("@/db/schema");
+        await db
+          .insert(authChallenges)
+          .values({
+            nonce,
+            spaceId: value,
+            createdAt: now,
+            expiresAt: exp,
+          })
+          .onConflictDoNothing();
+      } catch {
+        // Fallback for tests running without DB connection
+      }
+    }
   }
 
   async del(key: string): Promise<number> {
@@ -53,23 +74,51 @@ export class InMemoryRedisService implements IRedisService {
     const key = `challenge:${nonce}`;
     const entry = this.store.get(key);
 
-    if (!entry) {
-      return false;
-    }
+    if (entry) {
+      if (entry.expiresAt !== null && entry.expiresAt <= Date.now()) {
+        this.store.delete(key);
+        return false;
+      }
 
-    if (entry.expiresAt !== null && entry.expiresAt <= Date.now()) {
+      if (entry.value !== expectedSpaceId) {
+        return false;
+      }
+
+      // Single-use: delete immediately upon match to prevent replay
       this.store.delete(key);
-      return false;
+      try {
+        const { db } = await import("@/db");
+        const { authChallenges } = await import("@/db/schema");
+        const { eq } = await import("drizzle-orm");
+        await db.delete(authChallenges).where(eq(authChallenges.nonce, nonce));
+      } catch {}
+      return true;
     }
 
-    if (entry.value !== expectedSpaceId) {
-      return false;
+    // Cross-container serverless fallback (e.g. Vercel lambdas)
+    try {
+      const { db } = await import("@/db");
+      const { authChallenges } = await import("@/db/schema");
+      const { eq, and, gt } = await import("drizzle-orm");
+      const deleted = await db
+        .delete(authChallenges)
+        .where(
+          and(
+            eq(authChallenges.nonce, nonce),
+            eq(authChallenges.spaceId, expectedSpaceId),
+            gt(authChallenges.expiresAt, Date.now())
+          )
+        )
+        .returning({ nonce: authChallenges.nonce });
+
+      if (deleted && deleted.length > 0) {
+        return true;
+      }
+    } catch {
+      // Fallback
     }
 
-    // Single-use: delete immediately upon match to prevent replay
-    this.store.delete(key);
-
-    return true;
+    return false;
   }
 
   async checkRateLimit(

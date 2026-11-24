@@ -60,7 +60,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Space not found" }, { status: 404 });
     }
 
-    if (!verifyCanonicalRequest(spaceRecord[0].publicSigningKey, rawBody.payload, signature)) {
+    const canonicalPayload = {
+      action: payload.action,
+      details: payload.details || {},
+      nonce: payload.nonce,
+      spaceId,
+      timestamp: payload.timestamp,
+    };
+
+    const isSigValid =
+      verifyCanonicalRequest(spaceRecord[0].publicSigningKey, canonicalPayload, signature) ||
+      verifyCanonicalRequest(spaceRecord[0].publicSigningKey, rawBody.payload, signature);
+
+    if (!isSigValid) {
       return NextResponse.json({ error: "Signature verification failed" }, { status: 401 });
     }
 
