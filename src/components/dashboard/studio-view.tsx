@@ -190,14 +190,14 @@ export const PRESET_STYLES: Record<Preset, PresetConfig> = {
 };
 
 const PROMPT_INSPIRATIONS = [
-  "Send me anonymous confessions 🤫",
+  "Send me anonymous confessions",
   "What is an honest thought you've never told me?",
-  "Tell me what you really think of my vibe ✨",
-  "Spill the tea. I won't know it's you 👀",
+  "Tell me what you really think of my vibe",
+  "Spill the tea. I won't know it's you",
   "Ask me anything you're too shy to ask in person",
-  "Give me your unfiltered first impression 🔥",
-  "What song reminds you of me? 🎵",
-  "Rate my aesthetic from 1 to 10 💯",
+  "Give me your unfiltered first impression",
+  "What song reminds you of me?",
+  "Rate my aesthetic from 1 to 10",
 ];
 
 const VIBE_TAGS = [

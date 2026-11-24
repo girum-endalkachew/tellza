@@ -143,11 +143,11 @@ const STORY_THEMES: Record<StoryTheme, ThemeConfig> = {
 };
 
 const PROMPT_PRESETS = [
-  "send me anonymous messages 💬",
-  "be completely honest with me 🤫",
-  "drop your hottest take about me 🔥",
-  "what is one thing you never told me? 👀",
-  "ask me anything (100% unknown) ✨",
+  "send me anonymous messages",
+  "be completely honest with me",
+  "drop your hottest take about me",
+  "what is one thing you never told me?",
+  "ask me anything (100% unknown)",
 ];
 
 export function LinkKitModal({ handle, displayName, isOpen, onClose }: LinkKitModalProps) {
@@ -311,7 +311,7 @@ export function LinkKitModal({ handle, displayName, isOpen, onClose }: LinkKitMo
     ctx.font = "bold 34px system-ui, -apple-system, sans-serif";
     ctx.fillStyle = currentTheme.canvasPillText;
     ctx.textAlign = "center";
-    ctx.fillText(`🔗  ${shortUrl}  ↗`, centerX, pillY + 68);
+    ctx.fillText(`${shortUrl}  ↗`, centerX, pillY + 68);
 
     // 6. Bottom Story Footer Hint
     ctx.font = "bold 28px system-ui, -apple-system, sans-serif";
