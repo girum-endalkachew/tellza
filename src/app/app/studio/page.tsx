@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { useVault } from "@/lib/vault/vault-context";
 import { TellzaLogo } from "@/components/tellza-logo";
@@ -101,8 +101,16 @@ const PRESET_STYLES: Record<
 };
 
 function StudioContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const { activeSpace } = useVault();
+
+  useEffect(() => {
+    if (activeSpace) {
+      const q = searchParams.toString();
+      router.replace(`/app/${activeSpace.spaceId}/inbox?tab=studio${q ? `&${q}` : ""}`);
+    }
+  }, [activeSpace, router, searchParams]);
 
   // Form / Card state
   const [cardType, setCardType] = useState<CardType>("answer");

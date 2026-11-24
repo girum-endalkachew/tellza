@@ -13,6 +13,10 @@ import { Button } from "@/components/ui/button";
 import { LinkKitModal } from "@/components/signature/link-kit-modal";
 import { AnswerCardModal } from "@/components/signature/answer-card-modal";
 import { TellzaLogo } from "@/components/tellza-logo";
+import { DropsView } from "@/components/dashboard/drops-view";
+import { StudioView } from "@/components/dashboard/studio-view";
+import { AnalyticsView } from "@/components/dashboard/analytics-view";
+import { SettingsView } from "@/components/dashboard/settings-view";
 import {
   Inbox,
   Star,
@@ -81,8 +85,33 @@ function InboxDashboardContent({
   const [messagesList, setMessagesList] = useState<InboxMessageItem[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  // Active view filter in left sidebar: "inbox" | "starred" | "archived"
-  const [activeNav, setActiveNav] = useState<"inbox" | "starred" | "archived">("inbox");
+  // Persistent active view in left sidebar: never reloads page
+  const validTabs = ["inbox", "starred", "archived", "drops", "studio", "analytics", "settings"] as const;
+  type NavTab = (typeof validTabs)[number];
+
+  const initialTab = searchParams.get("tab") as NavTab | null;
+  const [activeNav, setActiveNav] = useState<NavTab>(
+    initialTab && validTabs.includes(initialTab) ? initialTab : "inbox"
+  );
+  const [studioInitial, setStudioInitial] = useState<{ headline?: string; body?: string }>({
+    headline: searchParams.get("headline") || undefined,
+    body: searchParams.get("body") || undefined,
+  });
+
+  const switchTab = useCallback((tab: NavTab) => {
+    setActiveNav(tab);
+    if (tab === "inbox" || tab === "starred" || tab === "archived") {
+      setSelectedMessageId(null);
+    }
+    const newUrl = new URL(window.location.href);
+    if (tab === "inbox") {
+      newUrl.searchParams.delete("tab");
+    } else {
+      newUrl.searchParams.set("tab", tab);
+    }
+    window.history.replaceState(null, "", newUrl.toString());
+  }, []);
+
   const [subFilter, setSubFilter] = useState<"all" | "unread" | "starred">("all");
   const [dropFilter, setDropFilter] = useState<string | null>(searchParams.get("dropId"));
   const [searchQuery, setSearchQuery] = useState("");
@@ -475,129 +504,67 @@ function InboxDashboardContent({
 
             {/* Navigation Links */}
             <nav className="space-y-1 text-xs font-medium">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveNav("inbox");
-                  setSelectedMessageId(filteredMessages[0]?.id || null);
-                }}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-colors cursor-pointer ${
-                  activeNav === "inbox"
-                    ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <Inbox className="w-4 h-4" />
-                  <span>Inbox</span>
-                </div>
-                {unreadCount > 0 && (
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      activeNav === "inbox"
-                        ? "bg-black/20 text-white"
-                        : "bg-primary text-primary-foreground"
+              {[
+                { id: "inbox" as const, label: "Inbox", icon: Inbox, count: unreadCount },
+                { id: "starred" as const, label: "Starred", icon: Star, count: starredCount },
+                { id: "archived" as const, label: "Archived", icon: Archive, count: archivedCount },
+                { id: "drops" as const, label: "Tellza Drops", icon: Radio, badge: "V2" },
+                { id: "studio" as const, label: "Studio Cards", icon: Layers },
+                { id: "analytics" as const, label: "Analytics", icon: BarChart3 },
+                { id: "settings" as const, label: "Settings", icon: Settings },
+              ].map((item) => {
+                const Icon = item.icon;
+                const isSelected = activeNav === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => switchTab(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all cursor-pointer ${
+                      isSelected
+                        ? "bg-primary text-primary-foreground font-semibold shadow-xs"
+                        : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
                     }`}
                   >
-                    {unreadCount}
-                  </span>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveNav("starred");
-                  setSelectedMessageId(filteredMessages[0]?.id || null);
-                }}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-colors cursor-pointer ${
-                  activeNav === "starred"
-                    ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <Star className="w-4 h-4" />
-                  <span>Starred</span>
-                </div>
-                {starredCount > 0 && (
-                  <span className="text-[11px] font-mono opacity-80">{starredCount}</span>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveNav("archived");
-                  setSelectedMessageId(filteredMessages[0]?.id || null);
-                }}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-colors cursor-pointer ${
-                  activeNav === "archived"
-                    ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <Archive className="w-4 h-4" />
-                  <span>Archived</span>
-                </div>
-                {archivedCount > 0 && (
-                  <span className="text-[11px] font-mono opacity-80">{archivedCount}</span>
-                )}
-              </button>
-
-              <Link
-                href="/app/drops"
-                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Radio className="w-4 h-4 text-primary" />
-                  <span>Tellza Drops</span>
-                </div>
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary">
-                  V2
-                </span>
-              </Link>
-
-              <Link
-                href="/app/studio"
-                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Layers className="w-4 h-4 text-accent" />
-                  <span>Studio Cards</span>
-                </div>
-              </Link>
-
-              <Link
-                href={`/u/${currentIdentity.handle}/answers`}
-                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Sparkles className="w-4 h-4" />
-                  <span>Published Answers</span>
-                </div>
-              </Link>
-
-              <Link
-                href="/app/analytics"
-                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
-              >
-                <div className="flex items-center gap-2.5">
-                  <BarChart3 className="w-4 h-4" />
-                  <span>Analytics</span>
-                </div>
-              </Link>
-
-              <Link
-                href="/app/settings/profile"
-                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Settings className="w-4 h-4" />
-                  <span>Settings</span>
-                </div>
-              </Link>
+                    <div className="flex items-center gap-2.5">
+                      <Icon
+                        className={`w-4 h-4 ${
+                          isSelected
+                            ? "text-primary-foreground"
+                            : item.id === "drops"
+                            ? "text-primary"
+                            : item.id === "studio"
+                            ? "text-accent"
+                            : ""
+                        }`}
+                      />
+                      <span>{item.label}</span>
+                    </div>
+                    {item.count !== undefined && item.count > 0 && (
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          isSelected
+                            ? "bg-black/20 text-white"
+                            : "bg-primary text-primary-foreground"
+                        }`}
+                      >
+                        {item.count}
+                      </span>
+                    )}
+                    {item.badge && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                          isSelected
+                            ? "bg-white/20 text-white"
+                            : "bg-primary/10 text-primary"
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </nav>
           </div>
 
@@ -629,7 +596,10 @@ function InboxDashboardContent({
           </div>
         </aside>
 
-        {/* COLUMN 2: MESSAGE LIST COLUMN */}
+        {/* PERSISTENT CONTENT AREA: SWITCHES IN-PLACE WITHOUT PAGE RELOAD */}
+        {activeNav === "inbox" || activeNav === "starred" || activeNav === "archived" ? (
+          <>
+            {/* COLUMN 2: MESSAGE LIST COLUMN */}
         <section
           className={`w-full md:w-80 lg:w-96 border-r border-border/60 flex flex-col bg-card/20 shrink-0 ${
             selectedMessageId ? "hidden md:flex" : "flex"
@@ -872,16 +842,21 @@ function InboxDashboardContent({
                       <span>Publish Card</span>
                     </Button>
 
-                    <Link href={`/app/studio?headline=${encodeURIComponent(selectedMessage.drop?.title || "Anonymous Message")}&body=${encodeURIComponent(selectedMessage.decryptedText || "")}`}>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-8 text-xs font-medium rounded-lg border-border text-foreground hover:bg-secondary flex items-center gap-1.5 cursor-pointer ml-1"
-                      >
-                        <Layers className="w-3.5 h-3.5 text-accent" />
-                        <span>Studio</span>
-                      </Button>
-                    </Link>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setStudioInitial({
+                          headline: selectedMessage.drop?.title || "Anonymous Message",
+                          body: selectedMessage.decryptedText || "",
+                        });
+                        switchTab("studio");
+                      }}
+                      className="h-8 text-xs font-medium rounded-lg border-border text-foreground hover:bg-secondary flex items-center gap-1.5 cursor-pointer ml-1"
+                    >
+                      <Layers className="w-3.5 h-3.5 text-accent" />
+                      <span>Studio</span>
+                    </Button>
                   </div>
                 </div>
 
@@ -898,13 +873,14 @@ function InboxDashboardContent({
                         </span>
                       )}
                     </div>
-                    <Link
-                      href={`/app/drops/${selectedMessage.drop.dropId}`}
-                      className="text-primary hover:underline text-[11px] font-semibold flex items-center gap-1 shrink-0 ml-2"
+                    <button
+                      type="button"
+                      onClick={() => switchTab("drops")}
+                      className="text-primary hover:underline text-[11px] font-semibold flex items-center gap-1 shrink-0 ml-2 cursor-pointer"
                     >
                       <span>Drop Dashboard</span>
                       <ChevronRight className="w-3 h-3" />
-                    </Link>
+                    </button>
                   </div>
                 )}
 
@@ -998,6 +974,64 @@ function InboxDashboardContent({
             </div>
           )}
         </main>
+        </>
+      ) : activeNav === "drops" ? (
+        <DropsView
+          onFilterInboxDrop={(id) => {
+            setDropFilter(id);
+            switchTab("inbox");
+          }}
+          onOpenStudio={(headline, body) => {
+            setStudioInitial({ headline, body });
+            switchTab("studio");
+          }}
+        />
+      ) : activeNav === "studio" ? (
+        <StudioView
+          initialHeadline={studioInitial.headline}
+          initialBody={studioInitial.body}
+        />
+      ) : activeNav === "analytics" ? (
+        <AnalyticsView
+          onNavigateTab={(tab) => switchTab(tab as NavTab)}
+        />
+      ) : activeNav === "settings" ? (
+        <SettingsView />
+      ) : null}
+      </div>
+
+      {/* Mobile Bottom Navigation Dock: Persistent, no reloads */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 border-t border-border/60 bg-card/95 backdrop-blur-md px-2 py-1.5 flex items-center justify-around z-30 select-none">
+        {[
+          { id: "inbox" as const, label: "Inbox", icon: Inbox, count: unreadCount },
+          { id: "drops" as const, label: "Drops", icon: Radio },
+          { id: "studio" as const, label: "Studio", icon: Layers },
+          { id: "analytics" as const, label: "Analytics", icon: BarChart3 },
+          { id: "settings" as const, label: "Settings", icon: Settings },
+        ].map((item) => {
+          const Icon = item.icon;
+          const isSelected = activeNav === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => switchTab(item.id)}
+              className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-lg transition-colors cursor-pointer ${
+                isSelected
+                  ? "text-primary font-bold"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <div className="relative">
+                <Icon className="w-4 h-4" />
+                {item.count !== undefined && item.count > 0 && (
+                  <span className="absolute -top-1 -right-2 w-2 h-2 rounded-full bg-primary" />
+                )}
+              </div>
+              <span className="text-[10px]">{item.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Link Kit Modal */}

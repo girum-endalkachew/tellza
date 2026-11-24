@@ -59,30 +59,14 @@ export default function DropsPage() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!activeSpace) {
-      if (status !== "loading") {
-        setLoading(false);
-      }
+    if (activeSpace) {
+      router.replace(`/app/${activeSpace.spaceId}/inbox?tab=drops`);
       return;
     }
-
-    async function loadDrops() {
-      try {
-        setLoading(true);
-        const res = await fetch(`/api/drops?spaceId=${activeSpace?.spaceId}`);
-        if (res.ok) {
-          const data = await res.json();
-          setDrops(data.drops || []);
-        }
-      } catch (err) {
-        console.error("Failed to load drops:", err);
-      } finally {
-        setLoading(false);
-      }
+    if (status !== "loading") {
+      setLoading(false);
     }
-
-    loadDrops();
-  }, [activeSpace, status]);
+  }, [activeSpace, status, router]);
 
   const copyDropLink = (drop: DropItem, e: React.MouseEvent) => {
     e.stopPropagation();

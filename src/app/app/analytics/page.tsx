@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { TellzaLogo } from "@/components/tellza-logo";
 import { useVault } from "@/lib/vault/vault-context";
 import { signCanonicalRequest } from "@/lib/crypto/keys";
@@ -18,7 +19,14 @@ import {
 } from "lucide-react";
 
 export default function AnalyticsPage() {
+  const router = useRouter();
   const { activeSpace, status } = useVault();
+
+  useEffect(() => {
+    if (activeSpace) {
+      router.replace(`/app/${activeSpace.spaceId}/inbox?tab=analytics`);
+    }
+  }, [activeSpace, router]);
   const isLocked = status === "locked";
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
