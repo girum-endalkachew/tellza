@@ -814,9 +814,8 @@ export default function NewDropPage() {
                         {formatCfg.title}
                       </span>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      Live Preview
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-secondary text-muted-foreground border border-border">
+                      Preview
                     </span>
                   </div>
 

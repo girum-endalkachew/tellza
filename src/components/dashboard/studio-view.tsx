@@ -11,46 +11,70 @@ import {
   Palette,
   Eye,
   Type,
-  Radio,
-  ExternalLink,
+  Copy,
   Sparkles,
+  Share2,
+  Sliders,
+  Layers,
+  Wand2,
+  Flame,
+  MessageCircle,
+  HelpCircle,
+  CheckCircle2,
 } from "lucide-react";
 
-type Preset = "clean" | "bold" | "midnight" | "aurora";
-type AspectRatio = "story" | "square";
-type CardType = "answer" | "drop" | "pulse";
+export type Preset =
+  | "clean"
+  | "bold"
+  | "midnight"
+  | "aurora"
+  | "bubblegum"
+  | "cyber"
+  | "editorial"
+  | "glass";
 
-const PRESET_STYLES: Record<
-  Preset,
-  {
-    name: string;
-    bgClass: string;
-    cardBg: string;
-    textColor: string;
-    subColor: string;
-    accentColor: string;
-    badgeBg: string;
-    canvasBg: string;
-    canvasCardBg: string;
-    canvasText: string;
-    canvasSubText: string;
-  }
-> = {
+export type AspectRatio = "story" | "square" | "landscape";
+export type FontStyle = "sans" | "serif" | "mono";
+export type FrameShape = "rounded" | "squircle" | "brutalist" | "polaroid";
+
+export interface PresetConfig {
+  name: string;
+  category: string;
+  bgClass: string;
+  cardBg: string;
+  textColor: string;
+  subColor: string;
+  accentColor: string;
+  badgeBg: string;
+  canvasBg: string;
+  canvasGradient?: string[];
+  canvasCardBg: string;
+  canvasCardBorder: string;
+  canvasText: string;
+  canvasSubText: string;
+  isDark: boolean;
+}
+
+export const PRESET_STYLES: Record<Preset, PresetConfig> = {
   clean: {
-    name: "Clean Minimal",
-    bgClass: "bg-[#fbfbfd]",
-    cardBg: "bg-white/95 border-black/10 shadow-lg",
-    textColor: "text-zinc-900",
-    subColor: "text-zinc-500",
+    name: "Clean Milk",
+    category: "Minimal",
+    bgClass: "bg-[#f8fafc]",
+    cardBg: "bg-white/95 border-slate-200/80 shadow-xl",
+    textColor: "text-slate-900",
+    subColor: "text-slate-500",
     accentColor: "#2563eb",
     badgeBg: "bg-blue-500/10 text-blue-600 border-blue-500/20",
-    canvasBg: "#fbfbfd",
+    canvasBg: "#f8fafc",
     canvasCardBg: "#ffffff",
-    canvasText: "#09090b",
-    canvasSubText: "#71717a",
+    canvasCardBorder: "#e2e8f0",
+    canvasText: "#0f172a",
+    canvasSubText: "#64748b",
+    isDark: false,
   },
   bold: {
-    name: "Bold Dark",
+    name: "Onyx Stealth",
+    category: "Dark",
     bgClass: "bg-[#09090b]",
     cardBg: "bg-zinc-900/95 border-zinc-800 shadow-2xl",
     textColor: "text-white",
@@ -59,36 +83,142 @@ const PRESET_STYLES: Record<
     badgeBg: "bg-sky-500/10 text-sky-400 border-sky-500/20",
     canvasBg: "#09090b",
     canvasCardBg: "#18181b",
-    canvasText: "#fafafa",
+    canvasCardBorder: "#27272a",
+    canvasText: "#ffffff",
     canvasSubText: "#a1a1aa",
+    isDark: true,
   },
   midnight: {
-    name: "Midnight Indigo",
-    bgClass: "bg-gradient-to-br from-[#0f172a] via-[#1e1b4b] to-[#020617]",
-    cardBg: "bg-slate-900/90 border-indigo-500/20 shadow-2xl backdrop-blur-xl",
+    name: "Midnight Nebula",
+    category: "Gradient",
+    bgClass: "bg-gradient-to-br from-[#090d16] via-[#1e1b4b] to-[#020617]",
+    cardBg: "bg-slate-900/90 border-indigo-500/30 shadow-2xl backdrop-blur-xl",
     textColor: "text-slate-100",
     subColor: "text-slate-400",
     accentColor: "#818cf8",
-    badgeBg: "bg-indigo-500/10 text-indigo-400 border-indigo-500/20",
-    canvasBg: "#0f172a",
-    canvasCardBg: "#1e1b4b",
+    badgeBg: "bg-indigo-500/20 text-indigo-300 border-indigo-500/30",
+    canvasBg: "#090d16",
+    canvasGradient: ["#090d16", "#1e1b4b", "#020617"],
+    canvasCardBg: "#0f172a",
+    canvasCardBorder: "#312e81",
     canvasText: "#f8fafc",
     canvasSubText: "#94a3b8",
+    isDark: true,
   },
   aurora: {
-    name: "Aurora Sunset",
-    bgClass: "bg-gradient-to-tr from-[#ffe4e6] via-[#f1f5f9] to-[#e0f2fe]",
-    cardBg: "bg-white/90 border-pink-300/30 shadow-xl backdrop-blur-xl",
+    name: "Sunset Radiant",
+    category: "Gradient",
+    bgClass: "bg-gradient-to-tr from-[#ffe4e6] via-[#fed7aa] to-[#e0f2fe]",
+    cardBg: "bg-white/90 border-pink-300/40 shadow-xl backdrop-blur-xl",
     textColor: "text-zinc-900",
     subColor: "text-zinc-600",
     accentColor: "#f43f5e",
-    badgeBg: "bg-pink-500/10 text-pink-600 border-pink-500/20",
+    badgeBg: "bg-pink-500/15 text-pink-600 border-pink-500/25",
     canvasBg: "#ffe4e6",
+    canvasGradient: ["#ffe4e6", "#fed7aa", "#e0f2fe"],
     canvasCardBg: "#ffffff",
+    canvasCardBorder: "#fbcfe8",
     canvasText: "#18181b",
     canvasSubText: "#52525b",
+    isDark: false,
+  },
+  bubblegum: {
+    name: "Pastel Pop",
+    category: "Fun",
+    bgClass: "bg-[#fdf4ff]",
+    cardBg: "bg-white border-2 border-zinc-950 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]",
+    textColor: "text-zinc-950",
+    subColor: "text-zinc-700",
+    accentColor: "#ec4899",
+    badgeBg: "bg-fuchsia-500/15 text-fuchsia-700 border-fuchsia-500/30",
+    canvasBg: "#fdf4ff",
+    canvasCardBg: "#ffffff",
+    canvasCardBorder: "#09090b",
+    canvasText: "#09090b",
+    canvasSubText: "#3f3f46",
+    isDark: false,
+  },
+  cyber: {
+    name: "Matrix Emerald",
+    category: "Dark",
+    bgClass: "bg-[#050e0a]",
+    cardBg: "bg-zinc-950/95 border-emerald-500/30 shadow-2xl",
+    textColor: "text-emerald-50",
+    subColor: "text-emerald-400/70",
+    accentColor: "#10b981",
+    badgeBg: "bg-emerald-500/15 text-emerald-400 border-emerald-500/25",
+    canvasBg: "#050e0a",
+    canvasCardBg: "#09140f",
+    canvasCardBorder: "#065f46",
+    canvasText: "#ecfdf5",
+    canvasSubText: "#6ee7b7",
+    isDark: true,
+  },
+  editorial: {
+    name: "Monochrome Vogue",
+    category: "Minimal",
+    bgClass: "bg-[#18181b]",
+    cardBg: "bg-[#09090b] border border-zinc-800 shadow-2xl",
+    textColor: "text-zinc-50",
+    subColor: "text-zinc-400",
+    accentColor: "#ffffff",
+    badgeBg: "bg-zinc-800 text-zinc-300 border-zinc-700",
+    canvasBg: "#18181b",
+    canvasCardBg: "#09090b",
+    canvasCardBorder: "#27272a",
+    canvasText: "#ffffff",
+    canvasSubText: "#a1a1aa",
+    isDark: true,
+  },
+  glass: {
+    name: "Prism Crystal",
+    category: "Modern",
+    bgClass: "bg-gradient-to-tr from-sky-400/30 via-purple-400/30 to-amber-300/30",
+    cardBg: "bg-white/70 dark:bg-zinc-900/70 border-white/40 dark:border-white/10 shadow-2xl backdrop-blur-2xl",
+    textColor: "text-foreground",
+    subColor: "text-muted-foreground",
+    accentColor: "#8b5cf6",
+    badgeBg: "bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/25",
+    canvasBg: "#e0e7ff",
+    canvasGradient: ["#bae6fd", "#e9d5ff", "#fef08a"],
+    canvasCardBg: "#ffffff",
+    canvasCardBorder: "#e0e7ff",
+    canvasText: "#0f172a",
+    canvasSubText: "#475569",
+    isDark: false,
   },
 };
+
+const PROMPT_INSPIRATIONS = [
+  "Send me anonymous confessions 🤫",
+  "What is an honest thought you've never told me?",
+  "Tell me what you really think of my vibe ✨",
+  "Spill the tea. I won't know it's you 👀",
+  "Ask me anything you're too shy to ask in person",
+  "Give me your unfiltered first impression 🔥",
+  "What song reminds you of me? 🎵",
+  "Rate my aesthetic from 1 to 10 💯",
+];
+
+const VIBE_TAGS = [
+  "Anonymous Q&A",
+  "Secret Confession",
+  "Hot Take",
+  "First Impression",
+  "Real Talk",
+  "Rate Me",
+  "Ask Me Anything",
+];
+
+const ACCENT_SWATCHES = [
+  { name: "Blue", color: "#2563eb" },
+  { name: "Violet", color: "#8b5cf6" },
+  { name: "Pink", color: "#ec4899" },
+  { name: "Coral", color: "#f97316" },
+  { name: "Emerald", color: "#10b981" },
+  { name: "Sky", color: "#0ea5e9" },
+  { name: "Amber", color: "#eab308" },
+];
 
 interface StudioViewProps {
   initialHeadline?: string;
@@ -100,126 +230,205 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
 
   const [preset, setPreset] = useState<Preset>("clean");
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>("story");
-  const [cardType, setCardType] = useState<CardType>("drop");
+  const [fontStyle, setFontStyle] = useState<FontStyle>("sans");
+  const [frameShape, setFrameShape] = useState<FrameShape>("rounded");
 
-  const [headline, setHeadline] = useState(initialHeadline || "Ask Me Anything");
-  const [bodyText, setBodyText] = useState(
-    initialBody || "Send your unfiltered, anonymous thoughts. Zero sender identity recorded."
+  const [headline, setHeadline] = useState(
+    initialHeadline || "Send me anonymous confessions"
   );
+  const [bodyText, setBodyText] = useState(
+    initialBody || "Drop your honest, unfiltered thoughts. No account needed and zero identity tracked."
+  );
+  const [vibeTag, setVibeTag] = useState("Anonymous Q&A");
   const [showWatermark, setShowWatermark] = useState(true);
+  const [customAccent, setCustomAccent] = useState<string | null>(null);
 
   const [isExporting, setIsExporting] = useState(false);
   const [exportedSuccess, setExportedSuccess] = useState(false);
-
-  const previewRef = useRef<HTMLDivElement>(null);
-  const currentPreset = PRESET_STYLES[preset];
+  const [copiedImageSuccess, setCopiedImageSuccess] = useState(false);
+  const [copiedLinkSuccess, setCopiedLinkSuccess] = useState(false);
 
   useEffect(() => {
     if (initialHeadline) setHeadline(initialHeadline);
     if (initialBody) setBodyText(initialBody);
   }, [initialHeadline, initialBody]);
 
-  const handleExportPNG = async () => {
-    try {
-      setIsExporting(true);
+  const currentPreset = PRESET_STYLES[preset];
+  const activeAccent = customAccent || currentPreset.accentColor;
 
-      const width = 1080;
-      const height = aspectRatio === "story" ? 1920 : 1080;
+  const getFontFamily = () => {
+    switch (fontStyle) {
+      case "serif":
+        return "Georgia, 'Times New Roman', serif";
+      case "mono":
+        return "'Courier New', Courier, monospace";
+      default:
+        return "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    }
+  };
 
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Canvas context not available");
+  const getFrameRadius = () => {
+    switch (frameShape) {
+      case "squircle":
+        return "rounded-[2.25rem]";
+      case "brutalist":
+        return "rounded-sm border-2 border-foreground shadow-[6px_6px_0px_0px_rgba(0,0,0,0.9)]";
+      case "polaroid":
+        return "rounded-lg pb-10 shadow-xl border-t border-x border-border";
+      default:
+        return "rounded-2xl";
+    }
+  };
 
+  const renderToCanvas = (): HTMLCanvasElement => {
+    const width = 1080;
+    let height = 1920;
+    if (aspectRatio === "square") height = 1080;
+    if (aspectRatio === "landscape") height = 608;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas context not available");
+
+    // Draw Background
+    if (currentPreset.canvasGradient) {
+      const grad = ctx.createLinearGradient(0, 0, width, height);
+      grad.addColorStop(0, currentPreset.canvasGradient[0]);
+      grad.addColorStop(0.5, currentPreset.canvasGradient[1]);
+      grad.addColorStop(1, currentPreset.canvasGradient[2]);
+      ctx.fillStyle = grad;
+    } else {
       ctx.fillStyle = currentPreset.canvasBg;
-      ctx.fillRect(0, 0, width, height);
+    }
+    ctx.fillRect(0, 0, width, height);
 
-      const cardWidth = 880;
-      const cardHeight = aspectRatio === "story" ? 1100 : 700;
-      const cardX = (width - cardWidth) / 2;
-      const cardY = (height - cardHeight) / 2;
+    // Card dimensions
+    let cardWidth = 880;
+    let cardHeight = aspectRatio === "story" ? 1160 : aspectRatio === "square" ? 760 : 440;
+    if (aspectRatio === "landscape") {
+      cardWidth = 960;
+    }
 
-      ctx.save();
-      ctx.shadowColor = "rgba(0, 0, 0, 0.15)";
-      ctx.shadowBlur = 40;
-      ctx.shadowOffsetY = 20;
+    const cardX = (width - cardWidth) / 2;
+    const cardY = (height - cardHeight) / 2 - (showWatermark ? 40 : 0);
+
+    // Draw Card Shadow & Shape
+    ctx.save();
+    if (frameShape === "brutalist") {
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(cardX + 16, cardY + 16, cardWidth, cardHeight);
+      ctx.fillStyle = currentPreset.canvasCardBg;
+      ctx.fillRect(cardX, cardY, cardWidth, cardHeight);
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(cardX, cardY, cardWidth, cardHeight);
+    } else {
+      ctx.shadowColor = "rgba(0, 0, 0, 0.18)";
+      ctx.shadowBlur = 50;
+      ctx.shadowOffsetY = 24;
 
       ctx.fillStyle = currentPreset.canvasCardBg;
       ctx.beginPath();
-      ctx.roundRect(cardX, cardY, cardWidth, cardHeight, 48);
+      const radius = frameShape === "squircle" ? 64 : 40;
+      ctx.roundRect(cardX, cardY, cardWidth, cardHeight, radius);
       ctx.fill();
-      ctx.restore();
 
-      const innerX = cardX + 70;
-      let curY = cardY + 100;
-
-      ctx.font = "bold 26px sans-serif";
-      ctx.fillStyle = currentPreset.accentColor;
-      ctx.fillText(cardType.toUpperCase() + " · TELLZA DROP", innerX, curY);
-
-      curY += 70;
-
-      ctx.font = "bold 56px sans-serif";
-      ctx.fillStyle = currentPreset.canvasText;
-      const words = headline.split(" ");
-      let line = "";
-      for (const word of words) {
-        const testLine = line + word + " ";
-        const metrics = ctx.measureText(testLine);
-        if (metrics.width > cardWidth - 140 && line !== "") {
-          ctx.fillText(line, innerX, curY);
-          line = word + " ";
-          curY += 68;
-        } else {
-          line = testLine;
-        }
-      }
-      ctx.fillText(line, innerX, curY);
-
-      curY += 70;
-
-      ctx.strokeStyle = preset === "bold" ? "#27272a" : "#e4e4e7";
+      // Border outline
+      ctx.strokeStyle = currentPreset.canvasCardBorder;
       ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(innerX, curY);
-      ctx.lineTo(cardX + cardWidth - 70, curY);
       ctx.stroke();
+    }
+    ctx.restore();
 
-      curY += 70;
+    // Inner Content Drawing
+    const innerX = cardX + 70;
+    let curY = cardY + (aspectRatio === "landscape" ? 70 : 100);
 
-      ctx.font = "40px sans-serif";
-      ctx.fillStyle = currentPreset.canvasSubText;
-      const bodyWords = bodyText.split(" ");
-      let bLine = "";
-      for (const word of bodyWords) {
-        const testLine = bLine + word + " ";
-        const metrics = ctx.measureText(testLine);
-        if (metrics.width > cardWidth - 140 && bLine !== "") {
-          ctx.fillText(bLine, innerX, curY);
-          bLine = word + " ";
-          curY += 56;
-        } else {
-          bLine = testLine;
-        }
+    // Vibe Tag / Category Badge
+    ctx.font = `bold 24px ${getFontFamily()}`;
+    ctx.fillStyle = activeAccent;
+    ctx.fillText(vibeTag.toUpperCase(), innerX, curY);
+
+    curY += aspectRatio === "landscape" ? 50 : 70;
+
+    // Headline
+    const headlineFontSize = aspectRatio === "landscape" ? 42 : 54;
+    ctx.font = `bold ${headlineFontSize}px ${getFontFamily()}`;
+    ctx.fillStyle = currentPreset.canvasText;
+
+    const words = (headline || "Ask Me Anything").split(" ");
+    let line = "";
+    for (const word of words) {
+      const testLine = line + word + " ";
+      const metrics = ctx.measureText(testLine);
+      if (metrics.width > cardWidth - 140 && line !== "") {
+        ctx.fillText(line, innerX, curY);
+        line = word + " ";
+        curY += headlineFontSize + 14;
+      } else {
+        line = testLine;
       }
-      ctx.fillText(bLine, innerX, curY);
+    }
+    ctx.fillText(line, innerX, curY);
 
-      if (showWatermark) {
-        const footerY = height - 100;
-        ctx.font = "bold 34px sans-serif";
-        ctx.fillStyle = preset === "bold" || preset === "midnight" ? "#ffffff" : "#09090b";
-        ctx.textAlign = "center";
-        const handleText = activeSpace ? `tellza.me/u/${activeSpace.handle}` : "tellza.me";
-        ctx.fillText(`tellza · ${handleText}`, width / 2, footerY);
+    curY += aspectRatio === "landscape" ? 35 : 55;
+
+    // Divider Line
+    ctx.strokeStyle = currentPreset.isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(innerX, curY);
+    ctx.lineTo(cardX + cardWidth - 70, curY);
+    ctx.stroke();
+
+    curY += aspectRatio === "landscape" ? 45 : 65;
+
+    // Body text
+    const bodyFontSize = aspectRatio === "landscape" ? 30 : 38;
+    ctx.font = `${bodyFontSize}px ${getFontFamily()}`;
+    ctx.fillStyle = currentPreset.canvasSubText;
+
+    const bodyWords = (bodyText || "").split(" ");
+    let bLine = "";
+    for (const word of bodyWords) {
+      const testLine = bLine + word + " ";
+      const metrics = ctx.measureText(testLine);
+      if (metrics.width > cardWidth - 140 && bLine !== "") {
+        ctx.fillText(bLine, innerX, curY);
+        bLine = word + " ";
+        curY += bodyFontSize + 16;
+      } else {
+        bLine = testLine;
       }
+    }
+    ctx.fillText(bLine, innerX, curY);
+
+    // Footer Watermark
+    if (showWatermark) {
+      const footerY = height - (aspectRatio === "landscape" ? 45 : 90);
+      ctx.font = `600 30px ${getFontFamily()}`;
+      ctx.fillStyle = currentPreset.isDark ? "#ffffff" : "#0f172a";
+      ctx.textAlign = "center";
+      const handleText = activeSpace ? `tellza.me/u/${activeSpace.handle}` : "tellza.me";
+      ctx.fillText(`tellza · ${handleText}`, width / 2, footerY);
+    }
+
+    return canvas;
+  };
+
+  const handleExportPNG = async () => {
+    try {
+      setIsExporting(true);
+      const canvas = renderToCanvas();
 
       canvas.toBlob((blob) => {
         if (!blob) return;
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `tellza-${cardType}-${Date.now()}.png`;
+        a.download = `tellza-${preset}-${aspectRatio}-${Date.now()}.png`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -235,59 +444,134 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     }
   };
 
+  const handleCopyImage = async () => {
+    try {
+      const canvas = renderToCanvas();
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        try {
+          await navigator.clipboard.write([
+            new ClipboardItem({ "image/png": blob }),
+          ]);
+          setCopiedImageSuccess(true);
+          setTimeout(() => setCopiedImageSuccess(false), 2500);
+        } catch {
+          handleExportPNG();
+        }
+      });
+    } catch (err) {
+      console.error("Copy image error:", err);
+    }
+  };
+
+  const handleCopyLink = () => {
+    if (!activeSpace) return;
+    const link = `${window.location.origin}/u/${activeSpace.handle}`;
+    navigator.clipboard.writeText(link);
+    setCopiedLinkSuccess(true);
+    setTimeout(() => setCopiedLinkSuccess(false), 2000);
+  };
+
   return (
-    <div className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 space-y-6 max-w-6xl w-full mx-auto">
+    <div className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 space-y-6 max-w-6xl w-full mx-auto font-sans">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/60">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-primary uppercase">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Social Share Engine</span>
+            <span>Social Card Studio</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Tellza Studio</h1>
-          <p className="text-xs text-muted-foreground">
-            Generate high-res 1080p social cards for Instagram Stories, Snapchat, and Twitter.
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Design high-resolution 1080p cards for Instagram Stories, Snapchat, and Twitter feeds.
           </p>
         </div>
 
-        <Button
-          onClick={handleExportPNG}
-          disabled={isExporting}
-          className="rounded-full px-5 h-9 font-semibold text-xs gap-1.5 bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 hover:opacity-90 shadow-sm cursor-pointer self-start sm:self-auto"
-        >
-          {exportedSuccess ? (
-            <>
+        <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleCopyLink}
+            className="rounded-xl text-xs gap-1.5 h-9"
+          >
+            {copiedLinkSuccess ? (
               <Check className="w-3.5 h-3.5 text-emerald-500" />
-              <span className="text-emerald-500">Downloaded PNG!</span>
-            </>
-          ) : (
-            <>
-              <Download className="w-3.5 h-3.5" />
-              <span>{isExporting ? "Rendering..." : "Download 1080p Card"}</span>
-            </>
-          )}
-        </Button>
+            ) : (
+              <Share2 className="w-3.5 h-3.5" />
+            )}
+            <span>{copiedLinkSuccess ? "Link Copied" : "Copy Profile Link"}</span>
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleCopyImage}
+            className="rounded-xl text-xs gap-1.5 h-9"
+          >
+            {copiedImageSuccess ? (
+              <Check className="w-3.5 h-3.5 text-emerald-500" />
+            ) : (
+              <Copy className="w-3.5 h-3.5" />
+            )}
+            <span>{copiedImageSuccess ? "Image Copied!" : "Copy Card"}</span>
+          </Button>
+
+          <Button
+            onClick={handleExportPNG}
+            disabled={isExporting}
+            className="rounded-xl px-4 h-9 font-semibold text-xs gap-1.5 shadow-sm"
+          >
+            {exportedSuccess ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Saved PNG!</span>
+              </>
+            ) : (
+              <>
+                <Download className="w-3.5 h-3.5" />
+                <span>{isExporting ? "Rendering..." : "Download PNG"}</span>
+              </>
+            )}
+          </Button>
+        </div>
       </div>
 
       {/* Main Studio Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Controls Column (5 cols) */}
         <div className="lg:col-span-5 space-y-6">
-          {/* Preset Styles */}
-          <div className="space-y-2">
-            <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <Palette className="w-3.5 h-3.5 text-primary" />
-              <span>Theme Preset</span>
+          {/* 1. Theme Presets */}
+          <div className="space-y-2.5">
+            <label className="text-xs font-semibold text-foreground flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                <Palette className="w-3.5 h-3.5 text-primary" />
+                <span>Visual Theme</span>
+              </span>
+              <span className="text-[10px] text-muted-foreground uppercase">{currentPreset.category}</span>
             </label>
             <div className="grid grid-cols-2 gap-2">
-              {(["clean", "bold", "midnight", "aurora"] as const).map((p) => {
+              {(
+                [
+                  "clean",
+                  "bold",
+                  "midnight",
+                  "aurora",
+                  "bubblegum",
+                  "cyber",
+                  "editorial",
+                  "glass",
+                ] as const
+              ).map((p) => {
                 const cfg = PRESET_STYLES[p];
                 const isSel = preset === p;
                 return (
                   <button
                     key={p}
                     type="button"
-                    onClick={() => setPreset(p)}
+                    onClick={() => {
+                      setPreset(p);
+                      setCustomAccent(null);
+                    }}
                     className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                       isSel
                         ? "border-primary bg-primary/10 shadow-xs ring-1 ring-primary/30"
@@ -296,7 +580,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
                   >
                     <div className="text-xs font-bold text-foreground">{cfg.name}</div>
                     <div className="text-[10px] text-muted-foreground capitalize mt-0.5">
-                      {p} aesthetic
+                      {cfg.category}
                     </div>
                   </button>
                 );
@@ -304,128 +588,267 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
             </div>
           </div>
 
-          {/* Aspect Ratio */}
-          <div className="space-y-2">
+          {/* 2. Format & Layout */}
+          <div className="space-y-2.5">
             <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
               <Smartphone className="w-3.5 h-3.5 text-primary" />
-              <span>Aspect Ratio</span>
+              <span>Canvas Format</span>
             </label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => setAspectRatio("story")}
-                className={`p-3 rounded-xl border flex items-center gap-2.5 transition-all cursor-pointer ${
+                className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
                   aspectRatio === "story"
                     ? "border-primary bg-primary/10 font-semibold"
                     : "border-border/60 bg-card/60 hover:bg-secondary/40"
                 }`}
               >
-                <Smartphone className="w-4 h-4 text-primary" />
-                <div className="text-left">
-                  <div className="text-xs text-foreground">Story (9:16)</div>
-                  <div className="text-[10px] text-muted-foreground">IG, Snapchat, TikTok</div>
-                </div>
+                <Smartphone className="w-4 h-4 mx-auto mb-1 text-primary" />
+                <div className="text-xs text-foreground font-medium">Story</div>
+                <div className="text-[10px] text-muted-foreground">9:16</div>
               </button>
 
               <button
                 type="button"
                 onClick={() => setAspectRatio("square")}
-                className={`p-3 rounded-xl border flex items-center gap-2.5 transition-all cursor-pointer ${
+                className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
                   aspectRatio === "square"
                     ? "border-primary bg-primary/10 font-semibold"
                     : "border-border/60 bg-card/60 hover:bg-secondary/40"
                 }`}
               >
-                <Square className="w-4 h-4 text-primary" />
-                <div className="text-left">
-                  <div className="text-xs text-foreground">Square (1:1)</div>
-                  <div className="text-[10px] text-muted-foreground">Twitter / X, Feed</div>
-                </div>
+                <Square className="w-4 h-4 mx-auto mb-1 text-primary" />
+                <div className="text-xs text-foreground font-medium">Square</div>
+                <div className="text-[10px] text-muted-foreground">1:1</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setAspectRatio("landscape")}
+                className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
+                  aspectRatio === "landscape"
+                    ? "border-primary bg-primary/10 font-semibold"
+                    : "border-border/60 bg-card/60 hover:bg-secondary/40"
+                }`}
+              >
+                <Layers className="w-4 h-4 mx-auto mb-1 text-primary" />
+                <div className="text-xs text-foreground font-medium">Banner</div>
+                <div className="text-[10px] text-muted-foreground">16:9</div>
               </button>
             </div>
           </div>
 
-          {/* Text Content */}
-          <div className="space-y-3 p-4 rounded-2xl bg-card/60 border border-border/60 backdrop-blur-xs">
-            <div className="space-y-1">
+          {/* 3. Card Frame & Typography */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                <Sliders className="w-3.5 h-3.5 text-primary" />
+                <span>Card Style</span>
+              </label>
+              <select
+                value={frameShape}
+                onChange={(e) => setFrameShape(e.target.value as FrameShape)}
+                className="w-full px-3 py-2 rounded-xl bg-card border border-border text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+              >
+                <option value="rounded">Smooth Rounded</option>
+                <option value="squircle">Deep Curvature</option>
+                <option value="brutalist">Neo-Brutalist</option>
+                <option value="polaroid">Classic Polaroid</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
               <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                 <Type className="w-3.5 h-3.5 text-primary" />
-                <span>Headline / Prompt</span>
+                <span>Typography</span>
               </label>
+              <select
+                value={fontStyle}
+                onChange={(e) => setFontStyle(e.target.value as FontStyle)}
+                className="w-full px-3 py-2 rounded-xl bg-card border border-border text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+              >
+                <option value="sans">Modern Sans</option>
+                <option value="serif">Editorial Serif</option>
+                <option value="mono">Clean Mono</option>
+              </select>
+            </div>
+          </div>
+
+          {/* 4. Accent Color Swatches */}
+          <div className="space-y-2">
+            <label className="text-xs font-semibold text-foreground">Accent Highlight</label>
+            <div className="flex items-center gap-2 flex-wrap">
+              {ACCENT_SWATCHES.map((swatch) => (
+                <button
+                  key={swatch.color}
+                  type="button"
+                  onClick={() => setCustomAccent(swatch.color)}
+                  className={`w-6 h-6 rounded-full border-2 transition-transform cursor-pointer ${
+                    activeAccent === swatch.color
+                      ? "scale-110 border-foreground shadow-xs"
+                      : "border-transparent hover:scale-105"
+                  }`}
+                  style={{ backgroundColor: swatch.color }}
+                  title={swatch.name}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* 5. Prompt Inspiration Quick Fillers */}
+          <div className="space-y-2 p-3.5 rounded-2xl bg-secondary/30 border border-border/50">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+              <Wand2 className="w-3.5 h-3.5 text-primary" />
+              <span>Quick Prompt Fillers</span>
+            </div>
+            <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+              {PROMPT_INSPIRATIONS.map((promptText, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setHeadline(promptText)}
+                  className="px-2.5 py-1 rounded-lg bg-card border border-border/60 text-[11px] text-muted-foreground hover:text-foreground hover:border-primary/50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {promptText}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 6. Text Editor */}
+          <div className="space-y-3 p-4 rounded-2xl bg-card/60 border border-border/60">
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-foreground">Category Tag</label>
+              <div className="flex gap-1.5 overflow-x-auto pb-1 mb-2 scrollbar-none">
+                {VIBE_TAGS.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => setVibeTag(tag)}
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-medium transition-colors shrink-0 ${
+                      vibeTag === tag
+                        ? "bg-primary text-primary-foreground font-semibold"
+                        : "bg-secondary text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="text"
+                value={vibeTag}
+                onChange={(e) => setVibeTag(e.target.value)}
+                maxLength={30}
+                className="w-full px-3 py-1.5 rounded-xl bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-foreground">Headline Title</label>
               <input
                 type="text"
                 value={headline}
                 onChange={(e) => setHeadline(e.target.value)}
                 maxLength={90}
-                className="w-full px-3.5 py-2 rounded-xl bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-ring"
+                className="w-full px-3 py-2 rounded-xl bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-primary font-medium"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-foreground">Body / Details</label>
+              <label className="text-xs font-semibold text-foreground">Body Context</label>
               <textarea
                 value={bodyText}
                 onChange={(e) => setBodyText(e.target.value)}
-                rows={4}
-                maxLength={280}
-                className="w-full px-3.5 py-2 rounded-xl bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-ring resize-none"
+                rows={3}
+                maxLength={240}
+                className="w-full px-3 py-2 rounded-xl bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-primary resize-none"
               />
             </div>
 
             <div className="flex items-center justify-between pt-1">
-              <span className="text-xs text-muted-foreground">Show Tellza Watermark</span>
+              <span className="text-xs text-muted-foreground">Show Profile Watermark</span>
               <input
                 type="checkbox"
                 checked={showWatermark}
                 onChange={(e) => setShowWatermark(e.target.checked)}
-                className="w-4 h-4 rounded text-primary focus:ring-ring cursor-pointer"
+                className="w-4 h-4 rounded text-primary focus:ring-primary cursor-pointer"
               />
             </div>
           </div>
         </div>
 
         {/* Live Preview Column (7 cols) */}
-        <div className="lg:col-span-7 flex flex-col items-center">
+        <div className="lg:col-span-7 flex flex-col items-center sticky top-6">
           <div className="w-full flex items-center justify-between mb-3 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center gap-1.5 font-medium">
               <Eye className="w-3.5 h-3.5 text-primary" />
-              <span>Interactive Live Preview</span>
+              <span>Live Card Preview</span>
             </span>
             <span className="font-mono text-[10px]">
-              {aspectRatio === "story" ? "1080 × 1920 (9:16)" : "1080 × 1080 (1:1)"}
+              {aspectRatio === "story"
+                ? "1080 × 1920 (9:16)"
+                : aspectRatio === "square"
+                ? "1080 × 1080 (1:1)"
+                : "1920 × 1080 (16:9)"}
             </span>
           </div>
 
-          {/* Device Frame */}
+          {/* Interactive Card Canvas Container */}
           <div
-            className={`w-full max-w-[340px] sm:max-w-[380px] rounded-3xl p-4 sm:p-6 transition-all duration-300 flex flex-col justify-between shadow-2xl border border-black/10 dark:border-white/10 ${
+            className={`w-full transition-all duration-300 flex flex-col justify-between shadow-2xl p-6 sm:p-8 ${
               currentPreset.bgClass
-            } ${aspectRatio === "story" ? "aspect-[9/16]" : "aspect-square"}`}
+            } ${
+              aspectRatio === "story"
+                ? "max-w-[340px] sm:max-w-[380px] aspect-[9/16] rounded-3xl"
+                : aspectRatio === "square"
+                ? "max-w-[400px] aspect-square rounded-3xl"
+                : "max-w-[500px] aspect-[16/9] rounded-2xl"
+            }`}
+            style={{
+              fontFamily: getFontFamily(),
+            }}
           >
-            {/* Top Badge */}
-            <div className="flex items-center justify-between">
-              <span
-                className={`px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase border ${currentPreset.badgeBg}`}
-              >
-                {cardType} drop
-              </span>
-              <Radio className="w-3.5 h-3.5 text-primary animate-pulse" />
-            </div>
+            {/* Inner Styled Card */}
+            <div
+              className={`p-6 transition-all duration-200 border my-auto ${
+                currentPreset.cardBg
+              } ${getFrameRadius()}`}
+            >
+              {/* Badge Tag */}
+              <div className="mb-3">
+                <span
+                  className="px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase border inline-block"
+                  style={{
+                    backgroundColor: `${activeAccent}15`,
+                    color: activeAccent,
+                    borderColor: `${activeAccent}35`,
+                  }}
+                >
+                  {vibeTag}
+                </span>
+              </div>
 
-            {/* Inner Frosted Card */}
-            <div className={`p-5 sm:p-6 rounded-2xl border my-auto ${currentPreset.cardBg}`}>
-              <h3 className={`text-base sm:text-lg font-extrabold leading-snug ${currentPreset.textColor}`}>
+              {/* Headline */}
+              <h3
+                className={`text-base sm:text-lg font-extrabold leading-snug ${currentPreset.textColor}`}
+              >
                 {headline || "Prompt Title"}
               </h3>
+
+              {/* Divider */}
               <div className="h-px bg-border/40 my-3" />
+
+              {/* Body */}
               <p className={`text-xs sm:text-sm leading-relaxed ${currentPreset.subColor}`}>
                 {bodyText || "Your card body description here..."}
               </p>
             </div>
 
-            {/* Footer Watermark */}
+            {/* Bottom Watermark */}
             {showWatermark && (
-              <div className="text-center font-mono text-[11px] font-bold text-foreground/80 tracking-tight">
+              <div className="text-center font-mono text-[11px] font-semibold text-foreground/80 tracking-tight mt-auto pt-2">
                 tellza · tellza.me/u/{activeSpace?.handle || "username"}
               </div>
             )}

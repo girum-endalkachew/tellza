@@ -300,10 +300,6 @@ export default function HomePage() {
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Back</span>
                 </button>
-                <div className="flex items-center gap-1.5 text-xs font-mono text-primary bg-primary/10 px-2.5 py-1 rounded-md">
-                  <KeyRound className="w-3.5 h-3.5" />
-                  <span>Browser Cryptography</span>
-                </div>
               </div>
 
               <div className="space-y-1 mb-6">
@@ -613,14 +609,8 @@ export default function HomePage() {
               transition={{ duration: 0.25 }}
               className="w-full max-w-lg mx-auto bg-card border border-border rounded-2xl p-6 sm:p-8 shadow-sm space-y-6"
             >
-              <div className="flex items-center justify-between border-b border-border/50 pb-4">
-                <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="text-xs font-mono text-muted-foreground uppercase tracking-wide">
-                    Identity Unlocked
-                  </span>
-                </div>
-                {hasPassphrase && (
+              {hasPassphrase && (
+                <div className="flex items-center justify-end border-b border-border/50 pb-3">
                   <button
                     onClick={lockVault}
                     type="button"
@@ -629,8 +619,8 @@ export default function HomePage() {
                     <Lock className="w-3 h-3" />
                     <span>Lock Vault</span>
                   </button>
-                )}
-              </div>
+                </div>
+              )}
 
               <div className="space-y-1">
                 <h2 className="text-2xl font-bold tracking-tight text-foreground">

@@ -43,9 +43,8 @@ export function AdminLoginBarrier() {
         className="w-full max-w-md bg-card/80 backdrop-blur-2xl border border-border/80 rounded-3xl p-8 shadow-2xl relative z-10"
       >
         <div className="flex flex-col items-center text-center mb-8">
-          <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mb-4 text-primary relative">
+          <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mb-4 text-primary">
             <ShieldCheck className="w-7 h-7" />
-            <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-500 ring-4 ring-card animate-pulse" />
           </div>
           <div className="flex items-center gap-2 mb-1">
             <TellzaLogo size={36} showText textClassName="text-xl font-bold tracking-tight" />

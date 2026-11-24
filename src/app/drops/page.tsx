@@ -63,10 +63,14 @@ export default function DropsPage() {
       router.replace(`/app/${activeSpace.spaceId}/inbox?tab=drops`);
       return;
     }
+    if (status !== "loading" && spaces && spaces.length > 0) {
+      router.replace(`/app/${spaces[0].spaceId}/inbox?tab=drops`);
+      return;
+    }
     if (status !== "loading") {
       setLoading(false);
     }
-  }, [activeSpace, status, router]);
+  }, [activeSpace, spaces, status, router]);
 
   const copyDropLink = (drop: DropItem, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -115,8 +119,7 @@ export default function DropsPage() {
     switch (status) {
       case "live":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
             Live
           </span>
         );
@@ -200,7 +203,7 @@ export default function DropsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-2xl bg-gradient-to-r from-primary/10 via-accent/10 to-transparent border border-border/70 backdrop-blur-xs">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-primary uppercase">
-              <Radio className="w-3.5 h-3.5 animate-pulse" />
+              <Radio className="w-3.5 h-3.5" />
               <span>Time-Bound Anonymous Interactions</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">

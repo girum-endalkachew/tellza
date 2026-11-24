@@ -99,7 +99,6 @@ export default function AdminOverviewPage() {
             <span className="text-[11px] font-mono tracking-wider text-primary font-bold uppercase">
               Operations Telemetry
             </span>
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
           </div>
           <h1 className="text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
             Platform Command Center

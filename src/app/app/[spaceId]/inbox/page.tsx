@@ -40,6 +40,7 @@ import {
   QrCode,
   Radio,
   Layers,
+  Palette,
   ChevronRight,
   X,
 } from "lucide-react";
@@ -495,7 +496,6 @@ function InboxDashboardContent({
                 <span className="text-xs font-bold text-foreground truncate max-w-[150px]">
                   {currentIdentity.displayName}
                 </span>
-                <span className="w-2 h-2 rounded-full bg-emerald-500" title="Identity Verified" />
               </div>
               <p className="text-[11px] font-mono text-muted-foreground truncate">
                 tellza.me/u/{currentIdentity.handle}
@@ -509,7 +509,7 @@ function InboxDashboardContent({
                 { id: "starred" as const, label: "Starred", icon: Star, count: starredCount },
                 { id: "archived" as const, label: "Archived", icon: Archive, count: archivedCount },
                 { id: "drops" as const, label: "Tellza Drops", icon: Radio, badge: "V2" },
-                { id: "studio" as const, label: "Studio Cards", icon: Layers },
+                { id: "studio" as const, label: "Studio Cards", icon: Palette },
                 { id: "analytics" as const, label: "Analytics", icon: BarChart3 },
                 { id: "settings" as const, label: "Settings", icon: Settings },
               ].map((item) => {
@@ -783,11 +783,6 @@ function InboxDashboardContent({
                         timeStyle: "short",
                       })}
                     </span>
-                    <span className="text-muted-foreground/30">·</span>
-                    <span className="inline-flex items-center gap-1 text-xs text-emerald-500 font-mono">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      Authenticated
-                    </span>
                   </div>
 
                   {/* Actions */}
@@ -1005,7 +1000,7 @@ function InboxDashboardContent({
         {[
           { id: "inbox" as const, label: "Inbox", icon: Inbox, count: unreadCount },
           { id: "drops" as const, label: "Drops", icon: Radio },
-          { id: "studio" as const, label: "Studio", icon: Layers },
+          { id: "studio" as const, label: "Studio", icon: Palette },
           { id: "analytics" as const, label: "Analytics", icon: BarChart3 },
           { id: "settings" as const, label: "Settings", icon: Settings },
         ].map((item) => {

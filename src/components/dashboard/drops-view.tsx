@@ -318,7 +318,7 @@ export function DropsView({ onFilterInboxDrop, onOpenStudio }: DropsViewProps) {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/60">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-primary uppercase">
-                <Radio className="w-3.5 h-3.5 animate-pulse" />
+                <Radio className="w-3.5 h-3.5" />
                 <span>Tellza Drops Hub</span>
               </div>
               <h1 className="text-2xl font-bold tracking-tight text-foreground">
