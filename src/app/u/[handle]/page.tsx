@@ -582,14 +582,14 @@ function PublicSpaceContent({
             )}
           </div>
 
-          {/* Card Live Sync Footer */}
+          {/* Card Footer */}
           <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 border-t border-border/50 shrink-0">
             <span className="flex items-center gap-1.5">
               <Lock className="w-3 h-3" /> No account needed
             </span>
-            <span className="font-mono">
-              {isCheckingReply ? "Checking..." : "Live sync"}
-            </span>
+            {isCheckingReply && (
+              <span className="font-mono">Checking...</span>
+            )}
           </div>
         </div>
       </main>
