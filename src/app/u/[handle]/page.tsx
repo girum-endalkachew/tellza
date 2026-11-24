@@ -280,12 +280,17 @@ function PublicSpaceContent({
   }
 
   return (
-    <div className="min-h-screen flex flex-col justify-between p-4 sm:p-6 md:p-8 max-w-xl mx-auto w-full">
+    <div className="min-h-screen lg:h-screen lg:max-h-screen flex flex-col justify-between p-4 sm:p-5 lg:px-8 lg:py-5 max-w-6xl mx-auto w-full lg:overflow-hidden">
       {/* Header */}
-      <header className="flex items-center justify-between py-2.5 border-b border-border/40 mb-6">
-        <Link href="/" className="flex items-center gap-2">
-          <TellzaLogo size={42} showText textClassName="text-2xl font-bold tracking-tight" />
-        </Link>
+      <header className="flex items-center justify-between py-2 border-b border-border/40 shrink-0">
+        <div className="flex items-center">
+          <Link href="/" className="flex items-center gap-2">
+            <TellzaLogo size={38} showText textClassName="text-2xl font-bold tracking-tight" />
+          </Link>
+          <span className="hidden md:inline-block text-xs text-muted-foreground font-normal ml-3.5 pl-3.5 border-l border-border/60">
+            A little honesty. A real connection.
+          </span>
+        </div>
 
         <div className="flex items-center gap-2.5">
           <Button
@@ -301,92 +306,74 @@ function PublicSpaceContent({
         </div>
       </header>
 
-      {/* Main Content (Centered) */}
-      <main className="flex-1 flex flex-col justify-center py-4 space-y-6">
-        {/* Space Mascot, Badge & Info */}
-        <div className="text-center space-y-3">
-          <div className="flex justify-center transition-transform hover:scale-105 duration-200">
-            <TellzaLogo size={68} priority />
-          </div>
+      {/* Hero / Space Info & Badge */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 pb-1 shrink-0">
+        <div className="space-y-0.5">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+            Send a message to {space.displayName}
+          </h1>
+          <p className="text-xs sm:text-sm font-mono text-muted-foreground">
+            @{space.handle}
+            {space.bio && <span className="font-sans ml-2 text-foreground/80">· {space.bio}</span>}
+          </p>
+        </div>
 
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-500/10 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-xs font-medium border border-emerald-500/25 shadow-2xs">
+        <div className="shrink-0 self-start sm:self-center">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-xs font-medium border border-emerald-500/25 shadow-2xs">
             <Lock className="w-3.5 h-3.5" />
             <span>100% Anonymous &amp; Private</span>
           </div>
+        </div>
+      </div>
 
-          <div className="space-y-1">
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-              Send a message to {space.displayName}
-            </h1>
-            <p className="text-xs sm:text-sm font-mono text-muted-foreground">
-              @{space.handle}
-            </p>
-            {space.bio && (
-              <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto pt-1 leading-relaxed">
-                {space.bio}
-              </p>
-            )}
+      {/* Active Drops by Owner (if active) */}
+      {space.activeDrops && space.activeDrops.length > 0 && (
+        <div className="p-2.5 rounded-2xl bg-gradient-to-r from-primary/10 via-accent/10 to-transparent border border-primary/20 shrink-0">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Active Drops</span>
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {space.activeDrops.map((drop) => (
+              <Link
+                key={drop.id}
+                href={`/u/${space.handle}/drops/${drop.slug}`}
+                className="px-3 py-1.5 rounded-xl bg-card/80 hover:bg-card border border-border/80 text-xs font-semibold text-foreground flex items-center gap-2 transition-all"
+              >
+                <span>{drop.title}</span>
+                <span className="text-[10px] text-muted-foreground font-mono">({drop.responseCount})</span>
+              </Link>
+            ))}
           </div>
         </div>
+      )}
 
-        {/* Active Drops by Owner */}
-        {space.activeDrops && space.activeDrops.length > 0 && (
-          <div className="p-3.5 rounded-2xl bg-gradient-to-r from-primary/10 via-accent/10 to-transparent border border-primary/20 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Active Drops</span>
-              </span>
-              <span className="text-[10px] font-mono text-muted-foreground">
-                Join focused session
-              </span>
-            </div>
-            <div className="flex flex-col sm:flex-row flex-wrap gap-2">
-              {space.activeDrops.map((drop) => (
-                <Link
-                  key={drop.id}
-                  href={`/u/${space.handle}/drops/${drop.slug}`}
-                  className="flex-1 min-w-[200px] p-2.5 rounded-xl bg-card/80 hover:bg-card border border-border/80 hover:border-primary/50 transition-all text-left flex items-center justify-between gap-2 shadow-2xs group"
-                >
-                  <div className="space-y-0.5 truncate">
-                    <span className="text-xs font-bold text-foreground block truncate group-hover:text-primary transition-colors">
-                      {drop.title}
-                    </span>
-                    <span className="text-[10px] font-mono text-muted-foreground capitalize">
-                      {drop.format} · {drop.responseCount} responses
-                    </span>
-                  </div>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20 shrink-0">
-                    Join
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Message Composer Card (Cropped Card in the Middle) */}
-        <div className="surface-card rounded-3xl p-6 sm:p-7 border border-border/80 shadow-xl backdrop-blur-xl space-y-4">
+      {/* Main Content: Side-by-Side Zero-Scroll Layout */}
+      <main className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch flex-1 my-2 min-h-0">
+        {/* LEFT CARD: Message Composer (7 cols) */}
+        <div className="lg:col-span-7 flex flex-col justify-between surface-card rounded-3xl p-5 sm:p-6 border border-border/80 shadow-xl backdrop-blur-xl overflow-hidden">
           {sentSuccessBanner && (
-            <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2">
+            <div className="mb-3 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2 shrink-0">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>
-                Message delivered securely! {requestReply ? "Your private reply will appear right below." : ""}
+                Message delivered securely! {requestReply ? "Your private reply will appear right on the right card." : ""}
               </span>
             </div>
           )}
 
           {submitError && (
-            <div className="p-3.5 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-center gap-2">
+            <div className="mb-3 p-3 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-center gap-2 shrink-0">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{submitError}</span>
             </div>
           )}
 
-          <form onSubmit={handleSendMessage} className="space-y-4">
-            {/* Minimal Prompt Suggestions (clean subtle pills, no surprise me button) */}
+          <form onSubmit={handleSendMessage} className="flex-1 flex flex-col justify-between space-y-3 min-h-0">
+            {/* Minimal Prompt Suggestions */}
             {space.acceptsMessages && (
-              <div className="space-y-2">
+              <div className="space-y-1.5 shrink-0">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                   <span>Need inspiration? Pick a prompt:</span>
                 </div>
@@ -395,13 +382,12 @@ function PublicSpaceContent({
                     "What song instantly reminds you of me?",
                     "What is my biggest green flag?",
                     "Rate my aesthetic from 1 to 10 honestly",
-                    "What is something silly you remember about me?",
                   ].map((promptText) => (
                     <button
                       key={promptText}
                       type="button"
                       onClick={() => setMessageText(promptText)}
-                      className="text-xs px-3 py-1.5 rounded-xl bg-secondary/80 hover:bg-secondary text-secondary-foreground border border-border/80 transition-colors cursor-pointer text-left truncate max-w-[280px]"
+                      className="text-xs px-2.5 py-1 rounded-xl bg-secondary/80 hover:bg-secondary text-secondary-foreground border border-border/80 transition-colors cursor-pointer text-left truncate max-w-[260px]"
                     >
                       {promptText}
                     </button>
@@ -411,14 +397,14 @@ function PublicSpaceContent({
             )}
 
             {/* Textarea Area */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
+            <div className="space-y-1 flex-1 flex flex-col min-h-0">
+              <div className="flex items-center justify-between text-xs shrink-0">
                 <span className="font-semibold text-foreground">Your message</span>
                 <span className="font-mono text-[11px] text-muted-foreground">{messageText.length} / 1000</span>
               </div>
               <textarea
                 required
-                rows={4}
+                rows={3}
                 maxLength={1000}
                 disabled={!space.acceptsMessages || isSubmitting}
                 placeholder={
@@ -428,15 +414,15 @@ function PublicSpaceContent({
                 }
                 value={messageText}
                 onChange={(e) => setMessageText(e.target.value)}
-                className="w-full p-4 rounded-2xl bg-input/40 border border-border text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none min-h-[130px] transition-all"
+                className="w-full flex-1 min-h-[90px] max-h-[140px] p-3.5 rounded-2xl bg-input/40 border border-border text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none transition-all"
               />
             </div>
 
             {/* Checkbox Row */}
-            <div className="flex items-center justify-between pt-1 pb-1">
+            <div className="flex items-center justify-between pt-1 shrink-0">
               <label
                 htmlFor="replyCheckbox"
-                className="text-xs sm:text-sm font-medium text-foreground flex items-center gap-2 cursor-pointer select-none"
+                className="text-xs font-medium text-foreground flex items-center gap-2 cursor-pointer select-none"
               >
                 <input
                   id="replyCheckbox"
@@ -447,8 +433,8 @@ function PublicSpaceContent({
                 />
                 <span>Allow {space.displayName} to reply to this message</span>
               </label>
-              <span className="text-xs text-muted-foreground">
-                See reply right here
+              <span className="text-[11px] text-muted-foreground">
+                See reply on right
               </span>
             </div>
 
@@ -456,7 +442,7 @@ function PublicSpaceContent({
             <Button
               type="submit"
               disabled={!space.acceptsMessages || !messageText.trim() || isSubmitting}
-              className="w-full py-4 h-auto rounded-2xl bg-[#2b66ff] hover:bg-[#2055dc] text-white font-semibold text-sm sm:text-base shadow-md shadow-blue-500/15 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full py-3.5 h-auto rounded-2xl bg-[#2b66ff] hover:bg-[#2055dc] text-white font-semibold text-sm shadow-md shadow-blue-500/15 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shrink-0"
             >
               {isSubmitting ? (
                 <span>Sending secretly...</span>
@@ -470,101 +456,118 @@ function PublicSpaceContent({
           </form>
         </div>
 
-        {/* Live Conversation Thread (Appears right below the composer card) */}
-        {activeThread && (
-          <div className="surface-card rounded-3xl p-6 sm:p-7 border border-border/80 shadow-xl backdrop-blur-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-border/50 pb-3">
-              <div>
-                <h2 className="text-base font-bold text-foreground">
-                  Your conversation
-                </h2>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Only you and {space.displayName} can see this.
-                </p>
-              </div>
-
-              {activeThread.status === "replied" ? (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-medium">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Replied</span>
-                </div>
-              ) : (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-xs font-medium">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                  <span>Waiting for reply</span>
-                </div>
-              )}
-            </div>
-
-            {/* User's asked question card */}
-            <div className="bg-background/80 rounded-2xl p-4 border border-border/60 shadow-2xs space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
-                YOU ASKED ANONYMOUSLY
-              </span>
-              <p className="text-base font-semibold text-foreground">
-                &ldquo;{activeThread.questionText}&rdquo;
+        {/* RIGHT CARD: Live Conversation Card (5 cols) */}
+        <div className="lg:col-span-5 flex flex-col justify-between surface-card rounded-3xl p-5 sm:p-6 border border-border/80 shadow-xl backdrop-blur-xl overflow-hidden">
+          <div className="border-b border-border/50 pb-2.5 shrink-0 flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-foreground">
+                Your conversation
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Only you and {space.displayName} can see this.
               </p>
             </div>
 
-            {/* Reply or Waiting status */}
-            {activeThread.status === "replied" && activeThread.replyText ? (
-              <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-primary">
-                    {space.displayName} replied:
-                  </span>
-                  {activeThread.replyAt && (
-                    <span className="text-[10px] font-mono text-muted-foreground">
-                      {new Date(activeThread.replyAt).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
-                  )}
+            {activeThread && (
+              activeThread.status === "replied" ? (
+                <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-medium">
+                  <CheckCircle2 className="w-3 h-3" />
+                  <span>Replied</span>
                 </div>
-                <p className="text-sm font-medium text-foreground leading-relaxed whitespace-pre-wrap">
-                  {activeThread.replyText}
-                </p>
+              ) : (
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-[11px] font-medium">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                  <span>Waiting for reply</span>
+                </div>
+              )
+            )}
+          </div>
+
+          {/* Conversation Body */}
+          <div className="flex-1 my-3 flex flex-col justify-center min-h-0 overflow-y-auto space-y-3">
+            {activeThread ? (
+              <div className="space-y-3 my-auto">
+                {/* User's asked question card */}
+                <div className="bg-background/80 rounded-2xl p-3.5 border border-border/60 shadow-2xs space-y-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                    YOU ASKED ANONYMOUSLY
+                  </span>
+                  <p className="text-sm font-semibold text-foreground">
+                    &ldquo;{activeThread.questionText}&rdquo;
+                  </p>
+                </div>
+
+                {/* Reply or Waiting status */}
+                {activeThread.status === "replied" && activeThread.replyText ? (
+                  <div className="p-3.5 rounded-2xl bg-primary/10 border border-primary/20 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-primary">
+                        {space.displayName} replied:
+                      </span>
+                      {activeThread.replyAt && (
+                        <span className="text-[10px] font-mono text-muted-foreground">
+                          {new Date(activeThread.replyAt).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-sm font-medium text-foreground leading-relaxed whitespace-pre-wrap">
+                      {activeThread.replyText}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                      <MessageSquare className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                      <span>A little patience, a real reply.</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      {space.displayName} hasn&apos;t replied yet. We&apos;ll automatically check and show their reply here.
+                    </p>
+                  </div>
+                )}
+
+                {/* Backup Button */}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => copyReplyUrl(activeThread)}
+                  className="w-full bg-background/90 hover:bg-background border-border/80 rounded-2xl py-2.5 h-auto text-xs font-semibold text-foreground shadow-2xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                >
+                  {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedLink ? "Secret Link Copied!" : "Copy Secret Backup Link"}</span>
+                </Button>
               </div>
             ) : (
-              <div className="space-y-1 pt-1">
-                <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-foreground">
-                  <MessageSquare className="w-4 h-4 text-muted-foreground shrink-0" />
-                  <span>A little patience, a real reply.</span>
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  {space.displayName} hasn&apos;t replied yet. We&apos;ll automatically check and show their reply here.
+              <div className="bg-background/60 rounded-2xl p-4 border border-dashed border-border/80 text-center space-y-2 my-auto">
+                <MessageSquare className="w-6 h-6 text-muted-foreground mx-auto" />
+                <p className="text-xs text-foreground font-semibold">
+                  Your private reply appears here
+                </p>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  Type your message on the left. When {space.displayName} replies, their response automatically decrypts right here in real time.
                 </p>
               </div>
             )}
-
-            {/* Backup Button */}
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => copyReplyUrl(activeThread)}
-              className="w-full bg-background/90 hover:bg-background border-border/80 rounded-2xl py-3 h-auto text-xs font-semibold text-foreground shadow-2xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
-            >
-              {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copiedLink ? "Secret Link Copied!" : "Copy Secret Backup Link"}</span>
-            </Button>
-
-            {/* Live Sync Footer */}
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 border-t border-border/50">
-              <span className="flex items-center gap-1.5">
-                <Lock className="w-3 h-3" /> No account needed
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                {isCheckingReply ? "Checking..." : "Checking..."}
-              </span>
-            </div>
           </div>
-        )}
+
+          {/* Card Live Sync Footer */}
+          <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 border-t border-border/50 shrink-0">
+            <span className="flex items-center gap-1.5">
+              <Lock className="w-3 h-3" /> No account needed
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              {isCheckingReply ? "Checking..." : "Live sync"}
+            </span>
+          </div>
+        </div>
       </main>
 
       {/* Footer */}
-      <footer className="mt-8 pt-6 border-t border-border/40 flex flex-col sm:flex-row items-center justify-between text-xs text-muted-foreground gap-3">
+      <footer className="py-2 border-t border-border/40 flex flex-col sm:flex-row items-center justify-between text-xs text-muted-foreground gap-2 shrink-0">
         <div>Your identity stays yours. Always.</div>
         <div>Be kind. Keep it honest.</div>
         <div className="flex items-center gap-2">
