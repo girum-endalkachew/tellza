@@ -175,7 +175,7 @@ export function AdminSidebar() {
       {/* Mobile Top Header */}
       <header className="lg:hidden h-14 border-b border-border/60 bg-card/80 backdrop-blur-md px-4 flex items-center justify-between sticky top-0 z-30">
         <div className="flex items-center gap-2">
-          <TellzaLogo className="h-5 w-auto" />
+          <TellzaLogo size={32} showText textClassName="text-base font-bold" />
           <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
             OPS
           </span>
@@ -209,7 +209,7 @@ export function AdminSidebar() {
             >
               <div className="flex items-center justify-between pb-4 border-b border-border/50">
                 <div className="flex items-center gap-2">
-                  <TellzaLogo className="h-6 w-auto" />
+                  <TellzaLogo size={32} showText textClassName="text-base font-bold" />
                   <span className="text-xs font-bold text-primary">ADMIN</span>
                 </div>
                 <button

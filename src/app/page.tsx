@@ -192,9 +192,9 @@ export default function HomePage() {
   return (
     <div className="min-h-screen flex flex-col justify-between p-4 sm:p-6 md:p-8 max-w-5xl mx-auto w-full">
       {/* Product Top Header */}
-      <header className="flex items-center justify-between py-2 border-b border-border/40 mb-8 sm:mb-12">
+      <header className="flex items-center justify-between py-2.5 border-b border-border/40 mb-8 sm:mb-12">
         <div className="flex items-center gap-2.5">
-          <TellzaLogo size={34} showText textClassName="text-xl" />
+          <TellzaLogo size={46} showText textClassName="text-2xl font-bold tracking-tight" />
         </div>
 
         <div className="flex items-center gap-3">
@@ -214,8 +214,18 @@ export default function HomePage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.25 }}
-              className="w-full max-w-xl mx-auto flex flex-col items-center text-center space-y-8"
+              className="w-full max-w-xl mx-auto flex flex-col items-center text-center space-y-6"
             >
+              {/* Mascot Hero Presence */}
+              <motion.div
+                initial={{ scale: 0.85, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ duration: 0.35, ease: "easeOut" }}
+                className="relative cursor-pointer transition-transform hover:scale-105 active:scale-95 duration-200"
+              >
+                <TellzaLogo size={84} priority />
+              </motion.div>
+
               {/* Category / Pre-heading */}
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-secondary/80 border border-border/80 text-xs font-mono font-medium tracking-wide text-primary uppercase">
                 <ShieldCheck className="w-3.5 h-3.5" />

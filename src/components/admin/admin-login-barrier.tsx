@@ -48,7 +48,7 @@ export function AdminLoginBarrier() {
             <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-500 ring-4 ring-card animate-pulse" />
           </div>
           <div className="flex items-center gap-2 mb-1">
-            <TellzaLogo className="h-6 w-auto" />
+            <TellzaLogo size={36} showText textClassName="text-xl font-bold tracking-tight" />
             <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
               OPS PORTAL
             </span>

@@ -442,7 +442,7 @@ function InboxDashboardContent({
             {/* Tellza Brand Header */}
             <div className="flex items-center justify-between">
               <Link href="/" className="flex items-center gap-2.5">
-                <TellzaLogo size={32} showText textClassName="text-xl" />
+                <TellzaLogo size={42} showText textClassName="text-2xl font-bold tracking-tight" />
               </Link>
             </div>
 

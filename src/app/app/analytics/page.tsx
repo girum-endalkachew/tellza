@@ -160,7 +160,7 @@ export default function AnalyticsPage() {
             href={`/app/${activeSpace.spaceId}/inbox`}
             className="flex items-center gap-2 p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
           >
-            <TellzaLogo size={24} />
+            <TellzaLogo size={32} />
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div className="flex items-center gap-2">

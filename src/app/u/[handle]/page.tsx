@@ -275,7 +275,7 @@ function PublicSpaceContent({
       {/* Header */}
       <header className="flex items-center justify-between py-2 border-b border-border/40 mb-6">
         <Link href="/" className="flex items-center gap-2">
-          <TellzaLogo size={30} showText textClassName="text-lg" />
+          <TellzaLogo size={42} showText textClassName="text-2xl font-bold tracking-tight" />
         </Link>
         <div className="flex items-center gap-2">
           <Button

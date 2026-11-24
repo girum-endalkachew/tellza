@@ -59,7 +59,7 @@ function ReportFormContent() {
           href="/"
           className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
         >
-          <TellzaLogo size={22} />
+          <TellzaLogo size={32} />
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Tellza</span>
         </Link>

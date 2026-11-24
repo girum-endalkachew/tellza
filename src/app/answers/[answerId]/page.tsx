@@ -80,7 +80,7 @@ function AnswerContent({
       {/* Header */}
       <header className="flex items-center justify-between py-2 border-b border-border/40 mb-8">
         <Link href="/" className="flex items-center gap-2">
-          <TellzaLogo size={30} showText textClassName="text-lg" />
+          <TellzaLogo size={42} showText textClassName="text-2xl font-bold tracking-tight" />
         </Link>
         <ThemeToggle />
       </header>

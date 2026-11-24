@@ -6,31 +6,35 @@ interface TellzaLogoProps {
   className?: string;
   showText?: boolean;
   textClassName?: string;
+  priority?: boolean;
 }
 
 export function TellzaLogo({
-  size = 32,
+  size = 40,
   className = "",
   showText = false,
   textClassName = "",
+  priority = true,
 }: TellzaLogoProps) {
   return (
-    <div className={`flex items-center gap-2.5 ${className}`}>
+    <div className={`flex items-center gap-3 select-none ${className}`}>
       <div
-        className="relative overflow-hidden rounded-xl shrink-0 flex items-center justify-center bg-white shadow-xs border border-border/40"
+        className="relative shrink-0 flex items-center justify-center transition-transform hover:scale-105 duration-200"
         style={{ width: size, height: size }}
       >
         <Image
-          src="/logo.jpg"
+          src="/logo.png"
           alt="Tellza Logo"
-          width={size * 2}
-          height={size * 2}
-          className="object-contain w-full h-full p-0.5"
-          priority
+          width={Math.round(size * 2)}
+          height={Math.round(size * 2)}
+          className="object-contain w-full h-full drop-shadow-xs"
+          priority={priority}
         />
       </div>
       {showText && (
-        <span className={`font-semibold tracking-tight text-foreground font-sans ${textClassName}`}>
+        <span
+          className={`font-bold tracking-tight text-foreground font-sans ${textClassName || "text-2xl"}`}
+        >
           tellza
         </span>
       )}
