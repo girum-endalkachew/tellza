@@ -518,7 +518,7 @@ function InboxDashboardContent({
                 { id: "inbox" as const, label: "Inbox", icon: Inbox, count: unreadCount },
                 { id: "starred" as const, label: "Starred", icon: Star, count: starredCount },
                 { id: "archived" as const, label: "Archived", icon: Archive, count: archivedCount },
-                { id: "drops" as const, label: "Tellza Drops", icon: Radio, badge: "V2" },
+                { id: "drops" as const, label: "Tellza Drops", icon: Radio },
                 { id: "studio" as const, label: "Studio Cards", icon: Palette },
                 { id: "analytics" as const, label: "Analytics", icon: BarChart3 },
                 { id: "settings" as const, label: "Settings", icon: Settings },
@@ -559,17 +559,6 @@ function InboxDashboardContent({
                         }`}
                       >
                         {item.count}
-                      </span>
-                    )}
-                    {item.badge && (
-                      <span
-                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                          isSelected
-                            ? "bg-white/20 text-white"
-                            : "bg-primary/10 text-primary"
-                        }`}
-                      >
-                        {item.badge}
                       </span>
                     )}
                   </button>
