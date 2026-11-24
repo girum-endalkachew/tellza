@@ -26,12 +26,16 @@ import {
 export type Preset =
   | "clean"
   | "bold"
+  | "crimson"
   | "midnight"
+  | "sunset"
+  | "emerald"
   | "aurora"
   | "bubblegum"
   | "cyber"
   | "editorial"
-  | "glass";
+  | "glass"
+  | "nordic";
 
 export type AspectRatio = "story" | "square" | "landscape";
 export type FontStyle = "sans" | "serif" | "mono";
@@ -88,6 +92,23 @@ export const PRESET_STYLES: Record<Preset, PresetConfig> = {
     canvasSubText: "#a1a1aa",
     isDark: true,
   },
+  crimson: {
+    name: "Tellza Red",
+    category: "Brand",
+    bgClass: "bg-gradient-to-br from-[#1c0404] via-[#5c0808] to-[#991b1b]",
+    cardBg: "bg-zinc-950/95 border-red-500/35 shadow-2xl backdrop-blur-xl",
+    textColor: "text-white",
+    subColor: "text-red-100/80",
+    accentColor: "#ef4444",
+    badgeBg: "bg-red-500/20 text-red-300 border-red-500/30",
+    canvasBg: "#1c0404",
+    canvasGradient: ["#1c0404", "#5c0808", "#991b1b"],
+    canvasCardBg: "#0f0202",
+    canvasCardBorder: "#7f1d1d",
+    canvasText: "#ffffff",
+    canvasSubText: "#fca5a5",
+    isDark: true,
+  },
   midnight: {
     name: "Midnight Nebula",
     category: "Gradient",
@@ -103,6 +124,40 @@ export const PRESET_STYLES: Record<Preset, PresetConfig> = {
     canvasCardBorder: "#312e81",
     canvasText: "#f8fafc",
     canvasSubText: "#94a3b8",
+    isDark: true,
+  },
+  sunset: {
+    name: "Miami Sunset",
+    category: "Vibrant",
+    bgClass: "bg-gradient-to-tr from-[#3b0764] via-[#be185d] to-[#fb923c]",
+    cardBg: "bg-purple-950/90 border-pink-500/30 shadow-2xl backdrop-blur-xl",
+    textColor: "text-white",
+    subColor: "text-pink-100/80",
+    accentColor: "#fb923c",
+    badgeBg: "bg-amber-500/20 text-amber-300 border-amber-500/30",
+    canvasBg: "#3b0764",
+    canvasGradient: ["#3b0764", "#be185d", "#fb923c"],
+    canvasCardBg: "#1e0b36",
+    canvasCardBorder: "#831843",
+    canvasText: "#ffffff",
+    canvasSubText: "#fed7aa",
+    isDark: true,
+  },
+  emerald: {
+    name: "Royal Forest",
+    category: "Luxury",
+    bgClass: "bg-gradient-to-br from-[#022c22] via-[#064e3b] to-[#047857]",
+    cardBg: "bg-emerald-950/90 border-emerald-500/30 shadow-2xl backdrop-blur-xl",
+    textColor: "text-emerald-50",
+    subColor: "text-emerald-200/80",
+    accentColor: "#34d399",
+    badgeBg: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+    canvasBg: "#022c22",
+    canvasGradient: ["#022c22", "#064e3b", "#047857"],
+    canvasCardBg: "#031e17",
+    canvasCardBorder: "#065f46",
+    canvasText: "#ecfdf5",
+    canvasSubText: "#a7f3d0",
     isDark: true,
   },
   aurora: {
@@ -187,6 +242,23 @@ export const PRESET_STYLES: Record<Preset, PresetConfig> = {
     canvasSubText: "#475569",
     isDark: false,
   },
+  nordic: {
+    name: "Nordic Frost",
+    category: "Minimal",
+    bgClass: "bg-gradient-to-tr from-[#e0f2fe] via-[#ede9fe] to-[#fce7f3]",
+    cardBg: "bg-white/90 border-indigo-200/60 shadow-xl backdrop-blur-xl",
+    textColor: "text-slate-900",
+    subColor: "text-slate-600",
+    accentColor: "#6366f1",
+    badgeBg: "bg-indigo-500/15 text-indigo-600 border-indigo-500/25",
+    canvasBg: "#e0e7fe",
+    canvasGradient: ["#e0f2fe", "#ede9fe", "#fce7f3"],
+    canvasCardBg: "#ffffff",
+    canvasCardBorder: "#c7d2fe",
+    canvasText: "#0f172a",
+    canvasSubText: "#475569",
+    isDark: false,
+  },
 };
 
 const PROMPT_INSPIRATIONS = [
@@ -227,6 +299,18 @@ interface StudioViewProps {
 
 export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
   const { activeSpace } = useVault();
+
+  const logoImgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const img = new Image();
+      img.src = "/logo.png";
+      img.onload = () => {
+        logoImgRef.current = img;
+      };
+    }
+  }, []);
 
   const [preset, setPreset] = useState<Preset>("clean");
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>("story");
@@ -344,14 +428,27 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
 
     // Inner Content Drawing
     const innerX = cardX + 70;
-    let curY = cardY + (aspectRatio === "landscape" ? 70 : 100);
 
-    // Vibe Tag / Category Badge
-    ctx.font = `bold 24px ${getFontFamily()}`;
+    // Card Header: Tellza Mascot Logo + Brand Name "tellza"
+    const headerY = cardY + (aspectRatio === "landscape" ? 45 : 75);
+    if (logoImgRef.current && logoImgRef.current.complete) {
+      try {
+        ctx.drawImage(logoImgRef.current, innerX, headerY, 46, 46);
+      } catch {}
+    }
+    ctx.font = `900 34px ${getFontFamily()}`;
+    ctx.fillStyle = currentPreset.isDark ? "#ffffff" : "#09090b";
+    ctx.textAlign = "left";
+    ctx.fillText("tellza", innerX + 56, headerY + 34);
+
+    // Vibe Tag / Category Badge (Top Right of Card)
+    ctx.font = `bold 22px ${getFontFamily()}`;
     ctx.fillStyle = activeAccent;
-    ctx.fillText(vibeTag.toUpperCase(), innerX, curY);
+    ctx.textAlign = "right";
+    ctx.fillText(vibeTag.toUpperCase(), cardX + cardWidth - 70, headerY + 34);
+    ctx.textAlign = "left"; // reset alignment
 
-    curY += aspectRatio === "landscape" ? 50 : 70;
+    let curY = headerY + (aspectRatio === "landscape" ? 75 : 95);
 
     // Headline
     const headlineFontSize = aspectRatio === "landscape" ? 42 : 54;
@@ -405,14 +502,41 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     }
     ctx.fillText(bLine, innerX, curY);
 
-    // Footer Watermark
+    // Instagram-Style Story Sticker Link Pill
     if (showWatermark) {
-      const footerY = height - (aspectRatio === "landscape" ? 45 : 90);
-      ctx.font = `600 30px ${getFontFamily()}`;
-      ctx.fillStyle = currentPreset.isDark ? "#ffffff" : "#0f172a";
+      const stickerWidth = Math.min(cardWidth - 40, 560);
+      const stickerHeight = 88;
+      const stickerX = (width - stickerWidth) / 2;
+      const stickerY = height - (aspectRatio === "landscape" ? 120 : 160);
+
+      ctx.save();
+      // On dark cards, draw bright luminous white sticker pill
+      ctx.shadowColor = currentPreset.isDark ? "rgba(255, 255, 255, 0.25)" : "rgba(0, 0, 0, 0.12)";
+      ctx.shadowBlur = 32;
+      ctx.shadowOffsetY = 10;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.roundRect(stickerX, stickerY, stickerWidth, stickerHeight, 44);
+      ctx.fill();
+
+      if (!currentPreset.isDark) {
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Sticker text
+      ctx.font = `bold 30px ${getFontFamily()}`;
+      ctx.fillStyle = "#09090b";
       ctx.textAlign = "center";
       const handleText = activeSpace ? `tellza.me/u/${activeSpace.handle}` : "tellza.me";
-      ctx.fillText(`tellza · ${handleText}`, width / 2, footerY);
+      ctx.fillText(`🔗 ${handleText}`, width / 2, stickerY + 55);
+
+      // Subtitle below sticker
+      ctx.font = `600 22px ${getFontFamily()}`;
+      ctx.fillStyle = currentPreset.isDark ? "rgba(255, 255, 255, 0.85)" : "rgba(15, 23, 42, 0.65)";
+      ctx.fillText("Tap to send anonymous message", width / 2, stickerY + 124);
     }
 
     return canvas;
@@ -549,17 +673,21 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
               </span>
               <span className="text-[10px] text-muted-foreground uppercase">{currentPreset.category}</span>
             </label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {(
                 [
                   "clean",
                   "bold",
+                  "crimson",
                   "midnight",
+                  "sunset",
+                  "emerald",
                   "aurora",
                   "bubblegum",
                   "cyber",
                   "editorial",
                   "glass",
+                  "nordic",
                 ] as const
               ).map((p) => {
                 const cfg = PRESET_STYLES[p];
@@ -816,12 +944,25 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
                 currentPreset.cardBg
               } ${getFrameRadius()}`}
             >
-              {/* Badge Tag */}
-              <div className="mb-3">
+              {/* Card Header: Mascot Logo + Brand Name + Vibe Tag */}
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-5 h-5 relative shrink-0">
+                    <img src="/logo.png" alt="Tellza" className="w-full h-full object-contain" />
+                  </div>
+                  <span
+                    className={`text-xs font-black tracking-tight ${
+                      currentPreset.isDark ? "text-white" : "text-zinc-900"
+                    }`}
+                  >
+                    tellza
+                  </span>
+                </div>
+
                 <span
-                  className="px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase border inline-block"
+                  className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border inline-block"
                   style={{
-                    backgroundColor: `${activeAccent}15`,
+                    backgroundColor: `${activeAccent}18`,
                     color: activeAccent,
                     borderColor: `${activeAccent}35`,
                   }}
@@ -846,10 +987,26 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
               </p>
             </div>
 
-            {/* Bottom Watermark */}
+            {/* Instagram-Style Story Sticker Link Pill */}
             {showWatermark && (
-              <div className="text-center font-mono text-[11px] font-semibold text-foreground/80 tracking-tight mt-auto pt-2">
-                tellza · tellza.me/u/{activeSpace?.handle || "username"}
+              <div className="mt-auto pt-3 flex flex-col items-center gap-1.5 select-none">
+                <div
+                  className={`px-4 py-2 rounded-full text-xs font-bold tracking-tight shadow-md flex items-center gap-1.5 transition-transform hover:scale-105 ${
+                    currentPreset.isDark
+                      ? "bg-white text-zinc-950 shadow-white/20"
+                      : "bg-white text-zinc-900 border border-zinc-200/90 shadow-black/5"
+                  }`}
+                >
+                  <span className="text-primary text-sm font-semibold">🔗</span>
+                  <span>tellza.me/u/{activeSpace?.handle || "username"}</span>
+                </div>
+                <div
+                  className={`text-[10px] font-medium tracking-tight ${
+                    currentPreset.isDark ? "text-white/85" : "text-zinc-500"
+                  }`}
+                >
+                  Tap to send anonymous message
+                </div>
               </div>
             )}
           </div>
