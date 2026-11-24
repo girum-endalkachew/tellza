@@ -155,12 +155,12 @@ describe("Cryptographic Authorization & Encryption Tests", () => {
     // Bob cannot decrypt Alice's message
     assert.throws(() => {
       decryptWithSpace(bob.encryption.privateKey, envelope);
-    }, "Unrelated identity cannot decrypt message");
+    });
 
     // Tampered ciphertext fails authentication
     const corruptedEnvelope = { ...envelope, ciphertext: "ff" + envelope.ciphertext.slice(2) };
     assert.throws(() => {
       decryptWithSpace(alice.encryption.privateKey, corruptedEnvelope);
-    }, "Corrupted ciphertext fails authentication");
+    });
   });
 });
