@@ -810,9 +810,8 @@ function InboxDashboardContent({
                                   });
                                   switchTab("studio");
                                 }}
-                                className="rounded-full px-4 h-9 text-xs font-semibold gap-1.5 shadow-sm bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 hover:opacity-90 cursor-pointer"
+                                className="rounded-full px-4 h-9 text-xs font-semibold gap-1.5 shadow-2xs bg-white text-zinc-900 border border-zinc-200 hover:bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-100 dark:border-zinc-800 cursor-pointer transition-colors"
                               >
-                                <Sparkles className="w-3.5 h-3.5 text-primary" />
                                 <span>Share to Story</span>
                               </Button>
 
@@ -881,19 +880,36 @@ function InboxDashboardContent({
                               </div>
                             )}
 
-                            <div className="flex items-center justify-end gap-2 pt-1">
+                            <div className="flex items-center justify-between gap-2 pt-1">
                               <Button
-                                variant="ghost"
+                                type="button"
+                                variant="outline"
                                 size="sm"
-                                onClick={() => setIsReplyingOnCard(false)}
-                                className="text-xs rounded-full h-8 px-3 cursor-pointer"
+                                onClick={() => {
+                                  setStudioInitial({
+                                    headline: current.decryptedText || "Anonymous Question",
+                                    body: cardReplyText.trim() || undefined,
+                                  });
+                                  switchTab("studio");
+                                }}
+                                className="text-xs rounded-full h-8 px-3.5 font-medium gap-1.5 border-border bg-card hover:bg-secondary cursor-pointer transition-colors"
                               >
-                                Cancel
+                                <span>Open in Studio</span>
                               </Button>
-                              <Button
-                                size="sm"
-                                disabled={isSendingCardReply || !cardReplyText.trim()}
-                                onClick={async () => {
+
+                              <div className="flex items-center gap-2">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setIsReplyingOnCard(false)}
+                                  className="text-xs rounded-full h-8 px-3 cursor-pointer"
+                                >
+                                  Cancel
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  disabled={isSendingCardReply || !cardReplyText.trim()}
+                                  onClick={async () => {
                                   try {
                                     setIsSendingCardReply(true);
                                     setInlineReplyText(cardReplyText);
@@ -920,7 +936,8 @@ function InboxDashboardContent({
                                 {isSendingCardReply ? "Sending..." : "Send Secret Reply"}
                               </Button>
                             </div>
-                          </motion.div>
+                          </div>
+                        </motion.div>
                         )}
                       </div>
                     );
@@ -1282,9 +1299,22 @@ function InboxDashboardContent({
                     />
 
                     <div className="flex items-center justify-between pt-1">
-                      <span className="text-[11px] text-muted-foreground">
-                        The sender retrieves your response using their secret device key.
-                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setStudioInitial({
+                            headline: selectedMessage.decryptedText || "Anonymous Question",
+                            body: inlineReplyText.trim() || undefined,
+                          });
+                          switchTab("studio");
+                        }}
+                        className="h-8 text-xs font-medium rounded-lg border-border hover:bg-secondary flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Layers className="w-3.5 h-3.5" />
+                        <span>Open in Studio</span>
+                      </Button>
                       <Button
                         onClick={() => handleSendInlineReply(selectedMessage)}
                         disabled={isSendingReply || !inlineReplyText.trim()}

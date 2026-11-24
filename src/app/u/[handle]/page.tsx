@@ -308,8 +308,8 @@ function PublicSpaceContent({
         </div>
       </header>
 
-      {/* Hero / Space Info & Badge */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 pb-1 shrink-0">
+      {/* Hero / Space Info */}
+      <div className="pt-3 pb-1 shrink-0">
         <div className="space-y-0.5">
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
             Send a message to {space.displayName}
@@ -318,13 +318,6 @@ function PublicSpaceContent({
             @{space.handle}
             {space.bio && <span className="font-sans ml-2 text-foreground/80">· {space.bio}</span>}
           </p>
-        </div>
-
-        <div className="shrink-0 self-start sm:self-center">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 text-xs font-medium border border-emerald-500/25 shadow-2xs">
-            <Lock className="w-3.5 h-3.5" />
-            <span>100% Anonymous &amp; Private</span>
-          </div>
         </div>
       </div>
 
