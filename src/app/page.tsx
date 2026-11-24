@@ -73,21 +73,17 @@ export default function HomePage() {
     e.preventDefault();
     setFormError(null);
 
-    const cleanName = displayName.trim();
     const cleanHandle = handle.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+    const cleanName = displayName.trim() || cleanHandle.charAt(0).toUpperCase() + cleanHandle.slice(1);
 
-    if (!cleanName) {
-      setFormError("Please provide a display name for your space.");
-      return;
-    }
     if (!cleanHandle || cleanHandle.length < 3) {
-      setFormError("Public handle must be at least 3 characters (letters, numbers, hyphens).");
+      setFormError("Username must be at least 3 characters (letters, numbers, hyphens).");
       return;
     }
 
     try {
       setIsSubmitting(true);
-      // Generate client-side cryptographic keypairs
+      // Generate client-side keypairs silently
       const { generateSpaceIdentity } = await import("@/lib/crypto/keys");
       const { saveSpaceIdentity } = await import("@/lib/vault/indexeddb");
       const identity = generateSpaceIdentity(cleanHandle, cleanName);
@@ -107,10 +103,10 @@ export default function HomePage() {
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Failed to register space on server");
+        throw new Error(data.error || "Username already taken or unavailable");
       }
 
-      // Save full identity (including private keys) to local browser IndexedDB vault
+      // Save full identity to local browser IndexedDB
       await saveSpaceIdentity(
         identity,
         vaultPassphrase.trim() ? vaultPassphrase.trim() : undefined
@@ -119,7 +115,7 @@ export default function HomePage() {
       router.push(`/app/${identity.spaceId}/inbox`);
     } catch (err: unknown) {
       setIsSubmitting(false);
-      setFormError(err instanceof Error ? err.message : "Failed to generate cryptographic space");
+      setFormError(err instanceof Error ? err.message : "Failed to create your private space");
     }
   };
 
@@ -242,39 +238,63 @@ export default function HomePage() {
                 </p>
               </div>
 
-              {/* Zero-friction Trust Assurance */}
-              <div className="bg-card/60 backdrop-blur-xs border border-border rounded-xl p-4 w-full text-left sm:text-center space-y-1">
-                <p className="text-sm font-semibold text-foreground flex items-center justify-start sm:justify-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-primary" />
-                  Your identity stays yours
-                </p>
-                <p className="text-xs text-muted-foreground font-mono">
-                  No registration. No email. No traditional account.
-                </p>
-              </div>
+              {/* 1-Click Fast Claim Form */}
+              <form onSubmit={handleCreateSubmit} className="w-full max-w-md mx-auto space-y-3 pt-1">
+                {formError && (
+                  <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-center gap-2 text-left">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{formError}</span>
+                  </div>
+                )}
+                <div className="flex items-center rounded-2xl border-2 border-primary/20 bg-card/90 p-1.5 shadow-lg shadow-primary/5 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10 transition-all">
+                  <span className="pl-4 pr-1 text-xs sm:text-sm font-semibold text-muted-foreground select-none font-mono">
+                    tellza.me/u/
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    autoFocus
+                    placeholder="yourname"
+                    value={handle}
+                    onChange={(e) => {
+                      const val = e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "");
+                      setHandle(val);
+                      if (!displayName || displayName === handle) {
+                        setDisplayName(val.charAt(0).toUpperCase() + val.slice(1));
+                      }
+                    }}
+                    className="w-full bg-transparent py-2 px-1 text-sm sm:text-base font-semibold text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
+                  />
+                  <Button
+                    type="submit"
+                    disabled={isSubmitting || !handle.trim()}
+                    className="rounded-xl px-4 sm:px-5 h-10 sm:h-11 text-xs sm:text-sm font-semibold shrink-0 cursor-pointer shadow-md bg-primary text-primary-foreground hover:bg-primary/90 gap-1.5"
+                  >
+                    {isSubmitting ? (
+                      <span className="animate-pulse">Setting up...</span>
+                    ) : (
+                      <>
+                        <span>Claim Link</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </>
+                    )}
+                  </Button>
+                </div>
 
-              {/* Primary Call to Actions */}
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full max-w-md pt-2">
-                <Button
-                  onClick={() => setViewMode("create_flow")}
-                  size="lg"
-                  className="w-full sm:w-auto px-6 h-11 text-sm font-semibold rounded-full cursor-pointer shadow-md shadow-blue-500/10 hover:shadow-lg transition-all bg-primary text-primary-foreground hover:bg-primary/90 flex items-center justify-center gap-2"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  <span>Create my space</span>
-                  <ArrowRight className="w-4 h-4 ml-0.5" />
-                </Button>
-
-                <Button
-                  onClick={() => setViewMode("restore_flow")}
-                  variant="outline"
-                  size="lg"
-                  className="w-full sm:w-auto px-6 h-11 text-sm font-medium rounded-full cursor-pointer bg-card/60 backdrop-blur-md hover:bg-secondary/70 transition-all border-border text-foreground flex items-center justify-center gap-2"
-                >
-                  <FolderInput className="w-4 h-4 text-muted-foreground" />
-                  <span>Restore space</span>
-                </Button>
-              </div>
+                <div className="flex items-center justify-between px-2 pt-1 text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5 text-primary" />
+                    <span>100% Anonymous & Private</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("restore_flow")}
+                    className="hover:text-foreground underline underline-offset-4 cursor-pointer text-[11px]"
+                  >
+                    Restore from backup
+                  </button>
+                </div>
+              </form>
             </motion.div>
           )}
 
@@ -368,7 +388,7 @@ export default function HomePage() {
                   </p>
                 </div>
 
-                {/* Optional local passphrase protection */}
+                {/* Optional local password protection */}
                 <div className="pt-2 border-t border-border/50">
                   <button
                     type="button"
@@ -377,7 +397,7 @@ export default function HomePage() {
                   >
                     <span className="flex items-center gap-1.5">
                       <Lock className="w-3.5 h-3.5" />
-                      <span>Device Passphrase (Optional)</span>
+                      <span>Password Protection (Optional)</span>
                     </span>
                     <span className="text-[10px] uppercase font-mono text-primary">
                       {showPassphraseInput ? "Hide" : "Add protection"}
@@ -388,14 +408,13 @@ export default function HomePage() {
                     <div className="mt-2.5 space-y-1.5 bg-secondary/30 p-3 rounded-lg border border-border/60">
                       <input
                         type="password"
-                        placeholder="Local passphrase (never sent to server)"
+                        placeholder="Device password"
                         value={vaultPassphrase}
                         onChange={(e) => setVaultPassphrase(e.target.value)}
                         className="w-full px-3 py-2 rounded-md bg-background border border-border text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-ring"
                       />
                       <p className="text-[10px] text-muted-foreground leading-normal">
-                        Locks the private key on this browser. You will need this passphrase to unlock
-                        your vault.
+                        Locks your space on this device. You will need this password to unlock.
                       </p>
                     </div>
                   )}
@@ -408,10 +427,10 @@ export default function HomePage() {
                   className="w-full h-11 text-sm font-medium rounded-xl cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 transition-all flex items-center justify-center gap-2 mt-4"
                 >
                   {isSubmitting ? (
-                    <span>Generating cryptographic keys...</span>
+                    <span>Setting up your space...</span>
                   ) : (
                     <>
-                      <span>Generate Identity & Open Inbox</span>
+                      <span>Open My Inbox</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}
@@ -450,7 +469,7 @@ export default function HomePage() {
                   Restore an existing space
                 </h2>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Import your encrypted .tellza backup file to regain access to your private inbox.
+                  Import your backup file to regain access to your private space.
                 </p>
               </div>
 
@@ -485,7 +504,7 @@ export default function HomePage() {
                       <span className="text-[11px] text-muted-foreground">
                         {backupContent
                           ? `${backupContent.length} bytes loaded`
-                          : "Encrypted .tellza container"}
+                          : "Tellza backup file"}
                       </span>
                     </label>
                   </div>
@@ -502,7 +521,7 @@ export default function HomePage() {
                     id="restorePass"
                     type="password"
                     required
-                    placeholder="Enter the password used to encrypt this backup"
+                    placeholder="Enter the password used for this backup"
                     value={restorePass}
                     onChange={(e) => setRestorePass(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-lg bg-input/40 border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all"
@@ -516,10 +535,10 @@ export default function HomePage() {
                   className="w-full h-11 text-sm font-medium rounded-xl cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 transition-all flex items-center justify-center gap-2"
                 >
                   {isSubmitting ? (
-                    <span>Decrypting and verifying backup...</span>
+                    <span>Restoring your space...</span>
                   ) : (
                     <>
-                      <span>Decrypt & Restore Space</span>
+                      <span>Restore Space</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}
@@ -528,7 +547,7 @@ export default function HomePage() {
             </motion.div>
           )}
 
-          {/* STATE 4: LOCKED VAULT (Existing local identity) */}
+          {/* STATE 4: LOCKED SPACE (Existing local identity) */}
           {currentView === "unlock_flow" && (
             <motion.div
               key="unlock-step"
@@ -543,11 +562,10 @@ export default function HomePage() {
               </div>
 
               <h2 className="text-2xl font-bold tracking-tight text-foreground mb-1">
-                Unlock your identity vault
+                Unlock your private space
               </h2>
               <p className="text-xs text-muted-foreground mb-6">
-                Your private cryptographic keys are stored encrypted on this device. Enter your local
-                passphrase to unlock your spaces.
+                Your private space is secured on this device. Enter your password to view your inbox.
               </p>
 
               {unlockError && (
@@ -563,7 +581,7 @@ export default function HomePage() {
                     type="password"
                     required
                     autoFocus
-                    placeholder="Enter local passphrase"
+                    placeholder="Enter password"
                     value={unlockPass}
                     onChange={(e) => setUnlockPass(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-lg bg-input/40 border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-all"
@@ -577,10 +595,10 @@ export default function HomePage() {
                   className="w-full h-11 text-sm font-medium rounded-xl cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 transition-all flex items-center justify-center gap-2"
                 >
                   {isSubmitting ? (
-                    <span>Verifying passphrase...</span>
+                    <span>Unlocking...</span>
                   ) : (
                     <>
-                      <span>Unlock Vault</span>
+                      <span>Unlock Space</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}
@@ -593,7 +611,7 @@ export default function HomePage() {
                   onClick={() => setViewMode("restore_flow")}
                   className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                 >
-                  Forgot passphrase? Restore from backup instead
+                  Forgot password? Restore from backup instead
                 </button>
               </div>
             </motion.div>
@@ -617,7 +635,7 @@ export default function HomePage() {
                     className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 cursor-pointer"
                   >
                     <Lock className="w-3 h-3" />
-                    <span>Lock Vault</span>
+                    <span>Lock Space</span>
                   </button>
                 </div>
               )}

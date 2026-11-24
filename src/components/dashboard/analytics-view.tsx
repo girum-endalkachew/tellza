@@ -126,16 +126,16 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
 
   const cards = [
     {
-      title: "Encrypted Inflow",
+      title: "Total Messages",
       value: stats.totalMessages,
-      description: "Total end-to-end encrypted submissions received",
+      description: "Anonymous submissions received",
       icon: Mail,
       accent: "text-primary",
     },
     {
       title: "Unread Messages",
       value: stats.unreadMessages,
-      description: "Awaiting your private key decryption",
+      description: "New unread messages in your inbox",
       icon: Lock,
       accent: "text-sky-400",
     },
@@ -147,9 +147,9 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
       accent: "text-amber-400",
     },
     {
-      title: "Encrypted Replies",
+      title: "Direct Replies",
       value: stats.repliedMessages,
-      description: "Private zero-knowledge responses delivered",
+      description: "Private responses delivered to askers",
       icon: MessageSquare,
       accent: "text-emerald-400",
     },
@@ -163,7 +163,7 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
     {
       title: "Public Answers",
       value: stats.publishedAnswers,
-      description: "Signed Q&A answers published to your profile",
+      description: "Q&A answers shared on your profile",
       icon: Sparkles,
       accent: "text-indigo-400",
     },
@@ -176,13 +176,13 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
         <div>
           <div className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-primary uppercase">
             <BarChart3 className="w-3.5 h-3.5" />
-            <span>Space Telemetry</span>
+            <span>Activity & Insights</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Analytics & Insights
           </h1>
           <p className="text-xs text-muted-foreground">
-            Zero-knowledge telemetry computed locally and server-aggregated without identity tracking.
+            Private insights calculated on your device with zero tracking.
           </p>
         </div>
 
@@ -251,25 +251,22 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
         </div>
       )}
 
-      {/* Security Health Card */}
+      {/* Privacy Guarantee Card */}
       <div className="p-5 rounded-2xl bg-secondary/30 border border-border/60 space-y-3">
         <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
           <ShieldCheck className="w-4 h-4 text-emerald-500" />
-          <span>Cryptographic Security Guarantee</span>
+          <span>100% Anonymous & Private Guarantee</span>
         </div>
         <p className="text-xs text-muted-foreground leading-relaxed">
-          Tellza servers never store plaintext messages. All message statistics, counts, and
-          interactions are decrypted entirely client-side using your device&apos;s X25519 private key.
+          Tellza servers never store or see your plaintext messages. All responses and insights are decrypted
+          exclusively on your device.
         </p>
         <div className="flex flex-wrap gap-2 pt-1 font-mono text-[10px] text-muted-foreground">
-          <span className="px-2 py-0.5 rounded-md bg-secondary/60 border border-border/60">
-            Space: {activeSpace.spaceId}
-          </span>
           <span className="px-2 py-0.5 rounded-md bg-secondary/60 border border-border/60">
             Handle: @{activeSpace.handle}
           </span>
           <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-            Key Vault: Active
+            Encryption: Active
           </span>
         </div>
       </div>

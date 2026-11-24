@@ -564,7 +564,7 @@ function PublicDropContent({
                   <div className="flex items-center justify-between text-[11px] text-muted-foreground font-mono">
                     <span className="flex items-center gap-1 text-emerald-500 font-medium">
                       <Lock className="w-3 h-3" />
-                      End-to-End Encrypted (X25519 + AES-256-GCM)
+                      100% Anonymous & Private
                     </span>
                     <span>{inputText.length}/4000</span>
                   </div>

@@ -42,6 +42,9 @@ import {
   Layers,
   Palette,
   ChevronRight,
+  ChevronLeft,
+  MessageCircle,
+  Check,
   X,
 } from "lucide-react";
 
@@ -116,6 +119,14 @@ function InboxDashboardContent({
   const [subFilter, setSubFilter] = useState<"all" | "unread" | "starred">("all");
   const [dropFilter, setDropFilter] = useState<string | null>(searchParams.get("dropId"));
   const [searchQuery, setSearchQuery] = useState("");
+
+  // View mode: Story Cards vs Classic List
+  const [inboxDisplayMode, setInboxDisplayMode] = useState<"cards" | "list">("cards");
+  const [cardIndex, setCardIndex] = useState(0);
+  const [isReplyingOnCard, setIsReplyingOnCard] = useState(false);
+  const [cardReplyText, setCardReplyText] = useState("");
+  const [isSendingCardReply, setIsSendingCardReply] = useState(false);
+  const [cardReplySuccess, setCardReplySuccess] = useState<string | null>(null);
 
   // Selected message for Reading Pane (desktop) / Detail View (mobile)
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
@@ -224,7 +235,7 @@ function InboxDashboardContent({
     try {
       const ok = await unlockVault(unlockPass);
       if (!ok) {
-        setUnlockError("Incorrect local passphrase");
+        setUnlockError("Incorrect password");
       }
     } catch (err: unknown) {
       setUnlockError(err instanceof Error ? err.message : "Failed to unlock");
@@ -401,7 +412,7 @@ function InboxDashboardContent({
   const starredCount = messagesList.filter((m) => m.state.isStarred && !m.state.isArchived).length;
   const archivedCount = messagesList.filter((m) => m.state.isArchived).length;
 
-  // View state: Vault Locked on device
+  // View state: Space Locked on device
   if (status === "locked") {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-background">
@@ -410,11 +421,10 @@ function InboxDashboardContent({
             <Lock className="w-6 h-6" />
           </div>
           <h2 className="text-2xl font-bold tracking-tight text-foreground mb-1">
-            Unlock Vault to View Messages
+            Unlock Your Private Space
           </h2>
           <p className="text-xs text-muted-foreground mb-6">
-            Your private decryption keys are locked on this browser. Enter your passphrase to decrypt
-            your inbox.
+            Your space is protected on this device. Enter your password to view your messages.
           </p>
 
           {unlockError && (
@@ -428,7 +438,7 @@ function InboxDashboardContent({
             <input
               type="password"
               required
-              placeholder="Enter local passphrase"
+              placeholder="Enter password"
               value={unlockPass}
               onChange={(e) => setUnlockPass(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-lg bg-input/40 border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring"
@@ -438,7 +448,7 @@ function InboxDashboardContent({
               disabled={isUnlocking}
               className="w-full h-11 text-sm font-medium rounded-xl cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90"
             >
-              {isUnlocking ? "Unlocking..." : "Unlock Vault"}
+              {isUnlocking ? "Unlocking..." : "Unlock Space"}
             </Button>
           </form>
         </div>
@@ -455,16 +465,16 @@ function InboxDashboardContent({
             <AlertCircle className="w-6 h-6" />
           </div>
           <h2 className="text-xl font-bold tracking-tight text-foreground mb-1">
-            Identity Key Not Found
+            Private Space Not Found
           </h2>
           <p className="text-xs text-muted-foreground mb-6 leading-relaxed">
-            Tellza does not use passwords or accounts. Access to this inbox requires the private
-            signing key generated on your device.
+            Tellza does not track emails or passwords. Your private space lives safely on the device where
+            you created it. If this is a new device, import your backup file.
           </p>
           <div className="space-y-2">
             <Link href="/" className="block">
               <Button className="w-full h-10 text-xs font-medium rounded-xl bg-primary text-primary-foreground">
-                Restore from Encrypted Backup
+                Restore Space from Backup
               </Button>
             </Link>
             <Link href="/" className="text-xs text-muted-foreground hover:underline block pt-2">
@@ -598,67 +608,407 @@ function InboxDashboardContent({
 
         {/* PERSISTENT CONTENT AREA: SWITCHES IN-PLACE WITHOUT PAGE RELOAD */}
         {activeNav === "inbox" || activeNav === "starred" || activeNav === "archived" ? (
-          <>
-            {/* COLUMN 2: MESSAGE LIST COLUMN */}
-        <section
-          className={`w-full md:w-80 lg:w-96 border-r border-border/60 flex flex-col bg-card/20 shrink-0 ${
-            selectedMessageId ? "hidden md:flex" : "flex"
-          }`}
-        >
-          {/* List Header & Search */}
-          <div className="p-3.5 border-b border-border/60 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold tracking-tight text-foreground capitalize">
-                {activeNav}
-              </h2>
-              {/* Quick Tab Filters for Inbox */}
-              {activeNav === "inbox" && (
-                <div className="flex items-center gap-1 text-[11px] font-mono">
-                  <button
-                    onClick={() => setSubFilter("all")}
-                    className={`px-2 py-0.5 rounded-md cursor-pointer ${
-                      subFilter === "all"
-                        ? "bg-primary text-primary-foreground font-semibold"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    All
-                  </button>
-                  <button
-                    onClick={() => setSubFilter("unread")}
-                    className={`px-2 py-0.5 rounded-md cursor-pointer ${
-                      subFilter === "unread"
-                        ? "bg-primary text-primary-foreground font-semibold"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Unread
-                  </button>
-                  <button
-                    onClick={() => setSubFilter("starred")}
-                    className={`px-2 py-0.5 rounded-md cursor-pointer ${
-                      subFilter === "starred"
-                        ? "bg-primary text-primary-foreground font-semibold"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Starred
-                  </button>
+          inboxDisplayMode === "cards" ? (
+            <div className="flex-1 flex flex-col bg-background overflow-y-auto">
+              {/* Header Bar */}
+              <div className="p-4 border-b border-border/60 flex items-center justify-between sticky top-0 bg-background/80 backdrop-blur-md z-10">
+                <div className="flex items-center gap-3">
+                  <h2 className="text-lg font-bold tracking-tight text-foreground capitalize">
+                    {activeNav} Cards
+                  </h2>
+                  <div className="flex items-center gap-1 text-[11px]">
+                    <button
+                      onClick={() => {
+                        setSubFilter("all");
+                        setCardIndex(0);
+                      }}
+                      className={`px-2.5 py-1 rounded-full cursor-pointer transition-all ${
+                        subFilter === "all"
+                          ? "bg-primary text-primary-foreground font-semibold"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      All ({messagesList.filter((m) => !m.state.isArchived).length})
+                    </button>
+                    <button
+                      onClick={() => {
+                        setSubFilter("unread");
+                        setCardIndex(0);
+                      }}
+                      className={`px-2.5 py-1 rounded-full cursor-pointer transition-all ${
+                        subFilter === "unread"
+                          ? "bg-primary text-primary-foreground font-semibold"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      Unread ({unreadCount})
+                    </button>
+                    <button
+                      onClick={() => {
+                        setSubFilter("starred");
+                        setCardIndex(0);
+                      }}
+                      className={`px-2.5 py-1 rounded-full cursor-pointer transition-all ${
+                        subFilter === "starred"
+                          ? "bg-primary text-primary-foreground font-semibold"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      Starred ({starredCount})
+                    </button>
+                  </div>
                 </div>
-              )}
-            </div>
 
-            {/* Search Bar */}
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <input
-                type="text"
-                placeholder="Search decrypted text..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-ring"
-              />
+                <div className="flex items-center gap-2">
+                  {/* Mode switcher */}
+                  <div className="flex items-center gap-0.5 bg-secondary/60 p-0.5 rounded-lg border border-border/60">
+                    <button
+                      type="button"
+                      onClick={() => setInboxDisplayMode("cards")}
+                      className="px-2.5 py-1 rounded text-xs font-semibold bg-background text-foreground shadow-xs cursor-pointer"
+                    >
+                      Cards
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setInboxDisplayMode("list")}
+                      className="px-2.5 py-1 rounded text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      List
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Main Card Arena */}
+              <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 max-w-xl w-full mx-auto">
+                {loading ? (
+                  <div className="py-20 flex flex-col items-center justify-center gap-2">
+                    <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                    <span className="text-xs text-muted-foreground">Loading your messages...</span>
+                  </div>
+                ) : filteredMessages.length === 0 ? (
+                  <div className="text-center p-8 space-y-4 max-w-sm">
+                    <div className="w-16 h-16 rounded-3xl bg-primary/10 border border-primary/20 text-primary mx-auto flex items-center justify-center">
+                      <Sparkles className="w-8 h-8" />
+                    </div>
+                    <div className="space-y-1">
+                      <h3 className="text-lg font-bold text-foreground">You&apos;re all caught up!</h3>
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        Share your Tellza link to receive anonymous questions and honest confessions.
+                      </p>
+                    </div>
+                    <Button
+                      onClick={() => setShowLinkKit(true)}
+                      className="rounded-full px-6 h-10 text-xs font-semibold gap-2 shadow-sm cursor-pointer"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      <span>Share Story Link</span>
+                    </Button>
+                  </div>
+                ) : (
+                  (() => {
+                    const safeIndex = Math.min(cardIndex, filteredMessages.length - 1);
+                    const current = filteredMessages[safeIndex];
+
+                    return (
+                      <div className="w-full space-y-4">
+                        {/* Progress Indicator */}
+                        <div className="flex items-center justify-between text-xs font-mono text-muted-foreground px-1">
+                          <span>
+                            Card {safeIndex + 1} of {filteredMessages.length}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            {current.drop && (
+                              <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-semibold border border-primary/20">
+                                {current.drop.title}
+                              </span>
+                            )}
+                            <span className="text-[10px]">
+                              {new Date(current.createdAt).toLocaleDateString(undefined, {
+                                month: "short",
+                                day: "numeric",
+                              })}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Swipeable Motion Card */}
+                        <motion.div
+                          key={current.id}
+                          initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                          animate={{ opacity: 1, scale: 1, y: 0 }}
+                          exit={{ opacity: 0, scale: 0.95, y: -10 }}
+                          transition={{ duration: 0.2 }}
+                          className="w-full rounded-3xl bg-card border border-border/80 p-6 sm:p-8 shadow-xl relative overflow-hidden flex flex-col justify-between min-h-[300px]"
+                        >
+                          {/* Ambient glow accent */}
+                          <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-2xl pointer-events-none" />
+
+                          {/* Card Top Row */}
+                          <div className="flex items-center justify-between pb-4 border-b border-border/40">
+                            <div className="flex items-center gap-2">
+                              <TellzaLogo size={28} />
+                              <span className="text-xs font-bold text-foreground tracking-tight">
+                                Anonymous Ask
+                              </span>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleUpdateMessageState(
+                                  current.id,
+                                  current.state.isStarred ? "UNSTAR" : "STAR"
+                                )
+                              }
+                              className={`p-2 rounded-full cursor-pointer transition-colors ${
+                                current.state.isStarred
+                                  ? "text-amber-500 bg-amber-500/10"
+                                  : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
+                              }`}
+                              title={current.state.isStarred ? "Starred" : "Star message"}
+                            >
+                              <Star
+                                className={`w-4 h-4 ${
+                                  current.state.isStarred ? "fill-current" : ""
+                                }`}
+                              />
+                            </button>
+                          </div>
+
+                          {/* Message Content Body */}
+                          <div className="py-6 sm:py-8 flex-1 flex items-center justify-center text-center">
+                            <p className="text-lg sm:text-2xl font-bold tracking-tight text-foreground leading-relaxed select-text">
+                              &ldquo;{current.decryptedText || current.decryptionError}&rdquo;
+                            </p>
+                          </div>
+
+                          {/* Quick Navigation and Story Bridge Controls */}
+                          <div className="pt-4 border-t border-border/40 flex items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const nextIdx =
+                                  safeIndex > 0 ? safeIndex - 1 : filteredMessages.length - 1;
+                                setCardIndex(nextIdx);
+                                setIsReplyingOnCard(false);
+                              }}
+                              className="p-2.5 rounded-full border border-border text-muted-foreground hover:text-foreground hover:bg-secondary/60 cursor-pointer transition-colors"
+                              title="Previous Card"
+                            >
+                              <ChevronLeft className="w-4 h-4" />
+                            </button>
+
+                            <div className="flex items-center gap-2">
+                              {/* Share to Story / Studio Button */}
+                              <Button
+                                onClick={() => {
+                                  setStudioInitial({
+                                    headline: current.drop?.title || "Anonymous Question",
+                                    body: current.decryptedText || "",
+                                  });
+                                  switchTab("studio");
+                                }}
+                                className="rounded-full px-4 h-9 text-xs font-semibold gap-1.5 shadow-sm bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 hover:opacity-90 cursor-pointer"
+                              >
+                                <Sparkles className="w-3.5 h-3.5 text-primary" />
+                                <span>Share to Story</span>
+                              </Button>
+
+                              {/* Reply Privately Button */}
+                              {current.conversation && (
+                                <Button
+                                  variant="outline"
+                                  onClick={() => setIsReplyingOnCard(!isReplyingOnCard)}
+                                  className="rounded-full px-3.5 h-9 text-xs font-semibold gap-1.5 cursor-pointer"
+                                >
+                                  <Reply className="w-3.5 h-3.5" />
+                                  <span>Reply</span>
+                                </Button>
+                              )}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!current.state.isRead) {
+                                  handleUpdateMessageState(current.id, "MARK_READ");
+                                }
+                                const nextIdx =
+                                  safeIndex + 1 < filteredMessages.length ? safeIndex + 1 : 0;
+                                setCardIndex(nextIdx);
+                                setIsReplyingOnCard(false);
+                              }}
+                              className="p-2.5 rounded-full border border-border text-muted-foreground hover:text-foreground hover:bg-secondary/60 cursor-pointer transition-colors"
+                              title="Next Card"
+                            >
+                              <ChevronRight className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </motion.div>
+
+                        {/* Inline Reply Drawer on Card */}
+                        {isReplyingOnCard && current.conversation && (
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: "auto" }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="p-4 rounded-2xl bg-card border border-border space-y-3 shadow-md"
+                          >
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-semibold text-foreground flex items-center gap-1.5">
+                                <Reply className="w-3.5 h-3.5 text-primary" />
+                                Secret Reply to Sender
+                              </span>
+                              <span className="text-[10px] text-muted-foreground font-mono">
+                                100% Private
+                              </span>
+                            </div>
+
+                            <textarea
+                              rows={3}
+                              placeholder="Type your private answer..."
+                              value={cardReplyText}
+                              onChange={(e) => setCardReplyText(e.target.value)}
+                              className="w-full p-3 rounded-xl bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+                            />
+
+                            {cardReplySuccess && (
+                              <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-xs flex items-center gap-2">
+                                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                <span>{cardReplySuccess}</span>
+                              </div>
+                            )}
+
+                            <div className="flex items-center justify-end gap-2 pt-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setIsReplyingOnCard(false)}
+                                className="text-xs rounded-full h-8 px-3 cursor-pointer"
+                              >
+                                Cancel
+                              </Button>
+                              <Button
+                                size="sm"
+                                disabled={isSendingCardReply || !cardReplyText.trim()}
+                                onClick={async () => {
+                                  try {
+                                    setIsSendingCardReply(true);
+                                    setInlineReplyText(cardReplyText);
+                                    await handleSendInlineReply(current);
+                                    setCardReplySuccess("Reply sent secretly!");
+                                    setCardReplyText("");
+                                    setTimeout(() => {
+                                      setCardReplySuccess(null);
+                                      setIsReplyingOnCard(false);
+                                      const nextIdx =
+                                        safeIndex + 1 < filteredMessages.length
+                                          ? safeIndex + 1
+                                          : 0;
+                                      setCardIndex(nextIdx);
+                                    }, 1200);
+                                  } catch (err) {
+                                    console.error(err);
+                                  } finally {
+                                    setIsSendingCardReply(false);
+                                  }
+                                }}
+                                className="text-xs rounded-full h-8 px-4 font-semibold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
+                              >
+                                {isSendingCardReply ? "Sending..." : "Send Secret Reply"}
+                              </Button>
+                            </div>
+                          </motion.div>
+                        )}
+                      </div>
+                    );
+                  })()
+                )}
+              </div>
             </div>
+          ) : (
+            <>
+              {/* COLUMN 2: MESSAGE LIST COLUMN */}
+              <section
+                className={`w-full md:w-80 lg:w-96 border-r border-border/60 flex flex-col bg-card/20 shrink-0 ${
+                  selectedMessageId ? "hidden md:flex" : "flex"
+                }`}
+              >
+                {/* List Header & Search */}
+                <div className="p-3.5 border-b border-border/60 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-lg font-bold tracking-tight text-foreground capitalize">
+                        {activeNav}
+                      </h2>
+                      {/* View Mode Switcher */}
+                      <div className="flex items-center gap-0.5 bg-secondary/60 p-0.5 rounded-lg border border-border/60">
+                        <button
+                          type="button"
+                          onClick={() => setInboxDisplayMode("cards")}
+                          className="px-2 py-0.5 rounded text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                        >
+                          Cards
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setInboxDisplayMode("list")}
+                          className="px-2 py-0.5 rounded text-[10px] font-semibold bg-background text-foreground shadow-xs cursor-pointer"
+                        >
+                          List
+                        </button>
+                      </div>
+                    </div>
+                    {/* Quick Tab Filters for Inbox */}
+                    {activeNav === "inbox" && (
+                      <div className="flex items-center gap-1 text-[11px] font-mono">
+                        <button
+                          onClick={() => setSubFilter("all")}
+                          className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                            subFilter === "all"
+                              ? "bg-primary text-primary-foreground font-semibold"
+                              : "text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          All
+                        </button>
+                        <button
+                          onClick={() => setSubFilter("unread")}
+                          className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                            subFilter === "unread"
+                              ? "bg-primary text-primary-foreground font-semibold"
+                              : "text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          Unread
+                        </button>
+                        <button
+                          onClick={() => setSubFilter("starred")}
+                          className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                            subFilter === "starred"
+                              ? "bg-primary text-primary-foreground font-semibold"
+                              : "text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          Starred
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Search Bar */}
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <input
+                      type="text"
+                      placeholder="Search messages..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-ring"
+                    />
+                  </div>
 
             {/* Drop Active Filter Banner */}
             {dropFilter && (
@@ -964,12 +1314,13 @@ function InboxDashboardContent({
               <Inbox className="w-10 h-10 mb-3 opacity-40" />
               <p className="text-sm font-semibold text-foreground">Select a message to read</p>
               <p className="text-xs text-muted-foreground mt-1">
-                All messages remain encrypted until decrypted with your local key.
+                Select a message from the list to view and reply.
               </p>
             </div>
           )}
         </main>
         </>
+        )
       ) : activeNav === "drops" ? (
         <DropsView
           onFilterInboxDrop={(id) => {

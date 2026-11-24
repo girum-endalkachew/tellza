@@ -210,10 +210,10 @@ export default function NewDropPage() {
     setPulseOptions(updated);
   };
 
-  // Cryptographic publish
+  // Publish Drop
   const handlePublish = async () => {
     if (!activeSpace) {
-      setPublishError("No active cryptographic space found. Please unlock or create a space.");
+      setPublishError("Please unlock or create your private space first.");
       return;
     }
 
@@ -239,16 +239,16 @@ export default function NewDropPage() {
       });
       if (!challengeRes.ok) {
         const errJson = await challengeRes.json().catch(() => ({}));
-        throw new Error(errJson.error || "Failed to get challenge nonce from server");
+        throw new Error(errJson.error || "Failed to get authorization from server");
       }
       const { nonce } = await challengeRes.json();
 
-      // 2. Sign creation payload with owner's Ed25519 signing key
+      // 2. Authorize with owner's identity
       const { signCanonicalRequest } = await import("@/lib/crypto/keys");
 
       const privateKey = activeSpace.signing.privateKey;
       if (!privateKey) {
-        throw new Error("Private key not unlocked in local vault. Please unlock your space.");
+        throw new Error("Please unlock your private space.");
       }
 
       const payload = {
@@ -858,7 +858,7 @@ export default function NewDropPage() {
                 <div className="p-3.5 rounded-xl bg-primary/5 border border-primary/15 text-xs flex items-center gap-2.5 text-foreground">
                   <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
                   <span>
-                    Your Drop will be signed with your local Ed25519 identity key. Responses will be encrypted with your public X25519 key.
+                    Your Drop is 100% anonymous. All responses are private and visible only to you.
                   </span>
                 </div>
 

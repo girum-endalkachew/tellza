@@ -305,14 +305,14 @@ function PublicSpaceContent({
         {/* Space Badge & Info */}
         <div className="text-center space-y-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary text-secondary-foreground text-xs font-medium border border-border/60">
-            <ShieldCheck className="w-3.5 h-3.5 text-primary" />
-            <span>End-to-End Encrypted Message</span>
+            <Lock className="w-3.5 h-3.5 text-primary" />
+            <span>100% Anonymous & Private</span>
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight text-foreground">
             Send a message to {space.displayName}
           </h1>
           <p className="text-xs font-mono text-muted-foreground">
-            @{space.handle} · Identity verified
+            @{space.handle}
           </p>
           {space.bio && (
             <p className="text-sm text-muted-foreground max-w-md mx-auto pt-1">
@@ -425,9 +425,9 @@ function PublicSpaceContent({
             <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1">
               <div className="flex items-center gap-1.5">
                 <Lock className="w-3.5 h-3.5 text-primary" />
-                <span>Encrypted in browser before sending</span>
+                <span>100% Anonymous & Private</span>
               </div>
-              <span className="font-mono">No IP logged</span>
+              <span className="font-mono">No account needed</span>
             </div>
 
             <Button
@@ -437,11 +437,11 @@ function PublicSpaceContent({
               className="w-full h-11 text-sm font-medium rounded-full cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 transition-all flex items-center justify-center gap-2"
             >
               {isSubmitting ? (
-                <span>Encrypting & Sending...</span>
+                <span>Sending secretly...</span>
               ) : (
                 <>
                   <Send className="w-4 h-4" />
-                  <span>Send Encrypted Message</span>
+                  <span>Send Anonymously</span>
                 </>
               )}
             </Button>

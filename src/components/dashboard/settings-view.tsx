@@ -211,9 +211,9 @@ export function SettingsView() {
 
   const tabs: Array<{ id: SettingsTab; label: string; icon: React.ElementType }> = [
     { id: "profile", label: "Public Profile", icon: User },
-    { id: "privacy", label: "Privacy & Messaging", icon: Shield },
-    { id: "security", label: "Cryptographic Keys", icon: Key },
-    { id: "backup", label: "Vault Backup", icon: Download },
+    { id: "privacy", label: "Privacy & Controls", icon: Shield },
+    { id: "security", label: "Security & Keys", icon: Key },
+    { id: "backup", label: "Save Backup", icon: Download },
   ];
 
   return (
@@ -222,7 +222,7 @@ export function SettingsView() {
       <div className="border-b border-border/60 pb-4">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">Settings</h1>
         <p className="text-xs text-muted-foreground">
-          Manage your public space presence, cryptographic identity keys, and local vault security.
+          Manage your public space, privacy controls, and backup file.
         </p>
 
         {/* Subtabs */}
@@ -381,15 +381,14 @@ export function SettingsView() {
       {activeTab === "security" && (
         <div className="space-y-5">
           <div className="p-5 rounded-2xl bg-card/60 border border-border/60 space-y-4 backdrop-blur-xs">
-            <h2 className="text-sm font-semibold text-foreground">Cryptographic Keys</h2>
+            <h2 className="text-sm font-semibold text-foreground">100% Private & Anonymous</h2>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Your identity is verified mathematically via Ed25519 and incoming messages are sealed with X25519.
-              Private keys never leave your local browser sandbox.
+              Your private space is secured with client-side encryption. Nobody—not even Tellza servers—can read your messages.
             </p>
 
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-foreground">Public Signing Key (Ed25519)</span>
+                <span className="font-semibold text-foreground">Public Space ID</span>
                 <button
                   type="button"
                   onClick={() => copyToClipboard(activeSpace.signing.publicKey, "signing_pub")}
@@ -406,7 +405,7 @@ export function SettingsView() {
 
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-foreground">Public Encryption Key (X25519)</span>
+                <span className="font-semibold text-foreground">Encryption Key</span>
                 <button
                   type="button"
                   onClick={() => copyToClipboard(activeSpace.encryption.publicKey, "enc_pub")}
@@ -428,19 +427,19 @@ export function SettingsView() {
       {activeTab === "backup" && (
         <div className="space-y-5">
           <div className="p-5 rounded-2xl bg-card/60 border border-border/60 space-y-4 backdrop-blur-xs">
-            <h2 className="text-sm font-semibold text-foreground">Export Encrypted Backup</h2>
+            <h2 className="text-sm font-semibold text-foreground">Save Backup File</h2>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Because Tellza does not have accounts or passwords, your encrypted backup JSON is the only way
-              to recover your space on a new device or if you clear your browser data.
+              Because Tellza does not use passwords or email accounts, your private backup file is how
+              you transfer or restore your space on a new device.
             </p>
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground">
-                Optional Passphrase Protection
+                Optional Password Protection
               </label>
               <input
                 type="password"
-                placeholder="Set a passphrase to encrypt your backup file..."
+                placeholder="Set an optional password for this backup..."
                 value={backupPassword}
                 onChange={(e) => setBackupPassword(e.target.value)}
                 className="w-full px-3.5 py-2 rounded-xl bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-ring"
@@ -450,7 +449,7 @@ export function SettingsView() {
             {backupDownloaded && (
               <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2 border border-emerald-500/20">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>Backup JSON file saved to your device!</span>
+                <span>Backup file saved to your device!</span>
               </div>
             )}
 
@@ -466,7 +465,7 @@ export function SettingsView() {
                 ) : (
                   <>
                     <Download className="w-3.5 h-3.5" />
-                    <span>Download Backup JSON</span>
+                    <span>Download Backup File</span>
                   </>
                 )}
               </Button>
