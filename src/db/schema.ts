@@ -176,3 +176,42 @@ export const abuseReports = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   }
 );
+
+/**
+ * Admin Audit Logs: Tracks moderation actions for accountability.
+ */
+export const adminAuditLogs = pgTable(
+  "admin_audit_logs",
+  {
+    id: text("id").primaryKey(), // aud_...
+    action: text("action").notNull(), // e.g. "SUSPEND_SPACE", "DELIST_ANSWER", "RESOLVE_REPORT", etc.
+    actor: text("actor").default("admin").notNull(),
+    targetType: text("target_type").notNull(), // "space" | "answer" | "report" | "ip" | "system"
+    targetId: text("target_id").notNull(),
+    reason: text("reason"),
+    metadata: text("metadata"), // JSON string
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_audit_created_at").on(table.createdAt),
+  ]
+);
+
+/**
+ * Admin Blocked Entities: IP and pattern-based rate/traffic filters.
+ */
+export const adminBlockedEntities = pgTable(
+  "admin_blocked_entities",
+  {
+    id: text("id").primaryKey(), // blk_...
+    entityType: text("entity_type").notNull(), // "ip" | "handle_pattern" | "user_agent"
+    value: text("value").notNull(),
+    reason: text("reason"),
+    createdBy: text("created_by").default("admin").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_blocked_entities_val").on(table.entityType, table.value),
+  ]
+);
+

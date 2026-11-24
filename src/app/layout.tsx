@@ -32,7 +32,8 @@ export const metadata: Metadata = {
   description:
     "A private space for receiving honest, anonymous messages. Cryptographic identity ownership without accounts.",
   icons: {
-    icon: "/icon.jpg",
+    icon: "/logo.jpg",
+    apple: "/logo.jpg",
   },
 };
 
