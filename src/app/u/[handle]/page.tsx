@@ -36,6 +36,15 @@ interface PublicSpaceData {
     answerText: string;
     publishedAt: string;
   }>;
+  activeDrops?: Array<{
+    id: string;
+    slug: string;
+    format: string;
+    title: string;
+    prompt?: string;
+    responseCount: number;
+    expiresAt?: string | null;
+  }>;
 }
 
 interface ActiveThread {
@@ -311,6 +320,42 @@ function PublicSpaceContent({
             </p>
           )}
         </div>
+
+        {/* Active Drops by Owner */}
+        {space.activeDrops && space.activeDrops.length > 0 && (
+          <div className="p-4 rounded-2xl bg-gradient-to-r from-primary/10 via-accent/10 to-transparent border border-primary/20 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Active Drops</span>
+              </span>
+              <span className="text-[10px] font-mono text-muted-foreground">
+                Join focused session
+              </span>
+            </div>
+            <div className="flex flex-col sm:flex-row flex-wrap gap-2">
+              {space.activeDrops.map((drop) => (
+                <Link
+                  key={drop.id}
+                  href={`/u/${space.handle}/drops/${drop.slug}`}
+                  className="flex-1 min-w-[200px] p-2.5 rounded-xl bg-card/80 hover:bg-card border border-border/80 hover:border-primary/50 transition-all text-left flex items-center justify-between gap-2 shadow-2xs group"
+                >
+                  <div className="space-y-0.5 truncate">
+                    <span className="text-xs font-bold text-foreground block truncate group-hover:text-primary transition-colors">
+                      {drop.title}
+                    </span>
+                    <span className="text-[10px] font-mono text-muted-foreground capitalize">
+                      {drop.format} · {drop.responseCount} responses
+                    </span>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20 shrink-0">
+                    Join
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Message Composer Card */}
         <div className="bg-card border border-border rounded-2xl p-5 sm:p-6 shadow-sm surface-card">

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { spaces, messages, messageStates, conversations, replies } from "@/db/schema";
+import { spaces, messages, messageStates, conversations, replies, drops } from "@/db/schema";
 import { eq, desc, and } from "drizzle-orm";
 import { redis } from "@/lib/services/redis";
 import { verifyCanonicalRequest } from "@/lib/crypto/keys";
@@ -80,10 +80,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Authorization verified! Fetch encrypted messages with state metadata
+    // Authorization verified! Fetch encrypted messages with state metadata and Drop context
     const rawMessages = await db
       .select({
         id: messages.id,
+        dropId: messages.dropId,
+        dropPromptSnapshot: messages.dropPromptSnapshot,
+        dropTitle: drops.title,
+        dropFormat: drops.format,
         ephemeralPublicKey: messages.ephemeralPublicKey,
         iv: messages.iv,
         ciphertext: messages.ciphertext,
@@ -97,6 +101,7 @@ export async function POST(req: NextRequest) {
       })
       .from(messages)
       .leftJoin(messageStates, eq(messages.id, messageStates.messageId))
+      .leftJoin(drops, eq(messages.dropId, drops.id))
       .where(eq(messages.spaceId, spaceId))
       .orderBy(desc(messages.createdAt))
       .limit(100);
@@ -149,6 +154,14 @@ export async function POST(req: NextRequest) {
           readAt: msg.readAt,
         },
         createdAt: msg.createdAt,
+        drop: msg.dropId
+          ? {
+              dropId: msg.dropId,
+              title: msg.dropTitle || "Drop",
+              format: msg.dropFormat || "ama",
+              promptSnapshot: msg.dropPromptSnapshot || null,
+            }
+          : null,
         conversation: conv
           ? {
               conversationId: conv.id,

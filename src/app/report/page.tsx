@@ -9,10 +9,10 @@ import { ShieldAlert, ArrowLeft, CheckCircle2, AlertCircle, Loader2 } from "luci
 
 function ReportFormContent() {
   const searchParams = useSearchParams();
-  const initialType = (searchParams.get("type") as "space" | "message" | "answer") || "space";
-  const initialTarget = searchParams.get("target") || "";
+  const initialType = (searchParams.get("type") as "space" | "message" | "answer" | "drop") || "space";
+  const initialTarget = searchParams.get("target") || searchParams.get("id") || "";
 
-  const [targetType, setTargetType] = useState<"space" | "message" | "answer">(initialType);
+  const [targetType, setTargetType] = useState<"space" | "message" | "answer" | "drop">(initialType);
   const [targetId, setTargetId] = useState(initialTarget);
   const [category, setCategory] = useState<"harassment" | "threats" | "spam" | "impersonation" | "other">("harassment");
   const [reason, setReason] = useState("");
@@ -112,8 +112,8 @@ function ReportFormContent() {
                 <label className="block text-xs font-semibold text-foreground mb-1.5 uppercase font-mono tracking-wider">
                   Report Type
                 </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {(["space", "message", "answer"] as const).map((t) => (
+                <div className="grid grid-cols-4 gap-2">
+                  {(["space", "message", "answer", "drop"] as const).map((t) => (
                     <button
                       type="button"
                       key={t}

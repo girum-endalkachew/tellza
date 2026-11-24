@@ -44,6 +44,38 @@ export const publicProfiles = pgTable(
 );
 
 /**
+ * Drops: Time-bound, shareable anonymous interactions.
+ * Supported formats: "ama" | "feedback" | "impressions" | "suggestions" | "pulse"
+ */
+export const drops = pgTable(
+  "drops",
+  {
+    id: text("id").primaryKey(), // drp_...
+    spaceId: text("space_id")
+      .notNull()
+      .references(() => spaces.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull().unique(), // e.g. "alex-ama-1"
+    format: text("format").notNull(), // "ama" | "feedback" | "impressions" | "suggestions" | "pulse"
+    title: text("title").notNull(), // Headline / prompt title
+    prompt: text("prompt").default("").notNull(), // Full question / context
+    status: text("status").default("live").notNull(), // "draft" | "live" | "paused" | "closed" | "archived"
+    durationHours: integer("duration_hours"), // Optional expiry window in hours (null = no auto-expiry)
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    responseCap: integer("response_cap"), // Optional submission limit
+    responseCount: integer("response_count").default(0).notNull(),
+    categories: text("categories").default("[]").notNull(), // JSON string array for suggestion categories
+    settings: text("settings").default("{}").notNull(), // JSON string for format-specific settings
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_drops_space_status").on(table.spaceId, table.status),
+    index("idx_drops_slug").on(table.slug),
+  ]
+);
+
+/**
  * Messages: Client-side encrypted incoming messages.
  * Contains ZERO plaintext on the server.
  */
@@ -54,6 +86,8 @@ export const messages = pgTable(
     spaceId: text("space_id")
       .notNull()
       .references(() => spaces.id, { onDelete: "cascade" }),
+    dropId: text("drop_id").references(() => drops.id, { onDelete: "set null" }),
+    dropPromptSnapshot: text("drop_prompt_snapshot"),
     // Cryptographic Envelope (HPKE / X25519 + AES-256-GCM)
     ephemeralPublicKey: text("ephemeral_public_key").notNull(),
     iv: text("iv").notNull(),
@@ -64,6 +98,7 @@ export const messages = pgTable(
   },
   (table) => [
     index("idx_messages_space_created").on(table.spaceId, table.createdAt),
+    index("idx_messages_space_drop").on(table.spaceId, table.dropId),
   ]
 );
 
@@ -175,6 +210,76 @@ export const abuseReports = pgTable(
     status: text("status").default("pending").notNull(), // "pending" | "resolved" | "dismissed"
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   }
+);
+
+/**
+ * Pulse Options: Structured poll / voting choices inside a Drop.
+ */
+export const pulseOptions = pgTable(
+  "pulse_options",
+  {
+    id: text("id").primaryKey(), // opt_...
+    dropId: text("drop_id")
+      .notNull()
+      .references(() => drops.id, { onDelete: "cascade" }),
+    label: text("label").notNull(),
+    order: integer("order").default(0).notNull(),
+    voteCount: integer("vote_count").default(0).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_pulse_options_drop").on(table.dropId, table.order),
+  ]
+);
+
+/**
+ * Pulse Votes: Anonymously deduplicated votes using hashed session tokens.
+ * Zero voter identity labels or tracking stored.
+ */
+export const pulseVotes = pgTable(
+  "pulse_votes",
+  {
+    id: text("id").primaryKey(), // pvt_...
+    dropId: text("drop_id")
+      .notNull()
+      .references(() => drops.id, { onDelete: "cascade" }),
+    optionId: text("option_id")
+      .notNull()
+      .references(() => pulseOptions.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(), // SHA-256 of visitor token
+    explanation: text("explanation"), // Optional short text for "vote + explanation" format
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_pulse_votes_drop").on(table.dropId),
+    index("idx_pulse_votes_dedupe").on(table.dropId, table.tokenHash),
+  ]
+);
+
+/**
+ * Studio Cards: Curated social cards for owner-approved answers, poll results, or drop prompts.
+ */
+export const studioCards = pgTable(
+  "studio_cards",
+  {
+    id: text("id").primaryKey(), // scd_...
+    spaceId: text("space_id")
+      .notNull()
+      .references(() => spaces.id, { onDelete: "cascade" }),
+    cardType: text("card_type").notNull(), // "answer" | "drop" | "pulse"
+    sourceId: text("source_id").notNull(), // references answerId or dropId
+    preset: text("preset").default("clean").notNull(), // "clean" | "bold" | "midnight" | "aurora"
+    aspectRatio: text("aspect_ratio").default("story").notNull(), // "story" (9:16) | "square" (1:1)
+    headline: text("headline").notNull(),
+    bodyText: text("body_text").notNull(),
+    subText: text("sub_text").default("").notNull(),
+    badge: text("badge").default("").notNull(),
+    isPublished: boolean("is_published").default(true).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_studio_cards_space").on(table.spaceId, table.cardType),
+  ]
 );
 
 /**

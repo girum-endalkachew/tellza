@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, use, useCallback, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { useVault } from "@/lib/vault/vault-context";
 import { signCanonicalRequest } from "@/lib/crypto/keys";
@@ -34,6 +34,10 @@ import {
   Settings,
   ArrowLeft,
   QrCode,
+  Radio,
+  Layers,
+  ChevronRight,
+  X,
 } from "lucide-react";
 
 interface InboxMessageItem {
@@ -46,6 +50,12 @@ interface InboxMessageItem {
     readAt: string | null;
   };
   createdAt: string;
+  drop?: {
+    dropId: string;
+    title: string;
+    format: string;
+    promptSnapshot: string | null;
+  } | null;
   conversation?: {
     conversationId: string;
     senderPublicEncryptionKey: string;
@@ -63,6 +73,7 @@ function InboxDashboardContent({
   const resolvedParams = use(params);
   const spaceId = resolvedParams.spaceId;
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const { status, spaces, activeSpace, unlockVault, switchSpace, lockVault } = useVault();
 
@@ -73,6 +84,7 @@ function InboxDashboardContent({
   // Active view filter in left sidebar: "inbox" | "starred" | "archived"
   const [activeNav, setActiveNav] = useState<"inbox" | "starred" | "archived">("inbox");
   const [subFilter, setSubFilter] = useState<"all" | "unread" | "starred">("all");
+  const [dropFilter, setDropFilter] = useState<string | null>(searchParams.get("dropId"));
   const [searchQuery, setSearchQuery] = useState("");
 
   // Selected message for Reading Pane (desktop) / Detail View (mobile)
@@ -336,6 +348,8 @@ function InboxDashboardContent({
 
   // Filter messages based on Active Navigation + Sub-filter + Search
   const filteredMessages = messagesList.filter((m) => {
+    if (dropFilter && m.drop?.dropId !== dropFilter) return false;
+
     if (activeNav === "inbox" && m.state.isArchived) return false;
     if (activeNav === "starred" && (!m.state.isStarred || m.state.isArchived)) return false;
     if (activeNav === "archived" && !m.state.isArchived) return false;
@@ -533,6 +547,29 @@ function InboxDashboardContent({
               </button>
 
               <Link
+                href="/app/drops"
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Radio className="w-4 h-4 text-primary" />
+                  <span>Tellza Drops</span>
+                </div>
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary">
+                  V2
+                </span>
+              </Link>
+
+              <Link
+                href="/app/studio"
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Layers className="w-4 h-4 text-accent" />
+                  <span>Studio Cards</span>
+                </div>
+              </Link>
+
+              <Link
                 href={`/u/${currentIdentity.handle}/answers`}
                 className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
               >
@@ -652,6 +689,26 @@ function InboxDashboardContent({
                 className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-ring"
               />
             </div>
+
+            {/* Drop Active Filter Banner */}
+            {dropFilter && (
+              <div className="flex items-center justify-between p-2 rounded-xl bg-primary/10 border border-primary/20 text-xs">
+                <div className="flex items-center gap-1.5 truncate">
+                  <Radio className="w-3.5 h-3.5 text-primary shrink-0 animate-pulse" />
+                  <span className="font-semibold text-primary truncate">
+                    Filtered by Drop
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDropFilter(null)}
+                  className="p-1 hover:bg-primary/20 rounded-md text-primary"
+                  title="Clear Drop filter"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Message Scroll Area */}
@@ -709,7 +766,14 @@ function InboxDashboardContent({
                   </p>
 
                   <div className="flex items-center justify-between pt-2 text-[10px] font-mono text-muted-foreground">
-                    <span>{msg.conversation ? "Replies allowed" : "Single message"}</span>
+                    {msg.drop ? (
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-semibold truncate max-w-[150px]">
+                        <Radio className="w-2.5 h-2.5 shrink-0" />
+                        <span>{msg.drop.title}</span>
+                      </span>
+                    ) : (
+                      <span>{msg.conversation ? "Replies allowed" : "Single message"}</span>
+                    )}
                     {msg.state.isStarred && <Star className="w-3 h-3 text-amber-500 fill-current" />}
                   </div>
                 </div>
@@ -807,8 +871,42 @@ function InboxDashboardContent({
                       <Sparkles className="w-3.5 h-3.5 text-primary" />
                       <span>Publish Card</span>
                     </Button>
+
+                    <Link href={`/app/studio?headline=${encodeURIComponent(selectedMessage.drop?.title || "Anonymous Message")}&body=${encodeURIComponent(selectedMessage.decryptedText || "")}`}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8 text-xs font-medium rounded-lg border-border text-foreground hover:bg-secondary flex items-center gap-1.5 cursor-pointer ml-1"
+                      >
+                        <Layers className="w-3.5 h-3.5 text-accent" />
+                        <span>Studio</span>
+                      </Button>
+                    </Link>
                   </div>
                 </div>
+
+                {/* Drop Context Banner */}
+                {selectedMessage.drop && (
+                  <div className="p-3 rounded-xl bg-primary/10 border border-primary/20 text-xs flex items-center justify-between">
+                    <div className="space-y-0.5 truncate">
+                      <span className="text-[10px] font-mono uppercase font-bold text-primary block">
+                        Response to Drop: {selectedMessage.drop.title}
+                      </span>
+                      {selectedMessage.drop.promptSnapshot && (
+                        <span className="text-muted-foreground block text-[11px] truncate">
+                          {selectedMessage.drop.promptSnapshot}
+                        </span>
+                      )}
+                    </div>
+                    <Link
+                      href={`/app/drops/${selectedMessage.drop.dropId}`}
+                      className="text-primary hover:underline text-[11px] font-semibold flex items-center gap-1 shrink-0 ml-2"
+                    >
+                      <span>Drop Dashboard</span>
+                      <ChevronRight className="w-3 h-3" />
+                    </Link>
+                  </div>
+                )}
 
                 {/* Thoughtful Message Reveal Transition */}
                 <motion.div

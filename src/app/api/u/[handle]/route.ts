@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { spaces, publicProfiles, publishedAnswers } from "@/db/schema";
+import { spaces, publicProfiles, publishedAnswers, drops } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 
 export async function GET(
@@ -62,6 +62,26 @@ export async function GET(
         .limit(20);
     }
 
+    // Fetch active Drops if any
+    const activeDrops = await db
+      .select({
+        id: drops.id,
+        slug: drops.slug,
+        format: drops.format,
+        title: drops.title,
+        prompt: drops.prompt,
+        responseCount: drops.responseCount,
+        expiresAt: drops.expiresAt,
+      })
+      .from(drops)
+      .where(
+        and(
+          eq(drops.spaceId, space.spaceId),
+          eq(drops.status, "live")
+        )
+      )
+      .limit(6);
+
     return NextResponse.json({
       spaceId: space.spaceId,
       handle: space.handle,
@@ -71,6 +91,7 @@ export async function GET(
       acceptsMessages: space.acceptsMessages && !space.isPaused,
       publicEncryptionKey: space.publicEncryptionKey,
       publishedAnswers: answers,
+      activeDrops,
     });
   } catch (err: unknown) {
     console.error("Failed to query public profile:", err);

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { spaces, messages, messageStates, conversations } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { spaces, messages, messageStates, conversations, drops } from "@/db/schema";
+import { eq, and, sql } from "drizzle-orm";
 import { redis } from "@/lib/services/redis";
 import { getRandomBytes, bytesToHex, textToBytes } from "@/lib/crypto/utils";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -9,6 +9,7 @@ import { z } from "zod";
 
 const messageSubmissionSchema = z.object({
   spaceId: z.string().min(8),
+  dropId: z.string().optional(),
   envelope: z.object({
     version: z.literal(1),
     ephemeralPublicKey: z.string().length(64),
@@ -81,6 +82,35 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // If submitted under a Drop, validate Drop constraints
+    let dropPromptSnapshot: string | null = null;
+    if (parsed.data.dropId) {
+      const dropRecord = await db
+        .select()
+        .from(drops)
+        .where(and(eq(drops.id, parsed.data.dropId), eq(drops.spaceId, spaceId)))
+        .limit(1);
+
+      if (dropRecord.length === 0) {
+        return NextResponse.json({ error: "Associated Drop not found" }, { status: 404 });
+      }
+
+      const drop = dropRecord[0];
+      if (drop.status !== "live") {
+        return NextResponse.json({ error: `This Drop is ${drop.status} and cannot accept responses.` }, { status: 403 });
+      }
+
+      if (drop.expiresAt && new Date(drop.expiresAt) < new Date()) {
+        return NextResponse.json({ error: "This Drop has expired and is closed." }, { status: 403 });
+      }
+
+      if (drop.responseCap && drop.responseCount >= drop.responseCap) {
+        return NextResponse.json({ error: "This Drop has reached its maximum response capacity." }, { status: 403 });
+      }
+
+      dropPromptSnapshot = drop.prompt ? `${drop.title}: ${drop.prompt}` : drop.title;
+    }
+
     // Generate unique message ID
     const messageId = `msg_${bytesToHex(getRandomBytes(12))}`;
 
@@ -88,12 +118,22 @@ export async function POST(req: NextRequest) {
     await db.insert(messages).values({
       id: messageId,
       spaceId,
+      dropId: parsed.data.dropId || null,
+      dropPromptSnapshot,
       ephemeralPublicKey: envelope.ephemeralPublicKey,
       iv: envelope.iv,
       ciphertext: envelope.ciphertext,
       tag: envelope.tag,
       context: envelope.context || "",
     });
+
+    // If attached to a drop, atomically increment response count
+    if (parsed.data.dropId) {
+      await db
+        .update(drops)
+        .set({ responseCount: sql`${drops.responseCount} + 1` })
+        .where(eq(drops.id, parsed.data.dropId));
+    }
 
     // Initialize unread state
     await db.insert(messageStates).values({

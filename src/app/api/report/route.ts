@@ -5,7 +5,7 @@ import { z } from "zod";
 import crypto from "crypto";
 
 const reportSchema = z.object({
-  targetType: z.enum(["space", "message", "answer"]),
+  targetType: z.enum(["space", "message", "answer", "drop"]),
   targetId: z.string().min(3).max(128),
   category: z.enum(["harassment", "threats", "spam", "impersonation", "other"]),
   reason: z.string().min(5).max(1000),
