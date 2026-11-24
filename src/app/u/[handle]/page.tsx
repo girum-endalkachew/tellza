@@ -20,7 +20,6 @@ import {
   MessageSquare,
   Share2,
   RefreshCw,
-  Sparkles,
 } from "lucide-react";
 
 interface PublicSpaceData {
@@ -72,6 +71,8 @@ function PublicSpaceContent({
 
   // Message form state
   const [messageText, setMessageText] = useState("");
+  const [selectedDropId, setSelectedDropId] = useState<string | null>(null);
+  const selectedDrop = space?.activeDrops?.find((d) => d.id === selectedDropId) || null;
   const [requestReply, setRequestReply] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -197,6 +198,7 @@ function PublicSpaceContent({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           spaceId: space.spaceId,
+          dropId: selectedDropId || undefined,
           envelope,
           conversation: conversationPayload,
         }),
@@ -326,26 +328,41 @@ function PublicSpaceContent({
         </div>
       </div>
 
-      {/* Active Drops by Owner (if active) */}
+      {/* Active Drops by Owner (Interactive in-page selector, no navigation away) */}
       {space.activeDrops && space.activeDrops.length > 0 && (
-        <div className="p-2.5 rounded-2xl bg-gradient-to-r from-primary/10 via-accent/10 to-transparent border border-primary/20 shrink-0">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Active Drops</span>
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {space.activeDrops.map((drop) => (
-              <Link
-                key={drop.id}
-                href={`/u/${space.handle}/drops/${drop.slug}`}
-                className="px-3 py-1.5 rounded-xl bg-card/80 hover:bg-card border border-border/80 text-xs font-semibold text-foreground flex items-center gap-2 transition-all"
-              >
-                <span>{drop.title}</span>
-                <span className="text-[10px] text-muted-foreground font-mono">({drop.responseCount})</span>
-              </Link>
-            ))}
+        <div className="p-2 rounded-2xl bg-secondary/40 border border-border/60 shrink-0">
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+            <button
+              type="button"
+              onClick={() => setSelectedDropId(null)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+                !selectedDropId
+                  ? "bg-primary text-primary-foreground shadow-2xs"
+                  : "bg-card/80 hover:bg-card border border-border/80 text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Direct Message
+            </button>
+            {space.activeDrops.map((drop) => {
+              const isSelected = selectedDropId === drop.id;
+              return (
+                <button
+                  key={drop.id}
+                  type="button"
+                  onClick={() => setSelectedDropId(drop.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
+                    isSelected
+                      ? "bg-primary text-primary-foreground shadow-2xs"
+                      : "bg-card/80 hover:bg-card border border-border/80 text-foreground"
+                  }`}
+                >
+                  <span>{drop.title}</span>
+                  <span className={`text-[10px] font-mono ${isSelected ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
+                    ({drop.responseCount})
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
@@ -358,7 +375,9 @@ function PublicSpaceContent({
             <div className="mb-3 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2 shrink-0">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>
-                Message delivered securely! {requestReply ? "Your private reply will appear right on the right card." : ""}
+                {selectedDropId
+                  ? "Response delivered securely to Drop!"
+                  : `Message delivered securely! ${requestReply ? "Your private reply will appear right on the right card." : ""}`}
               </span>
             </div>
           )}
@@ -371,29 +390,51 @@ function PublicSpaceContent({
           )}
 
           <form onSubmit={handleSendMessage} className="flex-1 flex flex-col justify-between space-y-3 min-h-0">
-            {/* Minimal Prompt Suggestions */}
-            {space.acceptsMessages && (
-              <div className="space-y-1.5 shrink-0">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                  <span>Need inspiration? Pick a prompt:</span>
+            {/* Drop Active Indicator OR Minimal Prompt Suggestions */}
+            {selectedDrop ? (
+              <div className="p-3 rounded-2xl bg-primary/10 border border-primary/20 space-y-1 shrink-0">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-primary">
+                    Drop: {selectedDrop.title}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDropId(null)}
+                    className="text-[10px] text-muted-foreground hover:text-foreground underline cursor-pointer"
+                  >
+                    Back to Direct Message
+                  </button>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {[
-                    "What song instantly reminds you of me?",
-                    "What is my biggest green flag?",
-                    "Rate my aesthetic from 1 to 10 honestly",
-                  ].map((promptText) => (
-                    <button
-                      key={promptText}
-                      type="button"
-                      onClick={() => setMessageText(promptText)}
-                      className="text-xs px-2.5 py-1 rounded-xl bg-secondary/80 hover:bg-secondary text-secondary-foreground border border-border/80 transition-colors cursor-pointer text-left truncate max-w-[260px]"
-                    >
-                      {promptText}
-                    </button>
-                  ))}
-                </div>
+                {selectedDrop.prompt && (
+                  <p className="text-xs font-medium text-foreground">
+                    &ldquo;{selectedDrop.prompt}&rdquo;
+                  </p>
+                )}
               </div>
+            ) : (
+              space.acceptsMessages && (
+                <div className="space-y-1.5 shrink-0">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                    <span>Need inspiration? Pick a prompt:</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      "What song instantly reminds you of me?",
+                      "What is my biggest green flag?",
+                      "Rate my aesthetic from 1 to 10 honestly",
+                    ].map((promptText) => (
+                      <button
+                        key={promptText}
+                        type="button"
+                        onClick={() => setMessageText(promptText)}
+                        className="text-xs px-2.5 py-1 rounded-xl bg-secondary/80 hover:bg-secondary text-secondary-foreground border border-border/80 transition-colors cursor-pointer text-left truncate max-w-[260px]"
+                      >
+                        {promptText}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )
             )}
 
             {/* Textarea Area */}
@@ -408,7 +449,9 @@ function PublicSpaceContent({
                 maxLength={1000}
                 disabled={!space.acceptsMessages || isSubmitting}
                 placeholder={
-                  space.acceptsMessages
+                  selectedDrop
+                    ? `Reply to "${selectedDrop.title}" anonymously...`
+                    : space.acceptsMessages
                     ? "What do you want to say? Say it. Stay unknown..."
                     : "This space is currently not accepting new messages."
                 }
@@ -449,7 +492,7 @@ function PublicSpaceContent({
               ) : (
                 <>
                   <Send className="w-4 h-4 -rotate-45" />
-                  <span>Send Anonymously</span>
+                  <span>{selectedDrop ? "Send Drop Response" : "Send Anonymously"}</span>
                 </>
               )}
             </Button>
@@ -468,18 +511,11 @@ function PublicSpaceContent({
               </p>
             </div>
 
-            {activeThread && (
-              activeThread.status === "replied" ? (
-                <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-medium">
-                  <CheckCircle2 className="w-3 h-3" />
-                  <span>Replied</span>
-                </div>
-              ) : (
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-[11px] font-medium">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                  <span>Waiting for reply</span>
-                </div>
-              )
+            {activeThread && activeThread.status === "replied" && (
+              <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-medium">
+                <CheckCircle2 className="w-3 h-3" />
+                <span>Replied</span>
+              </div>
             )}
           </div>
 
@@ -558,8 +594,7 @@ function PublicSpaceContent({
             <span className="flex items-center gap-1.5">
               <Lock className="w-3 h-3" /> No account needed
             </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="font-mono">
               {isCheckingReply ? "Checking..." : "Live sync"}
             </span>
           </div>
