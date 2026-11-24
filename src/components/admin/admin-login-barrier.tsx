@@ -26,7 +26,7 @@ export function AdminLoginBarrier() {
   };
 
   const fillDefaultDevKey = () => {
-    setKey("tellza-secure-ops-2026");
+    setKey("Tellza#Vault_9xK2!Ops-2026");
     setError(null);
   };
 
@@ -120,7 +120,7 @@ export function AdminLoginBarrier() {
             className="text-[11px] text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 px-2.5 rounded-lg hover:bg-secondary/60"
           >
             <Terminal className="w-3.5 h-3.5" />
-            <span>Use default local ops key (`tellza-secure-ops-2026`)</span>
+            <span>Use default local ops key (`Tellza#Vault_9xK2!Ops-2026`)</span>
           </button>
         </div>
       </motion.div>

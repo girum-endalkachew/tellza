@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 
 const ADMIN_COOKIE_NAME = "tellza_admin_session";
-const ADMIN_SECRET = process.env.ADMIN_SECRET || "tellza-secure-ops-2026";
+const ADMIN_SECRET = process.env.ADMIN_SECRET || "Tellza#Vault_9xK2!Ops-2026";
 
 /**
  * Generate a cryptographically signed session token for admin access.
