@@ -14,6 +14,7 @@ import { LinkKitModal } from "@/components/signature/link-kit-modal";
 import { AnswerCardModal } from "@/components/signature/answer-card-modal";
 import { TellzaLogo } from "@/components/tellza-logo";
 import { DropsView } from "@/components/dashboard/drops-view";
+import { SubRoomsView } from "@/components/dashboard/sub-rooms-view";
 import { StudioView } from "@/components/dashboard/studio-view";
 import { AnalyticsView } from "@/components/dashboard/analytics-view";
 import { SettingsView } from "@/components/dashboard/settings-view";
@@ -39,6 +40,7 @@ import {
   ArrowLeft,
   QrCode,
   Radio,
+  DoorOpen,
   Layers,
   Palette,
   ChevronRight,
@@ -90,7 +92,7 @@ function InboxDashboardContent({
   const [error, setError] = useState<string | null>(null);
 
   // Persistent active view in left sidebar: never reloads page
-  const validTabs = ["inbox", "starred", "archived", "drops", "studio", "analytics", "settings"] as const;
+  const validTabs = ["inbox", "starred", "archived", "rooms", "drops", "studio", "analytics", "settings"] as const;
   type NavTab = (typeof validTabs)[number];
 
   const initialTab = searchParams.get("tab") as NavTab | null;
@@ -566,7 +568,8 @@ function InboxDashboardContent({
                 { id: "inbox" as const, label: "Inbox", icon: Inbox, count: unreadCount },
                 { id: "starred" as const, label: "Starred", icon: Star, count: starredCount },
                 { id: "archived" as const, label: "Archived", icon: Archive, count: archivedCount },
-                { id: "drops" as const, label: "Sub-Rooms & Drops", icon: Radio },
+                { id: "rooms" as const, label: "Sub-Rooms", icon: DoorOpen },
+                { id: "drops" as const, label: "Story Drops", icon: Radio },
                 { id: "studio" as const, label: "Studio Cards", icon: Palette },
                 { id: "analytics" as const, label: "Analytics", icon: BarChart3 },
                 { id: "settings" as const, label: "Settings", icon: Settings },
@@ -592,6 +595,8 @@ function InboxDashboardContent({
                         className={`w-4 h-4 ${
                           isSelected
                             ? "text-primary-foreground"
+                            : item.id === "rooms"
+                            ? "text-emerald-500"
                             : item.id === "drops"
                             ? "text-primary"
                             : item.id === "studio"
@@ -623,7 +628,7 @@ function InboxDashboardContent({
                 <div className="flex items-center justify-between px-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                   <span>Sub-Rooms</span>
                   <button
-                    onClick={() => switchTab("drops")}
+                    onClick={() => switchTab("rooms")}
                     className="hover:text-foreground cursor-pointer text-primary"
                   >
                     + New
@@ -1451,6 +1456,17 @@ function InboxDashboardContent({
         </main>
         </>
         )
+      ) : activeNav === "rooms" ? (
+        <SubRoomsView
+          onFilterInboxRoom={(id) => {
+            setDropFilter(id);
+            switchTab("inbox");
+          }}
+          onOpenStudio={(headline, body) => {
+            setStudioInitial({ headline, body });
+            switchTab("studio");
+          }}
+        />
       ) : activeNav === "drops" ? (
         <DropsView
           onFilterInboxDrop={(id) => {
@@ -1480,6 +1496,7 @@ function InboxDashboardContent({
       <div className="md:hidden fixed bottom-0 left-0 right-0 border-t border-border/60 bg-card/95 backdrop-blur-md px-2 py-1.5 flex items-center justify-around z-30 select-none">
         {[
           { id: "inbox" as const, label: "Inbox", icon: Inbox, count: unreadCount },
+          { id: "rooms" as const, label: "Rooms", icon: DoorOpen },
           { id: "drops" as const, label: "Drops", icon: Radio },
           { id: "studio" as const, label: "Studio", icon: Palette },
           { id: "analytics" as const, label: "Analytics", icon: BarChart3 },
