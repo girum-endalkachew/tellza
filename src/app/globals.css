@@ -40,91 +40,83 @@
 }
 
 :root {
-  /* Ambient Aurora Light Canvas (Peach, Radiant Blue, Soft Lavender) */
-  --background: #fbfbfd;
-  --foreground: #0f172a;
+  /* Faded bone / alabaster warm canvas - calming on the eyes */
+  --background: #f7f7f8;
+  --foreground: #18181b;
 
-  --card: rgba(255, 255, 255, 0.88);
-  --card-foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #18181b;
 
-  --popover: rgba(255, 255, 255, 0.95);
-  --popover-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
 
-  --primary: #2563eb; /* Radiant Horizon Blue */
+  --primary: #18181b; /* Sophisticated deep slate/black for primary touch */
   --primary-foreground: #ffffff;
 
-  --secondary: rgba(241, 245, 249, 0.85);
-  --secondary-foreground: #1e293b;
+  --secondary: #f0f0f2;
+  --secondary-foreground: #27272a;
 
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
 
-  --accent: #38bdf8; /* Luminous Sky */
-  --accent-foreground: #0f172a;
+  --accent: #2e6451; /* Calming sage/forest accent */
+  --accent-foreground: #ffffff;
 
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
 
-  --border: rgba(226, 232, 240, 0.85);
-  --input: rgba(241, 245, 249, 0.7);
-  --ring: #2563eb;
+  --border: #e4e4e7;
+  --input: #f4f4f5;
+  --ring: #18181b;
   --radius: 0.875rem;
 }
 
 .dark {
-  /* Ambient Midnight Aurora (Deep Obsidian with Sapphire, Violet & Warm Amber Glow) */
-  --background: #090c16;
-  --foreground: #f8fafc;
+  /* Dim slate / obsidian canvas - never harsh pure black or rainbow gradients */
+  --background: #0f1115;
+  --foreground: #f4f4f5;
 
-  --card: rgba(15, 23, 42, 0.82);
-  --card-foreground: #f8fafc;
+  --card: #16181d;
+  --card-foreground: #f4f4f5;
 
-  --popover: rgba(15, 23, 42, 0.95);
-  --popover-foreground: #f8fafc;
+  --popover: #16181d;
+  --popover-foreground: #f4f4f5;
 
-  --primary: #38bdf8; /* Celestial Sky Blue */
-  --primary-foreground: #090c16;
+  --primary: #f4f4f5;
+  --primary-foreground: #0f1115;
 
-  --secondary: rgba(30, 41, 59, 0.7);
-  --secondary-foreground: #e2e8f0;
+  --secondary: #22252c;
+  --secondary-foreground: #e4e4e7;
 
-  --muted: #1e293b;
-  --muted-foreground: #94a3b8;
+  --muted: #1c1f26;
+  --muted-foreground: #9ca3af;
 
-  --accent: #2563eb; /* Horizon Blue */
+  --accent: #3d7a64;
   --accent-foreground: #ffffff;
 
   --destructive: #f87171;
-  --destructive-foreground: #090c16;
+  --destructive-foreground: #0f1115;
 
-  --border: rgba(51, 65, 85, 0.6);
-  --input: rgba(30, 41, 59, 0.6);
-  --ring: #38bdf8;
+  --border: #272a33;
+  --input: #1e2129;
+  --ring: #e4e4e7;
   --radius: 0.875rem;
 }
 
-/* Ambient Multi-Point Mesh Gradient Background matching the Numa design */
+/* Tactile micro-texture skin: soft and easy on eyes, zero noisy rainbow gradients */
 body {
   min-height: 100vh;
   background-color: var(--background);
   color: var(--foreground);
-  background-image: 
-    radial-gradient(circle at 10% 16%, rgba(254, 215, 170, 0.48) 0%, transparent 42%),
-    radial-gradient(circle at 38% 88%, rgba(59, 130, 246, 0.40) 0%, transparent 52%),
-    radial-gradient(circle at 88% 22%, rgba(216, 180, 254, 0.45) 0%, transparent 48%),
-    radial-gradient(circle at 70% 75%, rgba(96, 165, 250, 0.22) 0%, transparent 45%);
+  background-image: radial-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 0);
+  background-size: 24px 24px;
   background-attachment: fixed;
-  background-repeat: no-repeat;
-  background-size: cover;
 }
 
 .dark body {
-  background-color: #090c16;
-  background-image: 
-    radial-gradient(circle at 10% 16%, rgba(249, 115, 22, 0.14) 0%, transparent 42%),
-    radial-gradient(circle at 38% 88%, rgba(37, 99, 235, 0.32) 0%, transparent 55%),
-    radial-gradient(circle at 88% 22%, rgba(139, 92, 246, 0.20) 0%, transparent 48%),
-    radial-gradient(circle at 70% 75%, rgba(56, 189, 248, 0.15) 0%, transparent 45%);
+  background-color: var(--background);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
+  background-size: 24px 24px;
 }
 
 /* Frosted glass surface elevation */

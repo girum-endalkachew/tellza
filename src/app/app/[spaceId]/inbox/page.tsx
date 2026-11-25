@@ -118,6 +118,7 @@ function InboxDashboardContent({
 
   const [subFilter, setSubFilter] = useState<"all" | "unread" | "starred">("all");
   const [dropFilter, setDropFilter] = useState<string | null>(searchParams.get("dropId"));
+  const [userDrops, setUserDrops] = useState<Array<{ id: string; title: string; slug: string }>>([]);
   const [searchQuery, setSearchQuery] = useState("");
 
   // View mode: Story Cards vs Classic List
@@ -209,6 +210,32 @@ function InboxDashboardContent({
 
       setMessagesList(decrypted);
 
+      // Extract unique sub-rooms / drops from messages and profile
+      const dropMap = new Map<string, { id: string; title: string; slug: string }>();
+      decrypted.forEach((m) => {
+        if (m.drop?.dropId) {
+          dropMap.set(m.drop.dropId, {
+            id: m.drop.dropId,
+            title: m.drop.title,
+            slug: m.drop.format || "room",
+          });
+        }
+      });
+      if (currentIdentity?.handle) {
+        fetch(`/api/u/${currentIdentity.handle}`)
+          .then((r) => r.json())
+          .then((pData) => {
+            if (pData?.activeDrops && Array.isArray(pData.activeDrops)) {
+              pData.activeDrops.forEach((d: { id: string; title: string; slug: string }) => {
+                dropMap.set(d.id, { id: d.id, title: d.title, slug: d.slug });
+              });
+              setUserDrops(Array.from(dropMap.values()));
+            }
+          })
+          .catch(() => {});
+      }
+      setUserDrops(Array.from(dropMap.values()));
+
       // Auto-select first message on desktop if none selected
       if (decrypted.length > 0 && !selectedMessageId) {
         setSelectedMessageId(decrypted[0].id);
@@ -299,11 +326,12 @@ function InboxDashboardContent({
     }
   };
 
-  const handleSendInlineReply = async (message: InboxMessageItem) => {
+  const handleSendInlineReply = async (message: InboxMessageItem, customText?: string) => {
+    const textToSend = (customText !== undefined ? customText : inlineReplyText).trim();
     if (
       !message.conversation ||
       !currentIdentity?.signing.privateKey ||
-      !inlineReplyText.trim()
+      !textToSend
     )
       return;
 
@@ -315,7 +343,7 @@ function InboxDashboardContent({
       // 1. Encrypt reply for the sender's ephemeral public key
       const envelope = encryptForSpace(
         message.conversation.senderPublicEncryptionKey,
-        inlineReplyText.trim(),
+        textToSend,
         message.conversation.conversationId
       );
 
@@ -382,6 +410,7 @@ function InboxDashboardContent({
     } catch (err: unknown) {
       console.error("Reply error:", err);
       setReplyErrorMessage(err instanceof Error ? err.message : "Failed to deliver reply");
+      throw err;
     } finally {
       setIsSendingReply(false);
     }
@@ -416,7 +445,7 @@ function InboxDashboardContent({
   if (status === "locked") {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-        <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-sm text-center">
+        <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 max-w-md w-full shadow-sm text-center relative">
           <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 text-primary mx-auto flex items-center justify-center mb-4">
             <Lock className="w-6 h-6" />
           </div>
@@ -451,6 +480,25 @@ function InboxDashboardContent({
               {isUnlocking ? "Unlocking..." : "Unlock Space"}
             </Button>
           </form>
+
+          <div className="mt-5 pt-4 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
+            <Link
+              href="/"
+              className="hover:text-foreground transition-colors hover:underline"
+            >
+              ← Back to Home
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                // Return to home or clean view
+                router.push("/");
+              }}
+              className="hover:text-foreground transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -518,7 +566,7 @@ function InboxDashboardContent({
                 { id: "inbox" as const, label: "Inbox", icon: Inbox, count: unreadCount },
                 { id: "starred" as const, label: "Starred", icon: Star, count: starredCount },
                 { id: "archived" as const, label: "Archived", icon: Archive, count: archivedCount },
-                { id: "drops" as const, label: "Tellza Drops", icon: Radio },
+                { id: "drops" as const, label: "Sub-Rooms & Drops", icon: Radio },
                 { id: "studio" as const, label: "Studio Cards", icon: Palette },
                 { id: "analytics" as const, label: "Analytics", icon: BarChart3 },
                 { id: "settings" as const, label: "Settings", icon: Settings },
@@ -529,7 +577,10 @@ function InboxDashboardContent({
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => switchTab(item.id)}
+                    onClick={() => {
+                      if (item.id === "inbox") setDropFilter(null);
+                      switchTab(item.id);
+                    }}
                     className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all cursor-pointer ${
                       isSelected
                         ? "bg-primary text-primary-foreground font-semibold shadow-xs"
@@ -565,6 +616,57 @@ function InboxDashboardContent({
                 );
               })}
             </nav>
+
+            {/* Sub-Rooms / Custom Drop Channels */}
+            {userDrops.length > 0 && (
+              <div className="pt-2 border-t border-border/40 space-y-1.5">
+                <div className="flex items-center justify-between px-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <span>Sub-Rooms</span>
+                  <button
+                    onClick={() => switchTab("drops")}
+                    className="hover:text-foreground cursor-pointer text-primary"
+                  >
+                    + New
+                  </button>
+                </div>
+                <div className="space-y-0.5 max-h-36 overflow-y-auto">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDropFilter(null);
+                      switchTab("inbox");
+                    }}
+                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs truncate transition-colors cursor-pointer ${
+                      dropFilter === null && activeNav === "inbox"
+                        ? "bg-secondary text-foreground font-semibold"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    # All Rooms
+                  </button>
+                  {userDrops.map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => {
+                        setDropFilter(d.id);
+                        switchTab("inbox");
+                      }}
+                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs truncate transition-colors cursor-pointer flex items-center justify-between ${
+                        dropFilter === d.id && activeNav === "inbox"
+                          ? "bg-secondary text-foreground font-semibold"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      <span className="truncate">/{d.slug}</span>
+                      <span className="text-[10px] opacity-70">
+                        {messagesList.filter((m) => m.drop?.dropId === d.id).length}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Bottom Sidebar Utility Actions */}
@@ -741,6 +843,11 @@ function InboxDashboardContent({
                               <span className="text-xs font-bold text-foreground tracking-tight">
                                 Anonymous Ask
                               </span>
+                              {current.conversation?.hasReply && (
+                                <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-medium border border-emerald-500/20 flex items-center gap-1">
+                                  <Check className="w-3 h-3" /> Replied
+                                </span>
+                              )}
                             </div>
 
                             <button
@@ -899,31 +1006,35 @@ function InboxDashboardContent({
                                   size="sm"
                                   disabled={isSendingCardReply || !cardReplyText.trim()}
                                   onClick={async () => {
-                                  try {
-                                    setIsSendingCardReply(true);
-                                    setInlineReplyText(cardReplyText);
-                                    await handleSendInlineReply(current);
-                                    setCardReplySuccess("Reply sent secretly!");
-                                    setCardReplyText("");
-                                    setTimeout(() => {
+                                    try {
+                                      setIsSendingCardReply(true);
+                                      const text = cardReplyText.trim();
+                                      await handleSendInlineReply(current, text);
+                                      if (!current.state.isRead) {
+                                        handleUpdateMessageState(current.id, "MARK_READ");
+                                      }
+                                      setCardReplySuccess("Reply sent secretly!");
+                                      setCardReplyText("");
+                                      setTimeout(() => {
+                                        setCardReplySuccess(null);
+                                        setIsReplyingOnCard(false);
+                                        const nextIdx =
+                                          safeIndex + 1 < filteredMessages.length
+                                            ? safeIndex + 1
+                                            : 0;
+                                        setCardIndex(nextIdx);
+                                      }, 1000);
+                                    } catch (err) {
+                                      console.error(err);
                                       setCardReplySuccess(null);
-                                      setIsReplyingOnCard(false);
-                                      const nextIdx =
-                                        safeIndex + 1 < filteredMessages.length
-                                          ? safeIndex + 1
-                                          : 0;
-                                      setCardIndex(nextIdx);
-                                    }, 1200);
-                                  } catch (err) {
-                                    console.error(err);
-                                  } finally {
-                                    setIsSendingCardReply(false);
-                                  }
-                                }}
-                                className="text-xs rounded-full h-8 px-4 font-semibold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
-                              >
-                                {isSendingCardReply ? "Sending..." : "Send Secret Reply"}
-                              </Button>
+                                    } finally {
+                                      setIsSendingCardReply(false);
+                                    }
+                                  }}
+                                  className="text-xs rounded-full h-8 px-4 font-semibold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
+                                >
+                                  {isSendingCardReply ? "Sending..." : "Send Secret Reply"}
+                                </Button>
                             </div>
                           </div>
                         </motion.div>

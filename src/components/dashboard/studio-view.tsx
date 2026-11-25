@@ -24,17 +24,11 @@ import {
 } from "lucide-react";
 
 export type Preset =
+  | "sceneline_sage"
+  | "sceneline_terracotta"
+  | "sceneline_twilight"
   | "clean"
   | "bold"
-  | "crimson"
-  | "midnight"
-  | "sunset"
-  | "emerald"
-  | "aurora"
-  | "bubblegum"
-  | "cyber"
-  | "editorial"
-  | "glass"
   | "nordic";
 
 export type AspectRatio = "story" | "square" | "landscape";
@@ -60,203 +54,100 @@ export interface PresetConfig {
 }
 
 export const PRESET_STYLES: Record<Preset, PresetConfig> = {
+  sceneline_sage: {
+    name: "Sage Satin",
+    category: "Refined",
+    bgClass: "bg-[#254636]",
+    cardBg: "bg-[#2d5542] border-[#396b53] shadow-2xl",
+    textColor: "text-[#10241a]",
+    subColor: "text-[#4b8268]",
+    accentColor: "#1a3628",
+    badgeBg: "bg-[#10241a]/15 text-[#10241a] border-[#10241a]/20",
+    canvasBg: "#254636",
+    canvasCardBg: "#2d5542",
+    canvasCardBorder: "#396b53",
+    canvasText: "#10241a",
+    canvasSubText: "#4b8268",
+    isDark: true,
+  },
+  sceneline_terracotta: {
+    name: "Copper Amber",
+    category: "Refined",
+    bgClass: "bg-[#ab5321]",
+    cardBg: "bg-[#c6652c] border-[#dc7739] shadow-2xl",
+    textColor: "text-[#2e1204]",
+    subColor: "text-[#ffc5a1]",
+    accentColor: "#3a1705",
+    badgeBg: "bg-[#2e1204]/15 text-[#2e1204] border-[#2e1204]/20",
+    canvasBg: "#ab5321",
+    canvasCardBg: "#c6652c",
+    canvasCardBorder: "#dc7739",
+    canvasText: "#2e1204",
+    canvasSubText: "#632709",
+    isDark: true,
+  },
+  sceneline_twilight: {
+    name: "Twilight Slate",
+    category: "Refined",
+    bgClass: "bg-[#3e3b52]",
+    cardBg: "bg-[#4a4662] border-[#595576] shadow-2xl",
+    textColor: "text-[#14121d]",
+    subColor: "text-[#a4a0c0]",
+    accentColor: "#1d1a29",
+    badgeBg: "bg-[#14121d]/15 text-[#14121d] border-[#14121d]/20",
+    canvasBg: "#3e3b52",
+    canvasCardBg: "#4a4662",
+    canvasCardBorder: "#595576",
+    canvasText: "#14121d",
+    canvasSubText: "#2a273b",
+    isDark: true,
+  },
   clean: {
     name: "Clean Milk",
     category: "Minimal",
-    bgClass: "bg-[#f8fafc]",
-    cardBg: "bg-white/95 border-slate-200/80 shadow-xl",
-    textColor: "text-slate-900",
-    subColor: "text-slate-500",
-    accentColor: "#2563eb",
-    badgeBg: "bg-blue-500/10 text-blue-600 border-blue-500/20",
-    canvasBg: "#f8fafc",
+    bgClass: "bg-[#f4f4f5]",
+    cardBg: "bg-white border-zinc-200 shadow-xl",
+    textColor: "text-zinc-900",
+    subColor: "text-zinc-500",
+    accentColor: "#18181b",
+    badgeBg: "bg-zinc-100 text-zinc-800 border-zinc-200",
+    canvasBg: "#f4f4f5",
     canvasCardBg: "#ffffff",
-    canvasCardBorder: "#e2e8f0",
-    canvasText: "#0f172a",
-    canvasSubText: "#64748b",
+    canvasCardBorder: "#e4e4e7",
+    canvasText: "#18181b",
+    canvasSubText: "#71717a",
     isDark: false,
   },
   bold: {
-    name: "Onyx Stealth",
-    category: "Dark",
-    bgClass: "bg-[#09090b]",
-    cardBg: "bg-zinc-900/95 border-zinc-800 shadow-2xl",
-    textColor: "text-white",
-    subColor: "text-zinc-400",
-    accentColor: "#38bdf8",
-    badgeBg: "bg-sky-500/10 text-sky-400 border-sky-500/20",
-    canvasBg: "#09090b",
-    canvasCardBg: "#18181b",
-    canvasCardBorder: "#27272a",
-    canvasText: "#ffffff",
-    canvasSubText: "#a1a1aa",
-    isDark: true,
-  },
-  crimson: {
-    name: "Tellza Red",
-    category: "Brand",
-    bgClass: "bg-gradient-to-br from-[#1c0404] via-[#5c0808] to-[#991b1b]",
-    cardBg: "bg-zinc-950/95 border-red-500/35 shadow-2xl backdrop-blur-xl",
-    textColor: "text-white",
-    subColor: "text-red-100/80",
-    accentColor: "#ef4444",
-    badgeBg: "bg-red-500/20 text-red-300 border-red-500/30",
-    canvasBg: "#1c0404",
-    canvasGradient: ["#1c0404", "#5c0808", "#991b1b"],
-    canvasCardBg: "#0f0202",
-    canvasCardBorder: "#7f1d1d",
-    canvasText: "#ffffff",
-    canvasSubText: "#fca5a5",
-    isDark: true,
-  },
-  midnight: {
-    name: "Midnight Nebula",
-    category: "Gradient",
-    bgClass: "bg-gradient-to-br from-[#090d16] via-[#1e1b4b] to-[#020617]",
-    cardBg: "bg-slate-900/90 border-indigo-500/30 shadow-2xl backdrop-blur-xl",
-    textColor: "text-slate-100",
-    subColor: "text-slate-400",
-    accentColor: "#818cf8",
-    badgeBg: "bg-indigo-500/20 text-indigo-300 border-indigo-500/30",
-    canvasBg: "#090d16",
-    canvasGradient: ["#090d16", "#1e1b4b", "#020617"],
-    canvasCardBg: "#0f172a",
-    canvasCardBorder: "#312e81",
-    canvasText: "#f8fafc",
-    canvasSubText: "#94a3b8",
-    isDark: true,
-  },
-  sunset: {
-    name: "Miami Sunset",
-    category: "Vibrant",
-    bgClass: "bg-gradient-to-tr from-[#3b0764] via-[#be185d] to-[#fb923c]",
-    cardBg: "bg-purple-950/90 border-pink-500/30 shadow-2xl backdrop-blur-xl",
-    textColor: "text-white",
-    subColor: "text-pink-100/80",
-    accentColor: "#fb923c",
-    badgeBg: "bg-amber-500/20 text-amber-300 border-amber-500/30",
-    canvasBg: "#3b0764",
-    canvasGradient: ["#3b0764", "#be185d", "#fb923c"],
-    canvasCardBg: "#1e0b36",
-    canvasCardBorder: "#831843",
-    canvasText: "#ffffff",
-    canvasSubText: "#fed7aa",
-    isDark: true,
-  },
-  emerald: {
-    name: "Royal Forest",
-    category: "Luxury",
-    bgClass: "bg-gradient-to-br from-[#022c22] via-[#064e3b] to-[#047857]",
-    cardBg: "bg-emerald-950/90 border-emerald-500/30 shadow-2xl backdrop-blur-xl",
-    textColor: "text-emerald-50",
-    subColor: "text-emerald-200/80",
-    accentColor: "#34d399",
-    badgeBg: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
-    canvasBg: "#022c22",
-    canvasGradient: ["#022c22", "#064e3b", "#047857"],
-    canvasCardBg: "#031e17",
-    canvasCardBorder: "#065f46",
-    canvasText: "#ecfdf5",
-    canvasSubText: "#a7f3d0",
-    isDark: true,
-  },
-  aurora: {
-    name: "Sunset Radiant",
-    category: "Gradient",
-    bgClass: "bg-gradient-to-tr from-[#ffe4e6] via-[#fed7aa] to-[#e0f2fe]",
-    cardBg: "bg-white/90 border-pink-300/40 shadow-xl backdrop-blur-xl",
-    textColor: "text-zinc-900",
-    subColor: "text-zinc-600",
-    accentColor: "#f43f5e",
-    badgeBg: "bg-pink-500/15 text-pink-600 border-pink-500/25",
-    canvasBg: "#ffe4e6",
-    canvasGradient: ["#ffe4e6", "#fed7aa", "#e0f2fe"],
-    canvasCardBg: "#ffffff",
-    canvasCardBorder: "#fbcfe8",
-    canvasText: "#18181b",
-    canvasSubText: "#52525b",
-    isDark: false,
-  },
-  bubblegum: {
-    name: "Pastel Pop",
-    category: "Fun",
-    bgClass: "bg-[#fdf4ff]",
-    cardBg: "bg-white border-2 border-zinc-950 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]",
-    textColor: "text-zinc-950",
-    subColor: "text-zinc-700",
-    accentColor: "#ec4899",
-    badgeBg: "bg-fuchsia-500/15 text-fuchsia-700 border-fuchsia-500/30",
-    canvasBg: "#fdf4ff",
-    canvasCardBg: "#ffffff",
-    canvasCardBorder: "#09090b",
-    canvasText: "#09090b",
-    canvasSubText: "#3f3f46",
-    isDark: false,
-  },
-  cyber: {
-    name: "Matrix Emerald",
-    category: "Dark",
-    bgClass: "bg-[#050e0a]",
-    cardBg: "bg-zinc-950/95 border-emerald-500/30 shadow-2xl",
-    textColor: "text-emerald-50",
-    subColor: "text-emerald-400/70",
-    accentColor: "#10b981",
-    badgeBg: "bg-emerald-500/15 text-emerald-400 border-emerald-500/25",
-    canvasBg: "#050e0a",
-    canvasCardBg: "#09140f",
-    canvasCardBorder: "#065f46",
-    canvasText: "#ecfdf5",
-    canvasSubText: "#6ee7b7",
-    isDark: true,
-  },
-  editorial: {
-    name: "Monochrome Vogue",
+    name: "Onyx Matte",
     category: "Minimal",
-    bgClass: "bg-[#18181b]",
-    cardBg: "bg-[#09090b] border border-zinc-800 shadow-2xl",
-    textColor: "text-zinc-50",
+    bgClass: "bg-[#0f1115]",
+    cardBg: "bg-[#16181d] border-zinc-800 shadow-2xl",
+    textColor: "text-white",
     subColor: "text-zinc-400",
-    accentColor: "#ffffff",
+    accentColor: "#f4f4f5",
     badgeBg: "bg-zinc-800 text-zinc-300 border-zinc-700",
-    canvasBg: "#18181b",
-    canvasCardBg: "#09090b",
+    canvasBg: "#0f1115",
+    canvasCardBg: "#16181d",
     canvasCardBorder: "#27272a",
     canvasText: "#ffffff",
     canvasSubText: "#a1a1aa",
     isDark: true,
-  },
-  glass: {
-    name: "Prism Crystal",
-    category: "Modern",
-    bgClass: "bg-gradient-to-tr from-sky-400/30 via-purple-400/30 to-amber-300/30",
-    cardBg: "bg-white/70 dark:bg-zinc-900/70 border-white/40 dark:border-white/10 shadow-2xl backdrop-blur-2xl",
-    textColor: "text-foreground",
-    subColor: "text-muted-foreground",
-    accentColor: "#8b5cf6",
-    badgeBg: "bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/25",
-    canvasBg: "#e0e7ff",
-    canvasGradient: ["#bae6fd", "#e9d5ff", "#fef08a"],
-    canvasCardBg: "#ffffff",
-    canvasCardBorder: "#e0e7ff",
-    canvasText: "#0f172a",
-    canvasSubText: "#475569",
-    isDark: false,
   },
   nordic: {
-    name: "Nordic Frost",
-    category: "Minimal",
-    bgClass: "bg-gradient-to-tr from-[#e0f2fe] via-[#ede9fe] to-[#fce7f3]",
-    cardBg: "bg-white/90 border-indigo-200/60 shadow-xl backdrop-blur-xl",
-    textColor: "text-slate-900",
-    subColor: "text-slate-600",
-    accentColor: "#6366f1",
-    badgeBg: "bg-indigo-500/15 text-indigo-600 border-indigo-500/25",
-    canvasBg: "#e0e7fe",
-    canvasGradient: ["#e0f2fe", "#ede9fe", "#fce7f3"],
-    canvasCardBg: "#ffffff",
-    canvasCardBorder: "#c7d2fe",
-    canvasText: "#0f172a",
-    canvasSubText: "#475569",
+    name: "Alabaster Bone",
+    category: "Refined",
+    bgClass: "bg-[#eae8e4]",
+    cardBg: "bg-[#f5f4f0] border-[#d8d5ce] shadow-xl",
+    textColor: "text-zinc-900",
+    subColor: "text-zinc-600",
+    accentColor: "#27272a",
+    badgeBg: "bg-zinc-200/60 text-zinc-800 border-zinc-300",
+    canvasBg: "#eae8e4",
+    canvasCardBg: "#f5f4f0",
+    canvasCardBorder: "#d8d5ce",
+    canvasText: "#18181b",
+    canvasSubText: "#52525b",
     isDark: false,
   },
 };
@@ -312,7 +203,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     }
   }, []);
 
-  const [preset, setPreset] = useState<Preset>("clean");
+  const [preset, setPreset] = useState<Preset>("sceneline_sage");
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>("story");
   const [fontStyle, setFontStyle] = useState<FontStyle>("sans");
   const [frameShape, setFrameShape] = useState<FrameShape>("rounded");
@@ -692,17 +583,11 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {(
                 [
+                  "sceneline_sage",
+                  "sceneline_terracotta",
+                  "sceneline_twilight",
                   "clean",
                   "bold",
-                  "crimson",
-                  "midnight",
-                  "sunset",
-                  "emerald",
-                  "aurora",
-                  "bubblegum",
-                  "cyber",
-                  "editorial",
-                  "glass",
                   "nordic",
                 ] as const
               ).map((p) => {
@@ -1010,22 +895,25 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
             {/* Instagram-Style Story Sticker Link Pill */}
             {showWatermark && (
               <div className="mt-auto pt-3 flex flex-col items-center gap-1.5 select-none">
-                <div
-                  className={`px-4 py-2 rounded-full text-xs font-bold tracking-tight shadow-md flex items-center gap-1.5 transition-transform hover:scale-105 ${
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  title="Click to copy your link"
+                  className={`px-4 py-2 rounded-full text-xs font-bold tracking-tight shadow-md flex items-center gap-1.5 transition-transform hover:scale-105 active:scale-95 cursor-pointer ${
                     currentPreset.isDark
                       ? "bg-white text-zinc-950 shadow-white/20"
                       : "bg-white text-zinc-900 border border-zinc-200/90 shadow-black/5"
                   }`}
                 >
                   <span className="text-primary text-sm font-semibold">🔗</span>
-                  <span>tellza.me/u/{activeSpace?.handle || "username"}</span>
-                </div>
+                  <span>{copiedLinkSuccess ? "Link Copied!" : `tellza.me/u/${activeSpace?.handle || "username"}`}</span>
+                </button>
                 <div
                   className={`text-[10px] font-medium tracking-tight ${
                     currentPreset.isDark ? "text-white/85" : "text-zinc-500"
                   }`}
                 >
-                  Tap to send anonymous message
+                  {copiedLinkSuccess ? "Ready to share with friends!" : "Tap to copy link & send message"}
                 </div>
               </div>
             )}
