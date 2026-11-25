@@ -429,11 +429,27 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     // Inner Content Drawing
     const innerX = cardX + 70;
 
-    // Card Header: Tellza Mascot Logo + Brand Name "tellza"
+    // Card Header: Tellza Logo + Brand Name "tellza"
     const headerY = cardY + (aspectRatio === "landscape" ? 45 : 75);
     if (logoImgRef.current && logoImgRef.current.complete) {
       try {
-        ctx.drawImage(logoImgRef.current, innerX, headerY, 46, 46);
+        if (currentPreset.isDark) {
+          const off = document.createElement("canvas");
+          off.width = 92;
+          off.height = 92;
+          const octx = off.getContext("2d");
+          if (octx) {
+            octx.drawImage(logoImgRef.current, 0, 0, 92, 92);
+            octx.globalCompositeOperation = "source-in";
+            octx.fillStyle = "#ffffff";
+            octx.fillRect(0, 0, 92, 92);
+            ctx.drawImage(off, innerX, headerY, 46, 46);
+          } else {
+            ctx.drawImage(logoImgRef.current, innerX, headerY, 46, 46);
+          }
+        } else {
+          ctx.drawImage(logoImgRef.current, innerX, headerY, 46, 46);
+        }
       } catch {}
     }
     ctx.font = `900 34px ${getFontFamily()}`;
@@ -948,7 +964,11 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <div className="w-5 h-5 relative shrink-0">
-                    <img src="/logo.png" alt="Tellza" className="w-full h-full object-contain" />
+                    <img
+                      src="/logo.png"
+                      alt="Tellza"
+                      className={`w-full h-full object-contain ${currentPreset.isDark ? "invert" : ""}`}
+                    />
                   </div>
                   <span
                     className={`text-xs font-black tracking-tight ${
