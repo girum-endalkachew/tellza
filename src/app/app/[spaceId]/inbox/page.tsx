@@ -541,26 +541,36 @@ function InboxDashboardContent({
       {/* 3-COLUMN DESKTOP COMPOSITION */}
       <div className="flex-1 flex overflow-hidden h-screen">
         {/* COLUMN 1: LEFT NAVIGATION SIDEBAR */}
-        <aside className="w-64 border-r border-border/60 bg-card/50 flex flex-col justify-between p-4 shrink-0 hidden md:flex select-none">
+        <motion.aside
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.3, ease: "easeOut" }}
+          className="w-64 border-r border-border/60 bg-card/50 flex flex-col justify-between p-4 shrink-0 hidden md:flex select-none"
+        >
           <div className="space-y-6">
             {/* Tellza Brand Header */}
             <div className="flex items-center justify-between">
-              <Link href="/" className="flex items-center gap-2.5">
-                <TellzaLogo size={42} showText textClassName="text-2xl font-bold tracking-tight" />
+              <Link href="/" className="flex items-center gap-2.5 group">
+                <TellzaLogo size={42} showText textClassName="text-2xl font-bold tracking-tight transition-transform group-hover:scale-105" />
               </Link>
             </div>
 
             {/* Current Space Identity Pill */}
-            <div className="p-3 rounded-xl bg-secondary/40 border border-border/60 space-y-1">
+            <motion.div
+              whileHover={{ scale: 1.01, borderColor: "var(--primary)" }}
+              transition={{ duration: 0.2 }}
+              className="p-3 rounded-xl bg-secondary/40 border border-border/60 space-y-1 cursor-default transition-colors"
+            >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-foreground truncate max-w-[150px]">
                   {currentIdentity.displayName}
                 </span>
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               </div>
               <p className="text-[11px] font-mono text-muted-foreground truncate">
                 tellza.me/u/{currentIdentity.handle}
               </p>
-            </div>
+            </motion.div>
 
             {/* Navigation Links */}
             <nav className="space-y-1 text-xs font-medium">
@@ -584,17 +594,25 @@ function InboxDashboardContent({
                       if (item.id === "inbox") setDropFilter(null);
                       switchTab(item.id);
                     }}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all cursor-pointer ${
+                    className={`relative group w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all cursor-pointer ${
                       isSelected
-                        ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                        : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
+                        ? "text-primary font-semibold"
+                        : "text-muted-foreground hover:text-foreground hover:bg-secondary/40"
                     }`}
                   >
-                    <div className="flex items-center gap-2.5">
+                    {isSelected && (
+                      <motion.div
+                        layoutId="receiverNavActivePill"
+                        className="absolute inset-0 bg-primary/10 border border-primary/25 rounded-xl z-0"
+                        transition={{ type: "spring", stiffness: 350, damping: 30 }}
+                      />
+                    )}
+
+                    <div className="relative z-10 flex items-center gap-2.5">
                       <Icon
-                        className={`w-4 h-4 ${
+                        className={`w-4 h-4 transition-transform group-hover:scale-110 ${
                           isSelected
-                            ? "text-primary-foreground"
+                            ? "text-primary drop-shadow-[0_0_8px_rgba(37,99,235,0.35)]"
                             : item.id === "rooms"
                             ? "text-emerald-500"
                             : item.id === "drops"
@@ -606,16 +624,19 @@ function InboxDashboardContent({
                       />
                       <span>{item.label}</span>
                     </div>
+
                     {item.count !== undefined && item.count > 0 && (
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      <motion.span
+                        initial={{ scale: 0.8 }}
+                        animate={{ scale: 1 }}
+                        className={`relative z-10 px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           isSelected
-                            ? "bg-black/20 text-white"
-                            : "bg-primary text-primary-foreground"
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-secondary text-foreground border border-border"
                         }`}
                       >
                         {item.count}
-                      </span>
+                      </motion.span>
                     )}
                   </button>
                 );
@@ -629,7 +650,7 @@ function InboxDashboardContent({
                   <span>Sub-Rooms</span>
                   <button
                     onClick={() => switchTab("rooms")}
-                    className="hover:text-foreground cursor-pointer text-primary"
+                    className="hover:text-foreground cursor-pointer text-primary transition-transform hover:scale-105 active:scale-95"
                   >
                     + New
                   </button>
@@ -641,10 +662,10 @@ function InboxDashboardContent({
                       setDropFilter(null);
                       switchTab("inbox");
                     }}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs truncate transition-colors cursor-pointer ${
+                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs truncate transition-all cursor-pointer ${
                       dropFilter === null && activeNav === "inbox"
-                        ? "bg-secondary text-foreground font-semibold"
-                        : "text-muted-foreground hover:text-foreground"
+                        ? "bg-secondary text-foreground font-semibold shadow-2xs"
+                        : "text-muted-foreground hover:text-foreground hover:bg-secondary/40"
                     }`}
                   >
                     # All Rooms
@@ -657,14 +678,14 @@ function InboxDashboardContent({
                         setDropFilter(d.id);
                         switchTab("inbox");
                       }}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs truncate transition-colors cursor-pointer flex items-center justify-between ${
+                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs truncate transition-all cursor-pointer flex items-center justify-between ${
                         dropFilter === d.id && activeNav === "inbox"
-                          ? "bg-secondary text-foreground font-semibold"
-                          : "text-muted-foreground hover:text-foreground"
+                          ? "bg-secondary text-foreground font-semibold shadow-2xs"
+                          : "text-muted-foreground hover:text-foreground hover:bg-secondary/40"
                       }`}
                     >
                       <span className="truncate">/{d.slug}</span>
-                      <span className="text-[10px] opacity-70">
+                      <span className="text-[10px] opacity-70 font-mono">
                         {messagesList.filter((m) => m.drop?.dropId === d.id).length}
                       </span>
                     </button>
@@ -676,7 +697,9 @@ function InboxDashboardContent({
 
           {/* Bottom Sidebar Utility Actions */}
           <div className="pt-4 border-t border-border/50 space-y-2">
-            <button
+            <motion.button
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.98 }}
               onClick={() => setShowLinkKit(true)}
               type="button"
               className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-secondary/50 text-foreground hover:bg-secondary text-xs font-medium transition-colors cursor-pointer"
@@ -686,21 +709,21 @@ function InboxDashboardContent({
                 <span>Tellza Link Kit</span>
               </div>
               <Share2 className="w-3 h-3 text-muted-foreground" />
-            </button>
+            </motion.button>
 
             <div className="flex items-center justify-between px-1 pt-1">
               <ThemeToggle />
               <button
                 type="button"
                 onClick={lockVault}
-                className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 cursor-pointer"
+                className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 cursor-pointer transition-colors hover:text-destructive"
               >
                 <Lock className="w-3.5 h-3.5" />
                 <span>Lock</span>
               </button>
             </div>
           </div>
-        </aside>
+        </motion.aside>
 
         {/* PERSISTENT CONTENT AREA: SWITCHES IN-PLACE WITHOUT PAGE RELOAD */}
         {activeNav === "inbox" || activeNav === "starred" || activeNav === "archived" ? (
