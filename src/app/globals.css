@@ -111,12 +111,20 @@ body {
   background-image: radial-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 0);
   background-size: 24px 24px;
   background-attachment: fixed;
+  transition: background-color 0.4s cubic-bezier(0.16, 1, 0.3, 1), color 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .dark body {
   background-color: var(--background);
   background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
   background-size: 24px 24px;
+}
+
+/* Smooth surface and border transitions for celestial theme morph */
+div, aside, header, nav, main, section, button, input, textarea {
+  transition-property: background-color, border-color, color, fill, stroke, box-shadow;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-duration: 0.35s;
 }
 
 /* Frosted glass surface elevation */
