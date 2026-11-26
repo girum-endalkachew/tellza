@@ -113,3 +113,60 @@ export async function PATCH(req: NextRequest) {
     );
   }
 }
+
+export async function DELETE(req: NextRequest) {
+  const unauthorized = requireAdmin(req);
+  if (unauthorized) return unauthorized;
+
+  try {
+    const { searchParams } = new URL(req.url);
+    const all = searchParams.get("all") === "true";
+    const spaceId = searchParams.get("spaceId");
+
+    if (all) {
+      // Wipe all user spaces and related records
+      await db.delete(messages);
+      await db.delete(publicProfiles);
+      await db.delete(spaces);
+
+      await logAdminAction({
+        action: "SUSPEND_SPACE",
+        targetType: "system",
+        targetId: "all_spaces",
+        reason: "Admin wiped all user spaces and messages",
+      });
+
+      return NextResponse.json({
+        success: true,
+        message: "All spaces and user accounts deleted successfully from Supabase",
+      });
+    }
+
+    if (!spaceId) {
+      return NextResponse.json(
+        { error: "spaceId is required or pass ?all=true" },
+        { status: 400 }
+      );
+    }
+
+    await db.delete(spaces).where(eq(spaces.id, spaceId));
+
+    await logAdminAction({
+      action: "SUSPEND_SPACE",
+      targetType: "space",
+      targetId: spaceId,
+      reason: "Admin deleted space permanently",
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: `Space ${spaceId} deleted permanently`,
+    });
+  } catch (error) {
+    console.error("Failed to delete spaces:", error);
+    return NextResponse.json(
+      { error: "Internal server error deleting spaces" },
+      { status: 500 }
+    );
+  }
+}

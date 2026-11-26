@@ -85,7 +85,7 @@ function InboxDashboardContent({
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const { status, spaces, activeSpace, unlockVault, switchSpace, lockVault } = useVault();
+  const { status, spaces, activeSpace, unlockVault, switchSpace, lockVault, refreshVault } = useVault();
 
   const [loading, setLoading] = useState(true);
   const [messagesList, setMessagesList] = useState<InboxMessageItem[]>([]);
@@ -150,7 +150,24 @@ function InboxDashboardContent({
   const [unlockError, setUnlockError] = useState<string | null>(null);
 
   // Find target space identity in local vault
-  const currentIdentity = spaces.find((s) => s.spaceId === spaceId) || activeSpace;
+  const currentIdentity =
+    spaces.find((s) => s.spaceId === spaceId) ||
+    (activeSpace?.spaceId === spaceId ? activeSpace : null);
+
+  const [hasAttemptedRefresh, setHasAttemptedRefresh] = useState(false);
+
+  useEffect(() => {
+    if (status !== "loading" && !currentIdentity && !hasAttemptedRefresh) {
+      setHasAttemptedRefresh(true);
+      refreshVault().catch((e) => console.warn("Auto-refresh vault failed:", e));
+    }
+  }, [status, currentIdentity, hasAttemptedRefresh, refreshVault]);
+
+  useEffect(() => {
+    if (currentIdentity && activeSpace?.spaceId !== spaceId) {
+      switchSpace(spaceId);
+    }
+  }, [currentIdentity, activeSpace?.spaceId, spaceId, switchSpace]);
 
   const fetchAndDecryptInbox = useCallback(async () => {
     if (!currentIdentity || !currentIdentity.signing.privateKey) {
@@ -442,6 +459,17 @@ function InboxDashboardContent({
   const unreadCount = messagesList.filter((m) => !m.state.isRead && !m.state.isArchived).length;
   const starredCount = messagesList.filter((m) => m.state.isStarred && !m.state.isArchived).length;
   const archivedCount = messagesList.filter((m) => m.state.isArchived).length;
+
+  // View state: Space Loading or attempting recovery
+  if (status === "loading" || (!currentIdentity && !hasAttemptedRefresh)) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-background text-foreground">
+        <div className="w-9 h-9 rounded-full border-2 border-primary border-t-transparent animate-spin mb-4" />
+        <p className="text-sm font-medium text-foreground tracking-tight">Accessing private space...</p>
+        <p className="text-xs text-muted-foreground mt-1">Decrypting local credentials securely</p>
+      </div>
+    );
+  }
 
   // View state: Space Locked on device
   if (status === "locked") {

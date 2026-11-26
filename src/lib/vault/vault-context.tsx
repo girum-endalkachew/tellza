@@ -33,6 +33,7 @@ interface VaultContextType {
     handle: string,
     passphrase?: string
   ) => Promise<SpaceIdentity>;
+  refreshVault: (knownPassphrase?: string) => Promise<void>;
   unlockVault: (passphrase?: string) => Promise<boolean>;
   lockVault: () => void;
   switchSpace: (spaceId: string) => Promise<void>;
@@ -266,6 +267,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
         hasPassphrase,
         error,
         createSpace,
+        refreshVault,
         unlockVault,
         lockVault,
         switchSpace,

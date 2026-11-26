@@ -31,6 +31,7 @@ export default function HomePage() {
     hasPassphrase,
     error,
     createSpace,
+    refreshVault,
     unlockVault,
     lockVault,
     switchSpace,
@@ -107,10 +108,12 @@ export default function HomePage() {
       }
 
       // Save full identity to local browser IndexedDB
-      await saveSpaceIdentity(
-        identity,
-        vaultPassphrase.trim() ? vaultPassphrase.trim() : undefined
-      );
+      const pass = vaultPassphrase.trim() ? vaultPassphrase.trim() : undefined;
+      await saveSpaceIdentity(identity, pass);
+
+      // Synchronize in-memory vault state before routing
+      await refreshVault(pass);
+      await switchSpace(identity.spaceId);
 
       router.push(`/app/${identity.spaceId}/inbox`);
     } catch (err: unknown) {
