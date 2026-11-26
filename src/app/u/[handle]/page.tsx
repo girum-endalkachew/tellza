@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, use, Suspense, useCallback } from "react";
 import Link from "next/link";
+import { motion, AnimatePresence } from "motion/react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { encryptForSpace, decryptWithSpace } from "@/lib/crypto/encryption";
@@ -309,7 +310,12 @@ function PublicSpaceContent({
       </header>
 
       {/* Hero / Space Info */}
-      <div className="pt-3 pb-1 shrink-0">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="pt-3 pb-1 shrink-0"
+      >
         <div className="space-y-0.5">
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
             Send a message to {space.displayName}
@@ -319,7 +325,7 @@ function PublicSpaceContent({
             {space.bio && <span className="font-sans ml-2 text-foreground/80">· {space.bio}</span>}
           </p>
         </div>
-      </div>
+      </motion.div>
 
       {/* Active Drops by Owner (Interactive in-page selector, no navigation away) */}
       {space.activeDrops && space.activeDrops.length > 0 && (
@@ -363,7 +369,12 @@ function PublicSpaceContent({
       {/* Main Content: Side-by-Side Zero-Scroll Layout */}
       <main className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch flex-1 my-2 min-h-0">
         {/* LEFT CARD: Message Composer (7 cols) */}
-        <div className="lg:col-span-7 flex flex-col justify-between surface-card rounded-3xl p-5 sm:p-6 border border-border/80 shadow-xl backdrop-blur-xl overflow-hidden">
+        <motion.div
+          initial={{ opacity: 0, x: -15 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.35 }}
+          className="lg:col-span-7 flex flex-col justify-between surface-card rounded-3xl p-5 sm:p-6 border border-border/80 shadow-xl backdrop-blur-xl overflow-hidden"
+        >
           {sentSuccessBanner && (
             <div className="mb-3 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2 shrink-0">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -475,25 +486,32 @@ function PublicSpaceContent({
             </div>
 
             {/* Royal Blue Submit Button */}
-            <Button
-              type="submit"
-              disabled={!space.acceptsMessages || !messageText.trim() || isSubmitting}
-              className="w-full py-3.5 h-auto rounded-2xl bg-[#2b66ff] hover:bg-[#2055dc] text-white font-semibold text-sm shadow-md shadow-blue-500/15 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shrink-0"
-            >
-              {isSubmitting ? (
-                <span>Sending secretly...</span>
-              ) : (
-                <>
-                  <Send className="w-4 h-4 -rotate-45" />
-                  <span>{selectedDrop ? "Send Drop Response" : "Send Anonymously"}</span>
-                </>
-              )}
-            </Button>
+            <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }}>
+              <Button
+                type="submit"
+                disabled={!space.acceptsMessages || !messageText.trim() || isSubmitting}
+                className="w-full py-3.5 h-auto rounded-2xl bg-[#2b66ff] hover:bg-[#2055dc] text-white font-semibold text-sm shadow-md shadow-blue-500/15 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shrink-0"
+              >
+                {isSubmitting ? (
+                  <span>Sending secretly...</span>
+                ) : (
+                  <>
+                    <Send className="w-4 h-4 -rotate-45" />
+                    <span>{selectedDrop ? "Send Drop Response" : "Send Anonymously"}</span>
+                  </>
+                )}
+              </Button>
+            </motion.div>
           </form>
-        </div>
+        </motion.div>
 
         {/* RIGHT CARD: Live Conversation Card (5 cols) */}
-        <div className="lg:col-span-5 flex flex-col justify-between surface-card rounded-3xl p-5 sm:p-6 border border-border/80 shadow-xl backdrop-blur-xl overflow-hidden">
+        <motion.div
+          initial={{ opacity: 0, x: 15 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.35, delay: 0.1 }}
+          className="lg:col-span-5 flex flex-col justify-between surface-card rounded-3xl p-5 sm:p-6 border border-border/80 shadow-xl backdrop-blur-xl overflow-hidden"
+        >
           <div className="border-b border-border/50 pb-2.5 shrink-0 flex items-center justify-between">
             <div>
               <h2 className="text-base font-bold text-foreground">
@@ -591,7 +609,7 @@ function PublicSpaceContent({
               <span className="font-mono">Checking...</span>
             )}
           </div>
-        </div>
+        </motion.div>
       </main>
 
       {/* Footer */}

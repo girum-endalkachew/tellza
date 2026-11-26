@@ -324,26 +324,6 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
           </div>
         </div>
       )}
-
-      {/* Privacy Guarantee Card */}
-      <div className="p-5 rounded-2xl bg-secondary/30 border border-border/60 space-y-3">
-        <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-          <ShieldCheck className="w-4 h-4 text-emerald-500" />
-          <span>100% Anonymous & Private Guarantee</span>
-        </div>
-        <p className="text-xs text-muted-foreground leading-relaxed">
-          Tellza servers never store or see your plaintext messages. All responses and insights are decrypted
-          exclusively on your device.
-        </p>
-        <div className="flex flex-wrap gap-2 pt-1 font-mono text-[10px] text-muted-foreground">
-          <span className="px-2 py-0.5 rounded-md bg-secondary/60 border border-border/60">
-            Handle: @{activeSpace.handle}
-          </span>
-          <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-            Encryption: Active
-          </span>
-        </div>
-      </div>
     </div>
   );
 }

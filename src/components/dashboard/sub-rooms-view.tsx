@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import { useVault } from "@/lib/vault/vault-context";
 import { signCanonicalRequest } from "@/lib/crypto/keys";
 import { Button } from "@/components/ui/button";
@@ -250,10 +251,14 @@ export function SubRoomsView({ onFilterInboxRoom, onOpenStudio }: SubRoomsViewPr
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {rooms.map((room) => (
-            <div
+          {rooms.map((room, idx) => (
+            <motion.div
               key={room.id}
-              className="p-5 rounded-2xl bg-card border border-border/80 shadow-xs space-y-4 hover:border-primary/40 transition-all"
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, delay: idx * 0.05 }}
+              whileHover={{ y: -3, transition: { duration: 0.15 } }}
+              className="p-5 rounded-2xl bg-card border border-border/80 shadow-xs space-y-4 hover:border-primary/40 hover:shadow-md transition-all"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1 truncate">
@@ -271,7 +276,7 @@ export function SubRoomsView({ onFilterInboxRoom, onOpenStudio }: SubRoomsViewPr
                     type="button"
                     onClick={() => copyRoomLink(room.slug, room.id)}
                     title="Copy Room Link"
-                    className="p-2 rounded-lg border border-border hover:bg-secondary text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                    className="p-2 rounded-lg border border-border hover:bg-secondary text-muted-foreground hover:text-foreground cursor-pointer transition-colors active:scale-90"
                   >
                     {copiedId === room.id ? (
                       <Check className="w-3.5 h-3.5 text-emerald-500" />
@@ -284,7 +289,7 @@ export function SubRoomsView({ onFilterInboxRoom, onOpenStudio }: SubRoomsViewPr
                     target="_blank"
                     rel="noreferrer"
                     title="Open public page"
-                    className="p-2 rounded-lg border border-border hover:bg-secondary text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                    className="p-2 rounded-lg border border-border hover:bg-secondary text-muted-foreground hover:text-foreground cursor-pointer transition-colors active:scale-90"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
@@ -324,94 +329,107 @@ export function SubRoomsView({ onFilterInboxRoom, onOpenStudio }: SubRoomsViewPr
                   )}
                 </div>
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
       )}
 
       {/* Create Modal */}
-      {showCreateModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-card border border-border rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl relative">
-            <div>
-              <h2 className="text-lg font-bold text-foreground">Create a Sub-Room</h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Set up a permanent custom link under @{activeSpace?.handle}
-              </p>
-            </div>
-
-            {createError && (
-              <div className="p-3 rounded-xl bg-destructive/10 text-destructive text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{createError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleCreateRoom} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">Room Name</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Work Inquiries, Confessions"
-                  value={newTitle}
-                  onChange={(e) => {
-                    setNewTitle(e.target.value);
-                    if (!newSlug) {
-                      setNewSlug(e.target.value.toLowerCase().replace(/[^a-z0-9]/g, "-"));
-                    }
-                  }}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-ring"
-                />
+      <AnimatePresence>
+        {showCreateModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              className="bg-card border border-border rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl relative"
+            >
+              <div>
+                <h2 className="text-lg font-bold text-foreground">Create a Sub-Room</h2>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Set up a permanent custom link under @{activeSpace?.handle}
+                </p>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">Room URL Handle</label>
-                <div className="flex items-center rounded-xl bg-input/40 border border-border px-3 text-xs font-mono text-muted-foreground focus-within:ring-2 focus-within:ring-ring">
-                  <span>tellza.me/u/{activeSpace?.handle}/</span>
+              {createError && (
+                <div className="p-3 rounded-xl bg-destructive/10 text-destructive text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{createError}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleCreateRoom} className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-foreground">Room Name</label>
                   <input
                     type="text"
                     required
-                    placeholder="slug"
-                    value={newSlug}
-                    onChange={(e) => setNewSlug(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""))}
-                    className="flex-1 py-2.5 bg-transparent text-foreground focus:outline-none"
+                    placeholder="e.g. Work Inquiries, Confessions"
+                    value={newTitle}
+                    onChange={(e) => {
+                      setNewTitle(e.target.value);
+                      if (!newSlug) {
+                        setNewSlug(e.target.value.toLowerCase().replace(/[^a-z0-9]/g, "-"));
+                      }
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-ring"
                   />
                 </div>
-              </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">Prompt / Description</label>
-                <textarea
-                  rows={3}
-                  placeholder="What should people send into this room?"
-                  value={newPrompt}
-                  onChange={(e) => setNewPrompt(e.target.value)}
-                  className="w-full p-3 rounded-xl bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-                />
-              </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-foreground">Room URL Handle</label>
+                  <div className="flex items-center rounded-xl bg-input/40 border border-border px-3 text-xs font-mono text-muted-foreground focus-within:ring-2 focus-within:ring-ring">
+                    <span>tellza.me/u/{activeSpace?.handle}/</span>
+                    <input
+                      type="text"
+                      required
+                      placeholder="slug"
+                      value={newSlug}
+                      onChange={(e) => setNewSlug(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""))}
+                      className="flex-1 py-2.5 bg-transparent text-foreground focus:outline-none"
+                    />
+                  </div>
+                </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setShowCreateModal(false)}
-                  className="rounded-full text-xs cursor-pointer"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={isCreating}
-                  className="rounded-full text-xs font-semibold px-5 cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90"
-                >
-                  {isCreating ? "Creating..." : "Create Room"}
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-foreground">Prompt / Description</label>
+                  <textarea
+                    rows={3}
+                    placeholder="What should people send into this room?"
+                    value={newPrompt}
+                    onChange={(e) => setNewPrompt(e.target.value)}
+                    className="w-full p-3 rounded-xl bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setShowCreateModal(false)}
+                    className="rounded-full text-xs cursor-pointer"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={isCreating}
+                    className="rounded-full text-xs font-semibold px-5 cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90"
+                  >
+                    {isCreating ? "Creating..." : "Create Room"}
+                  </Button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

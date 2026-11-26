@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import { useVault } from "@/lib/vault/vault-context";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,6 +28,9 @@ export type Preset =
   | "sceneline_sage"
   | "sceneline_terracotta"
   | "sceneline_twilight"
+  | "sceneline_espresso"
+  | "sceneline_ocean"
+  | "sceneline_sand"
   | "clean"
   | "bold"
   | "nordic";
@@ -100,6 +104,54 @@ export const PRESET_STYLES: Record<Preset, PresetConfig> = {
     canvasCardBorder: "#595576",
     canvasText: "#14121d",
     canvasSubText: "#2a273b",
+    isDark: true,
+  },
+  sceneline_espresso: {
+    name: "Espresso Mocha",
+    category: "Refined",
+    bgClass: "bg-[#2b1f1a]",
+    cardBg: "bg-[#382a24] border-[#4a3931] shadow-2xl",
+    textColor: "text-[#140b07]",
+    subColor: "text-[#c2a99d]",
+    accentColor: "#1a0f0a",
+    badgeBg: "bg-[#140b07]/20 text-[#140b07] border-[#140b07]/30",
+    canvasBg: "#2b1f1a",
+    canvasCardBg: "#382a24",
+    canvasCardBorder: "#4a3931",
+    canvasText: "#140b07",
+    canvasSubText: "#523f36",
+    isDark: true,
+  },
+  sceneline_ocean: {
+    name: "Deep Teal",
+    category: "Refined",
+    bgClass: "bg-[#173038]",
+    cardBg: "bg-[#1f3f4a] border-[#2b5463] shadow-2xl",
+    textColor: "text-[#08181d]",
+    subColor: "text-[#87b3c2]",
+    accentColor: "#0d222a",
+    badgeBg: "bg-[#08181d]/15 text-[#08181d] border-[#08181d]/25",
+    canvasBg: "#173038",
+    canvasCardBg: "#1f3f4a",
+    canvasCardBorder: "#2b5463",
+    canvasText: "#08181d",
+    canvasSubText: "#355b69",
+    isDark: true,
+  },
+  sceneline_sand: {
+    name: "Dune Ochre",
+    category: "Refined",
+    bgClass: "bg-[#91714b]",
+    cardBg: "bg-[#a68257] border-[#bfa075] shadow-2xl",
+    textColor: "text-[#281b0a]",
+    subColor: "text-[#fae5ca]",
+    accentColor: "#33220c",
+    badgeBg: "bg-[#281b0a]/15 text-[#281b0a] border-[#281b0a]/20",
+    canvasBg: "#91714b",
+    canvasCardBg: "#a68257",
+    canvasCardBorder: "#bfa075",
+    canvasText: "#281b0a",
+    canvasSubText: "#4d3a22",
     isDark: true,
   },
   clean: {
@@ -586,6 +638,9 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
                   "sceneline_sage",
                   "sceneline_terracotta",
                   "sceneline_twilight",
+                  "sceneline_espresso",
+                  "sceneline_ocean",
+                  "sceneline_sand",
                   "clean",
                   "bold",
                   "nordic",
@@ -825,8 +880,13 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
           </div>
 
           {/* Interactive Card Canvas Container */}
-          <div
-            className={`w-full transition-all duration-300 flex flex-col justify-between shadow-2xl p-6 sm:p-8 ${
+          <motion.div
+            layout
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ type: "spring", stiffness: 300, damping: 25 }}
+            whileHover={{ y: -4, transition: { duration: 0.2 } }}
+            className={`w-full transition-colors duration-300 flex flex-col justify-between shadow-2xl p-6 sm:p-8 cursor-default ${
               currentPreset.bgClass
             } ${
               aspectRatio === "story"
@@ -840,7 +900,8 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
             }}
           >
             {/* Inner Styled Card */}
-            <div
+            <motion.div
+              layout
               className={`p-6 transition-all duration-200 border my-auto ${
                 currentPreset.cardBg
               } ${getFrameRadius()}`}
@@ -890,7 +951,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
               <p className={`text-xs sm:text-sm leading-relaxed ${currentPreset.subColor}`}>
                 {bodyText || "Your card body description here..."}
               </p>
-            </div>
+            </motion.div>
 
             {/* Instagram-Style Story Sticker Link Pill */}
             {showWatermark && (
@@ -917,7 +978,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
                 </div>
               </div>
             )}
-          </div>
+          </motion.div>
         </div>
       </div>
     </div>
