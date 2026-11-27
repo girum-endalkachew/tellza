@@ -28,7 +28,16 @@ import {
   Lightbulb,
   Radio,
   Tag,
+  History,
 } from "lucide-react";
+import {
+  type SentMessageItem,
+  getSentMessages,
+  addSentMessage,
+  checkAllPendingReplies,
+  onSentMessagesUpdated,
+} from "@/lib/sender-history";
+import { SenderOutboxModal } from "@/components/sender/sender-outbox-modal";
 
 interface PublicDropData {
   drop: {
@@ -89,6 +98,29 @@ function PublicDropContent({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
 
+  // Sent messages & outbox modal state
+  const [sentMessages, setSentMessages] = useState<SentMessageItem[]>([]);
+  const [showOutboxModal, setShowOutboxModal] = useState(false);
+  const [isPollingReplies, setIsPollingReplies] = useState(false);
+
+  useEffect(() => {
+    setSentMessages(getSentMessages());
+    const unsub = onSentMessagesUpdated(() => {
+      setSentMessages(getSentMessages());
+    });
+    return unsub;
+  }, []);
+
+  const handleRefreshReplies = async () => {
+    setIsPollingReplies(true);
+    try {
+      const updated = await checkAllPendingReplies(handle);
+      setSentMessages(updated);
+    } finally {
+      setIsPollingReplies(false);
+    }
+  };
+
   // Load public drop details
   useEffect(() => {
     async function loadPublicDrop() {
@@ -140,8 +172,9 @@ function PublicDropContent({
 
       // Optional ephemeral conversation keypair for private reply
       let conversationPayload = undefined;
+      let ephemeralKeypair: ReturnType<typeof generateSpaceIdentity> | null = null;
       if (requestReply) {
-        const ephemeralKeypair = generateSpaceIdentity("sender", "Anonymous");
+        ephemeralKeypair = generateSpaceIdentity("sender", "Anonymous");
         conversationPayload = {
           senderPublicEncryptionKey: ephemeralKeypair.encryption.publicKey,
           senderPublicSigningKey: ephemeralKeypair.signing.publicKey,
@@ -163,6 +196,24 @@ function PublicDropContent({
         const resErr = await res.json().catch(() => ({}));
         throw new Error(resErr.error || "Failed to submit response");
       }
+
+      const resJson = await res.json();
+
+      // Save sent message to local outbox
+      addSentMessage({
+        recipientHandle: handle,
+        recipientName: data.space.displayName,
+        recipientSpaceId: data.space.spaceId,
+        text: finalPlaintext,
+        sentAt: Date.now(),
+        dropId: data.drop.id,
+        dropTitle: data.drop.title,
+        requestReply: Boolean(requestReply && ephemeralKeypair),
+        conversationId: resJson.conversation?.conversationId || null,
+        returnCredential: resJson.conversation?.returnCredential || null,
+        senderEncryptionPrivateKey: ephemeralKeypair?.encryption.privateKey || null,
+        status: resJson.conversation ? "waiting" : "sent",
+      });
 
       setIsSuccess(true);
       setInputText("");
@@ -270,6 +321,15 @@ function PublicDropContent({
           <TellzaLogo size={36} showText textClassName="text-xl font-bold tracking-tight" />
         </Link>
         <div className="flex items-center gap-2">
+          <Button
+            onClick={() => setShowOutboxModal(true)}
+            variant="outline"
+            size="sm"
+            className="text-xs h-8 rounded-full border-border/80 bg-card/80 hover:bg-card text-foreground shadow-2xs flex items-center gap-1.5 cursor-pointer font-medium transition-colors"
+          >
+            <History className="w-3.5 h-3.5" />
+            <span>Sent {sentMessages.length > 0 && `(${sentMessages.length})`}</span>
+          </Button>
           <Link
             href={`/u/${handle}`}
             className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 p-1 rounded-md"
@@ -615,6 +675,15 @@ function PublicDropContent({
           <span>Report Drop</span>
         </Link>
       </footer>
+      {/* Sender Outbox Modal */}
+      <SenderOutboxModal
+        isOpen={showOutboxModal}
+        onClose={() => setShowOutboxModal(false)}
+        messages={sentMessages}
+        currentHandle={handle}
+        isPolling={isPollingReplies}
+        onRefresh={handleRefreshReplies}
+      />
     </div>
   );
 }

@@ -11,6 +11,15 @@ import { LinkKitModal } from "@/components/signature/link-kit-modal";
 import { QuestionPromptStudio } from "@/components/signature/question-prompt-studio";
 import { TellzaLogo } from "@/components/tellza-logo";
 import {
+  type SentMessageItem,
+  getSentMessages,
+  addSentMessage,
+  checkAllPendingReplies,
+  onSentMessagesUpdated,
+} from "@/lib/sender-history";
+import { SentMessagesList } from "@/components/sender/sent-messages-list";
+import { SenderOutboxModal } from "@/components/sender/sender-outbox-modal";
+import {
   ShieldCheck,
   Send,
   Lock,
@@ -21,6 +30,7 @@ import {
   MessageSquare,
   Share2,
   RefreshCw,
+  History,
 } from "lucide-react";
 
 interface PublicSpaceData {
@@ -79,10 +89,10 @@ function PublicSpaceContent({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [sentSuccessBanner, setSentSuccessBanner] = useState(false);
 
-  // Live in-page reply thread state (no need to open another page)
-  const [activeThread, setActiveThread] = useState<ActiveThread | null>(null);
-  const [isCheckingReply, setIsCheckingReply] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
+  // Live sent messages state & outbox modal
+  const [sentMessages, setSentMessages] = useState<SentMessageItem[]>([]);
+  const [isPollingReplies, setIsPollingReplies] = useState(false);
+  const [showOutboxModal, setShowOutboxModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
 
   useEffect(() => {
@@ -105,62 +115,43 @@ function PublicSpaceContent({
     loadProfile();
   }, [handle]);
 
-  // Load existing conversation thread with this space from local device storage
+  // Load sent messages and subscribe to updates
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(`tellza_thread_${handle}`);
-      if (stored) {
-        const parsed = JSON.parse(stored) as ActiveThread;
-        setActiveThread(parsed);
-      }
-    } catch {}
-  }, [handle]);
+    setSentMessages(getSentMessages());
+    const unsub = onSentMessagesUpdated(() => {
+      setSentMessages(getSentMessages());
+    });
+    return unsub;
+  }, []);
 
-  // Function to poll and decrypt private reply from space owner
-  const checkReply = useCallback(
-    async (thread: ActiveThread) => {
-      if (thread.status === "replied" && thread.replyText) return;
-      setIsCheckingReply(true);
-      try {
-        const res = await fetch(`/api/reply/${thread.conversationId}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ returnCredential: thread.returnCredential }),
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.status === "replied" && data.envelope) {
-          const decrypted = decryptWithSpace(
-            thread.senderEncryptionPrivateKey,
-            data.envelope
-          );
-          const updated: ActiveThread = {
-            ...thread,
-            status: "replied",
-            replyText: decrypted,
-            replyAt: data.createdAt,
-          };
-          setActiveThread(updated);
-          localStorage.setItem(`tellza_thread_${handle}`, JSON.stringify(updated));
-        }
-      } catch (err) {
-        console.error("Failed to check reply:", err);
-      } finally {
-        setIsCheckingReply(false);
-      }
-    },
-    [handle]
-  );
+  // Poll for replies
+  const handleRefreshReplies = useCallback(async () => {
+    setIsPollingReplies(true);
+    try {
+      const updated = await checkAllPendingReplies(handle);
+      setSentMessages(updated);
+    } finally {
+      setIsPollingReplies(false);
+    }
+  }, [handle]);
 
   // Auto-check for replies while waiting (every 4 seconds)
   useEffect(() => {
-    if (!activeThread || activeThread.status === "replied") return;
-    checkReply(activeThread);
+    const hasWaiting = sentMessages.some(
+      (m) =>
+        m.status === "waiting" &&
+        m.conversationId &&
+        m.returnCredential &&
+        m.senderEncryptionPrivateKey
+    );
+    if (!hasWaiting) return;
+
+    handleRefreshReplies();
     const interval = setInterval(() => {
-      checkReply(activeThread);
+      handleRefreshReplies();
     }, 4000);
     return () => clearInterval(interval);
-  }, [activeThread, checkReply]);
+  }, [sentMessages, handleRefreshReplies]);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -212,30 +203,21 @@ function PublicSpaceContent({
 
       const result = await res.json();
 
-      // If reply channel was created, save active thread to localStorage
-      if (result.conversation && ephemeralKeypair) {
-        const newThread: ActiveThread = {
-          conversationId: result.conversation.conversationId,
-          returnCredential: result.conversation.returnCredential,
-          senderEncryptionPrivateKey: ephemeralKeypair.encryption.privateKey,
-          questionText: messageText.trim(),
-          sentAt: Date.now(),
-          status: "waiting",
-          replyText: null,
-        };
-
-        setActiveThread(newThread);
-        localStorage.setItem(`tellza_thread_${handle}`, JSON.stringify(newThread));
-        localStorage.setItem(
-          `tellza_reply_${result.conversation.conversationId}`,
-          JSON.stringify({
-            conversationId: result.conversation.conversationId,
-            returnCredential: result.conversation.returnCredential,
-            senderEncryptionPrivateKey: ephemeralKeypair.encryption.privateKey,
-            createdAt: Date.now(),
-          })
-        );
-      }
+      // Save sent message to local storage outbox
+      addSentMessage({
+        recipientHandle: space.handle,
+        recipientName: space.displayName,
+        recipientSpaceId: space.spaceId,
+        text: messageText.trim(),
+        sentAt: Date.now(),
+        dropId: selectedDropId || undefined,
+        dropTitle: selectedDrop?.title || undefined,
+        requestReply: Boolean(result.conversation && ephemeralKeypair),
+        conversationId: result.conversation?.conversationId || null,
+        returnCredential: result.conversation?.returnCredential || null,
+        senderEncryptionPrivateKey: ephemeralKeypair?.encryption.privateKey || null,
+        status: result.conversation ? "waiting" : "sent",
+      });
 
       setMessageText("");
       setSentSuccessBanner(true);
@@ -245,13 +227,6 @@ function PublicSpaceContent({
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const copyReplyUrl = (thread: ActiveThread) => {
-    const url = `${window.location.origin}/reply/${thread.conversationId}?key=${thread.returnCredential}`;
-    navigator.clipboard.writeText(url);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2500);
   };
 
   if (loading) {
@@ -296,6 +271,16 @@ function PublicSpaceContent({
         </div>
 
         <div className="flex items-center gap-2.5">
+          <Button
+            onClick={() => setShowOutboxModal(true)}
+            variant="outline"
+            size="sm"
+            className="text-xs h-8 rounded-full border-border/80 bg-card/80 hover:bg-card text-foreground shadow-2xs flex items-center gap-1.5 cursor-pointer font-medium transition-colors"
+          >
+            <History className="w-3.5 h-3.5" />
+            <span>Sent {sentMessages.length > 0 && `(${sentMessages.length})`}</span>
+          </Button>
+
           <Button
             onClick={() => setShowShareModal(true)}
             variant="outline"
@@ -505,110 +490,20 @@ function PublicSpaceContent({
           </form>
         </motion.div>
 
-        {/* RIGHT CARD: Live Conversation Card (5 cols) */}
+        {/* RIGHT CARD: Live Sent Messages & Conversation Card (5 cols) */}
         <motion.div
           initial={{ opacity: 0, x: 15 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.35, delay: 0.1 }}
-          className="lg:col-span-5 flex flex-col justify-between surface-card rounded-3xl p-5 sm:p-6 border border-border/80 shadow-xl backdrop-blur-xl overflow-hidden"
+          className="lg:col-span-5 flex flex-col surface-card rounded-3xl p-5 sm:p-6 border border-border/80 shadow-xl backdrop-blur-xl overflow-hidden min-h-[420px] lg:min-h-0"
         >
-          <div className="border-b border-border/50 pb-2.5 shrink-0 flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-bold text-foreground">
-                Your conversation
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Only you and {space.displayName} can see this.
-              </p>
-            </div>
-
-            {activeThread && activeThread.status === "replied" && (
-              <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-medium">
-                <CheckCircle2 className="w-3 h-3" />
-                <span>Replied</span>
-              </div>
-            )}
-          </div>
-
-          {/* Conversation Body */}
-          <div className="flex-1 my-3 flex flex-col justify-center min-h-0 overflow-y-auto space-y-3">
-            {activeThread ? (
-              <div className="space-y-3 my-auto">
-                {/* User's asked question card */}
-                <div className="bg-background/80 rounded-2xl p-3.5 border border-border/60 shadow-2xs space-y-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
-                    YOU ASKED ANONYMOUSLY
-                  </span>
-                  <p className="text-sm font-semibold text-foreground">
-                    &ldquo;{activeThread.questionText}&rdquo;
-                  </p>
-                </div>
-
-                {/* Reply or Waiting status */}
-                {activeThread.status === "replied" && activeThread.replyText ? (
-                  <div className="p-3.5 rounded-2xl bg-primary/10 border border-primary/20 space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-primary">
-                        {space.displayName} replied:
-                      </span>
-                      {activeThread.replyAt && (
-                        <span className="text-[10px] font-mono text-muted-foreground">
-                          {new Date(activeThread.replyAt).toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-sm font-medium text-foreground leading-relaxed whitespace-pre-wrap">
-                      {activeThread.replyText}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                      <MessageSquare className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                      <span>A little patience, a real reply.</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground leading-relaxed">
-                      {space.displayName} hasn&apos;t replied yet. We&apos;ll automatically check and show their reply here.
-                    </p>
-                  </div>
-                )}
-
-                {/* Backup Button */}
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => copyReplyUrl(activeThread)}
-                  className="w-full bg-background/90 hover:bg-background border-border/80 rounded-2xl py-2.5 h-auto text-xs font-semibold text-foreground shadow-2xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
-                >
-                  {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedLink ? "Secret Link Copied!" : "Copy Secret Backup Link"}</span>
-                </Button>
-              </div>
-            ) : (
-              <div className="bg-background/60 rounded-2xl p-4 border border-dashed border-border/80 text-center space-y-2 my-auto">
-                <MessageSquare className="w-6 h-6 text-muted-foreground mx-auto" />
-                <p className="text-xs text-foreground font-semibold">
-                  Your private reply appears here
-                </p>
-                <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  Type your message on the left. When {space.displayName} replies, their response automatically decrypts right here in real time.
-                </p>
-              </div>
-            )}
-          </div>
-
-          {/* Card Footer */}
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 border-t border-border/50 shrink-0">
-            <span className="flex items-center gap-1.5">
-              <Lock className="w-3 h-3" /> No account needed
-            </span>
-            {isCheckingReply && (
-              <span className="font-mono">Checking...</span>
-            )}
-          </div>
+          <SentMessagesList
+            messages={sentMessages}
+            currentHandle={handle}
+            isPolling={isPollingReplies}
+            onRefresh={handleRefreshReplies}
+            className="flex-1"
+          />
         </motion.div>
       </main>
 
@@ -634,6 +529,16 @@ function PublicSpaceContent({
           onClose={() => setShowShareModal(false)}
         />
       )}
+
+      {/* Sender Outbox Modal */}
+      <SenderOutboxModal
+        isOpen={showOutboxModal}
+        onClose={() => setShowOutboxModal(false)}
+        messages={sentMessages}
+        currentHandle={handle}
+        isPolling={isPollingReplies}
+        onRefresh={handleRefreshReplies}
+      />
     </div>
   );
 }
