@@ -80,6 +80,9 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 
       // If passphrase is required and not provided/cached, vault is locked
       const currentPass = knownPassphrase ?? cachedPassphrase;
+      if (knownPassphrase) {
+        setCachedPassphrase(knownPassphrase);
+      }
       if (meta.hasPassphrase && !currentPass) {
         // Vault is locked: load public space representation only
         const lockedList: SpaceIdentity[] = storedSpaces.map((s) => ({
@@ -118,10 +121,15 @@ export function VaultProvider({ children }: { children: ReactNode }) {
               privateKey: creds.encryptionPrivateKey,
             },
           });
-        } catch {
-          // If a space failed decryption with current pass, vault is locked
-          setStatus("locked");
-          return;
+        } catch (spaceErr) {
+          if (meta.hasPassphrase) {
+            // If vault has passphrase and decryption failed, vault is locked
+            setStatus("locked");
+            return;
+          } else {
+            // Unencrypted local space failed credentials (orphan or corrupted record)
+            console.warn(`Skipping invalid space credential for ${s.spaceId}:`, spaceErr);
+          }
         }
       }
 
@@ -129,7 +137,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       const active =
         unlockedList.find((s) => s.spaceId === meta.activeSpaceId) || unlockedList[0];
       setActiveSpace(active || null);
-      setStatus("unlocked");
+      setStatus(unlockedList.length > 0 ? "unlocked" : "uninitialized");
     } catch (err: unknown) {
       console.error("Vault initialization error:", err);
       setError(err instanceof Error ? err.message : "Failed to load identity vault");
@@ -207,12 +215,15 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   const switchSpace = useCallback(
     async (spaceId: string) => {
       await setActiveSpaceId(spaceId);
-      const target = spaces.find((s) => s.spaceId === spaceId);
-      if (target) {
-        setActiveSpace(target);
-      }
+      setSpaces((currentSpaces) => {
+        const target = currentSpaces.find((s) => s.spaceId === spaceId);
+        if (target) {
+          setActiveSpace(target);
+        }
+        return currentSpaces;
+      });
     },
-    [spaces]
+    []
   );
 
   const exportBackup = useCallback(

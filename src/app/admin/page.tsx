@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { motion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   Users,
   Mail,
@@ -18,6 +18,8 @@ import {
   Clock,
   Sparkles,
   Search,
+  Trash2,
+  AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -51,6 +53,12 @@ export default function AdminOverviewPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  // Wipe All Users state
+  const [showWipeModal, setShowWipeModal] = useState(false);
+  const [wipeConfirmText, setWipeConfirmText] = useState("");
+  const [isWiping, setIsWiping] = useState(false);
+  const [wipeSuccessMsg, setWipeSuccessMsg] = useState<string | null>(null);
+
   const fetchStats = async () => {
     try {
       const res = await fetch("/api/admin/stats");
@@ -63,6 +71,33 @@ export default function AdminOverviewPage() {
     } finally {
       setLoading(false);
       setRefreshing(false);
+    }
+  };
+
+  const handleWipeAllUsers = async () => {
+    if (wipeConfirmText !== "DELETE ALL") return;
+    setIsWiping(true);
+    try {
+      const res = await fetch("/api/admin/spaces?all=true", {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setWipeSuccessMsg("All users, spaces, and messages have been deleted from Supabase.");
+        await fetchStats();
+        setTimeout(() => {
+          setShowWipeModal(false);
+          setWipeConfirmText("");
+          setWipeSuccessMsg(null);
+        }, 1500);
+      } else {
+        const d = await res.json().catch(() => ({}));
+        alert(d.error || "Failed to wipe users");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Network error wiping users");
+    } finally {
+      setIsWiping(false);
     }
   };
 
@@ -121,11 +156,24 @@ export default function AdminOverviewPage() {
           </Button>
 
           <Link href="/admin/spaces">
-            <Button size="sm" className="rounded-xl text-xs gap-1.5 shadow-sm shadow-primary/20">
+            <Button size="sm" variant="outline" className="rounded-xl text-xs gap-1.5 border-border/80 bg-card/50">
               <Search className="w-3.5 h-3.5" />
               <span>Search Users</span>
             </Button>
           </Link>
+
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={() => {
+              setWipeConfirmText("");
+              setShowWipeModal(true);
+            }}
+            className="rounded-xl text-xs gap-1.5 bg-rose-500 hover:bg-rose-600 text-white shadow-xs cursor-pointer"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Delete All Users</span>
+          </Button>
         </div>
       </div>
 
@@ -463,6 +511,75 @@ export default function AdminOverviewPage() {
           <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-sky-500 transition-colors" />
         </Link>
       </div>
+
+      {/* Wipe All Users Safety Modal */}
+      <AnimatePresence>
+        {showWipeModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="w-full max-w-md bg-card border border-rose-500/30 rounded-2xl p-6 shadow-2xl space-y-4"
+            >
+              <div className="w-12 h-12 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+
+              <div className="text-center space-y-1">
+                <h3 className="text-lg font-bold text-foreground">
+                  Permanently Delete All Users?
+                </h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  This will purge <strong className="text-rose-500">all user spaces, public profiles, and encrypted messages</strong> from Supabase PostgreSQL. This action cannot be undone.
+                </p>
+              </div>
+
+              {wipeSuccessMsg ? (
+                <div className="p-3 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 text-xs rounded-xl text-center font-semibold">
+                  {wipeSuccessMsg}
+                </div>
+              ) : (
+                <div className="space-y-3 pt-2">
+                  <p className="text-[11px] text-muted-foreground font-medium">
+                    Type <span className="font-mono font-bold text-rose-500 select-all">DELETE ALL</span> to confirm:
+                  </p>
+                  <input
+                    type="text"
+                    value={wipeConfirmText}
+                    onChange={(e) => setWipeConfirmText(e.target.value)}
+                    placeholder="DELETE ALL"
+                    className="w-full px-3 py-2 text-xs font-mono rounded-xl bg-input/50 border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  />
+
+                  <div className="flex items-center gap-2 pt-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setShowWipeModal(false);
+                        setWipeConfirmText("");
+                      }}
+                      className="flex-1 text-xs rounded-xl"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      disabled={wipeConfirmText !== "DELETE ALL" || isWiping}
+                      onClick={handleWipeAllUsers}
+                      className="flex-1 text-xs rounded-xl bg-rose-600 hover:bg-rose-700 text-white cursor-pointer"
+                    >
+                      {isWiping ? "Purging..." : "Confirm & Delete All"}
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

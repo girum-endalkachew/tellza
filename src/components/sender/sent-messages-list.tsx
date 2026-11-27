@@ -7,13 +7,11 @@ import {
 } from "@/lib/sender-history";
 import {
   MessageSquare,
-  Clock,
   CheckCircle2,
   Check,
   Copy,
   Trash2,
-  RefreshCw,
-  Sparkles,
+  Reply,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
@@ -45,10 +43,7 @@ function formatRelativeTime(timestamp: number): string {
 export function SentMessagesList({
   messages,
   currentHandle,
-  isPolling = false,
-  onRefresh,
   className = "",
-  compact = false,
 }: SentMessagesListProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [filterMode, setFilterMode] = useState<"this" | "all">("this");
@@ -104,22 +99,6 @@ export function SentMessagesList({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {onRefresh && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={onRefresh}
-              disabled={isPolling}
-              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground cursor-pointer rounded-lg"
-              title="Check for replies"
-            >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${isPolling ? "animate-spin text-primary" : ""}`}
-              />
-            </Button>
-          )}
-
           {currentHandle && otherCount > 0 && (
             <div className="flex items-center bg-secondary/60 p-0.5 rounded-xl border border-border/60 text-[11px]">
               <button
@@ -162,8 +141,8 @@ export function SentMessagesList({
               </p>
               <p className="text-[11px] text-muted-foreground leading-relaxed max-w-[260px] mx-auto mt-1">
                 {currentHandle
-                  ? `Write your message on the left. When @${currentHandle} replies, it will decrypt here automatically.`
-                  : "Any anonymous messages you send will appear here with live reply updates."}
+                  ? `Write your message on the left. When @${currentHandle} replies, it will appear here automatically.`
+                  : "Any anonymous messages you send will appear here."}
               </p>
             </div>
           </div>
@@ -171,19 +150,25 @@ export function SentMessagesList({
           <AnimatePresence initial={false}>
             {filteredMessages.map((msg, index) => {
               const isReplied = msg.status === "replied" && Boolean(msg.replyText);
-              const isWaiting = msg.status === "waiting";
               const isCopied = copiedId === msg.id;
 
               return (
                 <motion.div
                   key={msg.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  layout
+                  initial={{ opacity: 0, y: 15, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.2, delay: index === 0 ? 0 : 0.04 }}
-                  className={`rounded-2xl border p-3.5 space-y-2.5 transition-all ${
+                  transition={{
+                    type: "spring",
+                    stiffness: 400,
+                    damping: 28,
+                    delay: index === 0 ? 0 : 0.03,
+                  }}
+                  whileHover={{ y: -2, transition: { duration: 0.15 } }}
+                  className={`rounded-2xl border p-3.5 space-y-2.5 transition-all shadow-xs ${
                     index === 0
-                      ? "bg-card/90 border-primary/30 shadow-xs"
+                      ? "bg-card/90 border-primary/30"
                       : "bg-background/70 border-border/70 hover:border-border"
                   }`}
                 >
@@ -203,23 +188,17 @@ export function SentMessagesList({
                       </span>
                     </div>
 
-                    {/* Status Badge */}
+                    {/* Status Badge (Only shown when replied) */}
                     <div className="shrink-0">
-                      {isReplied ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-semibold">
+                      {isReplied && (
+                        <motion.span
+                          initial={{ scale: 0.8, opacity: 0 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-semibold"
+                        >
                           <CheckCircle2 className="w-3 h-3" />
                           <span>Replied</span>
-                        </span>
-                      ) : isWaiting ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[10px] font-medium">
-                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                          <span>Awaiting reply</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border/60 text-[10px]">
-                          <Check className="w-3 h-3" />
-                          <span>Delivered</span>
-                        </span>
+                        </motion.span>
                       )}
                     </div>
                   </div>
@@ -235,11 +214,16 @@ export function SentMessagesList({
                   </div>
 
                   {/* Reply Block (if replied) */}
-                  {isReplied ? (
-                    <div className="p-3 rounded-xl bg-emerald-500/5 dark:bg-emerald-500/10 border border-emerald-500/20 space-y-1">
+                  {isReplied && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      transition={{ duration: 0.25 }}
+                      className="p-3 rounded-xl bg-emerald-500/5 dark:bg-emerald-500/10 border border-emerald-500/20 space-y-1"
+                    >
                       <div className="flex items-center justify-between text-[11px]">
                         <span className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
-                          <Sparkles className="w-3 h-3" />
+                          <Reply className="w-3 h-3" />
                           {msg.recipientName || msg.recipientHandle} replied:
                         </span>
                         {msg.replyAt && (
@@ -254,15 +238,8 @@ export function SentMessagesList({
                       <p className="text-xs text-foreground font-medium leading-relaxed whitespace-pre-wrap pl-1 border-l-2 border-emerald-500/40">
                         {msg.replyText}
                       </p>
-                    </div>
-                  ) : isWaiting ? (
-                    <div className="flex items-center gap-2 text-[11px] text-muted-foreground px-1">
-                      <Clock className="w-3 h-3 shrink-0 text-amber-500" />
-                      <span>
-                        Waiting for {msg.recipientName || msg.recipientHandle} to answer...
-                      </span>
-                    </div>
-                  ) : null}
+                    </motion.div>
+                  )}
 
                   {/* Card Actions */}
                   <div className="flex items-center justify-between pt-1 text-[11px] border-t border-border/40">
@@ -304,11 +281,6 @@ export function SentMessagesList({
         <span className="flex items-center gap-1.5">
           <Check className="w-3 h-3 text-emerald-500" /> End-to-end encrypted
         </span>
-        {isPolling && (
-          <span className="font-mono text-primary flex items-center gap-1">
-            <RefreshCw className="w-2.5 h-2.5 animate-spin" /> Checking replies...
-          </span>
-        )}
       </div>
     </div>
   );

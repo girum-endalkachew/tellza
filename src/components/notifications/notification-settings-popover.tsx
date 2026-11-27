@@ -9,7 +9,6 @@ import {
   Play,
   Check,
   ShieldCheck,
-  Radio,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -83,8 +82,8 @@ export function NotificationSettingsPopover({ unreadCount = 0 }: NotificationSet
         variant="outline"
         size="sm"
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`h-8 w-8 sm:w-auto sm:px-2.5 rounded-full border-border/80 bg-card/80 hover:bg-card text-foreground shadow-2xs flex items-center gap-1.5 cursor-pointer text-xs font-medium transition-colors relative ${
-          isOpen ? "ring-2 ring-primary/30 border-primary/50" : ""
+        className={`h-8 w-8 sm:w-auto sm:px-2.5 rounded-full border-border/80 bg-card/80 hover:bg-card text-foreground shadow-2xs flex items-center gap-1.5 cursor-pointer text-xs font-medium transition-all ${
+          isOpen ? "ring-2 ring-primary/30 border-primary/50 scale-105" : ""
         }`}
         title="Real-time Notification Settings"
       >
@@ -116,20 +115,16 @@ export function NotificationSettingsPopover({ unreadCount = 0 }: NotificationSet
             />
 
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: -4 }}
+              initial={{ opacity: 0, scale: 0.92, y: -8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: -4 }}
-              transition={{ duration: 0.15 }}
+              exit={{ opacity: 0, scale: 0.92, y: -8 }}
+              transition={{ type: "spring", stiffness: 450, damping: 28 }}
               className="absolute right-0 top-10 z-50 w-72 sm:w-80 rounded-2xl bg-card/95 border border-border shadow-2xl p-4 backdrop-blur-md space-y-3.5 text-foreground"
             >
               <div className="flex items-center justify-between border-b border-border/60 pb-2">
                 <div className="flex items-center gap-1.5">
                   <Bell className="w-4 h-4 text-primary" />
                   <span className="text-xs font-bold tracking-tight">Real-Time Alerts</span>
-                </div>
-                <div className="flex items-center gap-1 text-[10px] font-mono text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                  <Radio className="w-2.5 h-2.5 animate-pulse" />
-                  <span>Live Sync</span>
                 </div>
               </div>
 
@@ -156,8 +151,10 @@ export function NotificationSettingsPopover({ unreadCount = 0 }: NotificationSet
                       prefs.soundEnabled ? "bg-primary" : "bg-muted"
                     }`}
                   >
-                    <div
-                      className={`w-4 h-4 rounded-full bg-white shadow-xs transition-transform ${
+                    <motion.div
+                      layout
+                      transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                      className={`w-4 h-4 rounded-full bg-white shadow-xs ${
                         prefs.soundEnabled ? "translate-x-4" : "translate-x-0"
                       }`}
                     />
@@ -165,7 +162,7 @@ export function NotificationSettingsPopover({ unreadCount = 0 }: NotificationSet
                 </div>
 
                 {/* Test Sound Button */}
-                <div className="flex items-center justify-between pl-6 pt-0.5">
+                <div className="flex items-center justify-start pl-6 pt-0.5">
                   <Button
                     type="button"
                     size="sm"
@@ -177,9 +174,6 @@ export function NotificationSettingsPopover({ unreadCount = 0 }: NotificationSet
                     <Play className={`w-2.5 h-2.5 ${isPlayingTest ? "animate-spin" : ""}`} />
                     <span>{isPlayingTest ? "Playing..." : "Preview Chime"}</span>
                   </Button>
-                  <span className="text-[10px] font-mono text-muted-foreground">
-                    Apple/Satin Crystal Tone
-                  </span>
                 </div>
               </div>
 
@@ -200,8 +194,10 @@ export function NotificationSettingsPopover({ unreadCount = 0 }: NotificationSet
                         prefs.pushEnabled ? "bg-primary" : "bg-muted"
                       }`}
                     >
-                      <div
-                        className={`w-4 h-4 rounded-full bg-white shadow-xs transition-transform ${
+                      <motion.div
+                        layout
+                        transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                        className={`w-4 h-4 rounded-full bg-white shadow-xs ${
                           prefs.pushEnabled ? "translate-x-4" : "translate-x-0"
                         }`}
                       />
@@ -239,7 +235,6 @@ export function NotificationSettingsPopover({ unreadCount = 0 }: NotificationSet
                   <ShieldCheck className="w-3 h-3 text-primary" />
                   <span>Zero-knowledge client notifications</span>
                 </span>
-                <span className="font-mono">Every 5s</span>
               </div>
             </motion.div>
           </>

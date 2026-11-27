@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { useVault } from "@/lib/vault/vault-context";
+import { getAllStoredSpaces, loadSpaceCredentials } from "@/lib/vault/indexeddb";
 import { signCanonicalRequest } from "@/lib/crypto/keys";
 import { decryptWithSpace, encryptForSpace } from "@/lib/crypto/encryption";
-import type { EncryptedEnvelope } from "@/lib/crypto/types";
+import type { EncryptedEnvelope, SpaceIdentity } from "@/lib/crypto/types";
 import {
   playNotificationChime,
   showPushNotification,
@@ -26,6 +27,7 @@ import { AnalyticsView } from "@/components/dashboard/analytics-view";
 import { SettingsView } from "@/components/dashboard/settings-view";
 import {
   Inbox,
+  Bell,
   Star,
   Archive,
   Trash2,
@@ -155,19 +157,71 @@ function InboxDashboardContent({
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [unlockError, setUnlockError] = useState<string | null>(null);
 
-  // Find target space identity in local vault
+  // Direct identity fallback from IndexedDB to eliminate navigation race conditions
+  const [directIdentity, setDirectIdentity] = useState<SpaceIdentity | null>(null);
+  const [isResolvingSpace, setIsResolvingSpace] = useState(true);
+
+  // Find target space identity in local vault or direct resolution
   const currentIdentity =
     spaces.find((s) => s.spaceId === spaceId) ||
-    (activeSpace?.spaceId === spaceId ? activeSpace : null);
-
-  const [hasAttemptedRefresh, setHasAttemptedRefresh] = useState(false);
+    (activeSpace?.spaceId === spaceId ? activeSpace : null) ||
+    directIdentity;
 
   useEffect(() => {
-    if (status !== "loading" && !currentIdentity && !hasAttemptedRefresh) {
-      setHasAttemptedRefresh(true);
-      refreshVault().catch((e) => console.warn("Auto-refresh vault failed:", e));
+    let isMounted = true;
+
+    async function resolveTargetSpace() {
+      // 1. If already available in vault context with private key, resolve immediately
+      const inContext =
+        spaces.find((s) => s.spaceId === spaceId) ||
+        (activeSpace?.spaceId === spaceId ? activeSpace : null);
+
+      if (inContext?.signing?.privateKey) {
+        if (isMounted) setIsResolvingSpace(false);
+        return;
+      }
+
+      // 2. Query IndexedDB directly for space credentials
+      try {
+        const storedSpaces = await getAllStoredSpaces();
+        const stored = storedSpaces.find((s) => s.spaceId === spaceId);
+        if (stored) {
+          try {
+            const creds = await loadSpaceCredentials(spaceId);
+            if (creds && isMounted) {
+              setDirectIdentity({
+                spaceId: stored.spaceId,
+                handle: stored.handle,
+                displayName: stored.displayName,
+                createdAt: stored.createdAt,
+                theme: stored.theme,
+                signing: {
+                  publicKey: stored.publicSigningKey,
+                  privateKey: creds.signingPrivateKey,
+                },
+                encryption: {
+                  publicKey: stored.publicEncryptionKey,
+                  privateKey: creds.encryptionPrivateKey,
+                },
+              });
+            }
+          } catch {
+            // Space might be locked with passphrase
+          }
+        }
+        await refreshVault().catch(() => {});
+      } catch (err) {
+        console.warn("Direct space resolution notice:", err);
+      } finally {
+        if (isMounted) setIsResolvingSpace(false);
+      }
     }
-  }, [status, currentIdentity, hasAttemptedRefresh, refreshVault]);
+
+    resolveTargetSpace();
+    return () => {
+      isMounted = false;
+    };
+  }, [spaceId, spaces, activeSpace, refreshVault]);
 
   useEffect(() => {
     if (currentIdentity && activeSpace?.spaceId !== spaceId) {
@@ -536,7 +590,7 @@ function InboxDashboardContent({
   }, [unreadCount]);
 
   // View state: Space Loading or attempting recovery
-  if (status === "loading" || (!currentIdentity && !hasAttemptedRefresh)) {
+  if (status === "loading" || isResolvingSpace) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-background text-foreground">
         <div className="w-9 h-9 rounded-full border-2 border-primary border-t-transparent animate-spin mb-4" />
@@ -645,20 +699,50 @@ function InboxDashboardContent({
       <AnimatePresence>
         {newMessageAlert && (
           <motion.div
-            initial={{ opacity: 0, y: -25, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -25, scale: 0.95 }}
+            initial={{ opacity: 0, y: -30, scale: 0.88, filter: "blur(6px)" }}
+            animate={{
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              filter: "blur(0px)",
+              transition: {
+                type: "spring",
+                stiffness: 420,
+                damping: 24,
+                mass: 0.8,
+              },
+            }}
+            exit={{
+              opacity: 0,
+              y: -20,
+              scale: 0.92,
+              filter: "blur(4px)",
+              transition: { duration: 0.18, ease: "easeInOut" },
+            }}
+            whileHover={{ scale: 1.03, y: -2 }}
+            whileTap={{ scale: 0.97 }}
             onClick={() => {
               setSelectedMessageId(newMessageAlert.id);
               setInboxDisplayMode("cards");
               setCardIndex(0);
               setNewMessageAlert(null);
             }}
-            className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-primary text-primary-foreground px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2.5 cursor-pointer text-xs font-semibold hover:opacity-95 transition-all border border-primary-foreground/20 backdrop-blur-md"
+            className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-primary text-primary-foreground pl-3.5 pr-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2.5 cursor-pointer text-xs font-semibold border border-primary-foreground/25 backdrop-blur-xl ring-4 ring-primary/20 select-none"
           >
-            <Sparkles className="w-4 h-4 text-amber-300 animate-pulse" />
-            <span>New message: &ldquo;{newMessageAlert.text}&rdquo;</span>
-            <span className="underline ml-1">View</span>
+            <span className="relative flex h-5 w-5 items-center justify-center shrink-0">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-foreground/40 opacity-75" />
+              <Bell className="w-4 h-4 text-primary-foreground relative z-10" />
+            </span>
+            <span className="truncate max-w-[240px] sm:max-w-sm">
+              New message: &ldquo;{newMessageAlert.text}&rdquo;
+            </span>
+            <motion.span
+              animate={{ x: [0, 2, 0] }}
+              transition={{ repeat: Infinity, duration: 1.6, ease: "easeInOut" }}
+              className="underline underline-offset-2 ml-0.5 font-bold shrink-0"
+            >
+              View
+            </motion.span>
           </motion.div>
         )}
       </AnimatePresence>
