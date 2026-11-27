@@ -143,7 +143,7 @@ export default function AdminOverviewPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
             size="sm"
@@ -447,7 +447,7 @@ export default function AdminOverviewPage() {
           </div>
 
           <div className="p-3.5 rounded-2xl bg-primary/5 border border-primary/15 flex items-center justify-between">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
               <span className="text-xs text-foreground font-medium">Anti-Tamper Audit</span>
             </div>
@@ -468,7 +468,7 @@ export default function AdminOverviewPage() {
           className="p-5 rounded-2xl bg-card/60 border border-border/70 hover:border-rose-500/40 hover:bg-rose-500/5 transition-all group flex items-center justify-between"
         >
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-rose-500" />
               <h4 className="text-sm font-bold text-foreground">Triage Reports</h4>
             </div>
@@ -484,7 +484,7 @@ export default function AdminOverviewPage() {
           className="p-5 rounded-2xl bg-card/60 border border-border/70 hover:border-primary/40 hover:bg-primary/5 transition-all group flex items-center justify-between"
         >
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Users className="w-4 h-4 text-primary" />
               <h4 className="text-sm font-bold text-foreground">Manage Spaces</h4>
             </div>
@@ -500,7 +500,7 @@ export default function AdminOverviewPage() {
           className="p-5 rounded-2xl bg-card/60 border border-border/70 hover:border-sky-500/40 hover:bg-sky-500/5 transition-all group flex items-center justify-between"
         >
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-sky-500" />
               <h4 className="text-sm font-bold text-foreground">Anti-Spam Shield</h4>
             </div>

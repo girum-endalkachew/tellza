@@ -208,7 +208,7 @@ export function SentMessagesList({
                     <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground block mb-0.5">
                       YOU ASKED ANONYMOUSLY
                     </span>
-                    <p className="text-foreground font-medium leading-relaxed whitespace-pre-wrap">
+                    <p className="text-foreground font-medium leading-relaxed whitespace-pre-wrap break-words">
                       &ldquo;{msg.text}&rdquo;
                     </p>
                   </div>
@@ -235,7 +235,7 @@ export function SentMessagesList({
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-foreground font-medium leading-relaxed whitespace-pre-wrap pl-1 border-l-2 border-emerald-500/40">
+                      <p className="text-xs text-foreground font-medium leading-relaxed whitespace-pre-wrap break-words pl-1 border-l-2 border-emerald-500/40">
                         {msg.replyText}
                       </p>
                     </motion.div>

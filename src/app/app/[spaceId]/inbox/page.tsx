@@ -748,7 +748,7 @@ function InboxDashboardContent({
       </AnimatePresence>
 
       {/* 3-COLUMN DESKTOP COMPOSITION */}
-      <div className="flex-1 flex overflow-hidden h-screen">
+      <div className="flex-1 flex overflow-hidden h-screen pb-14 md:pb-0">
         {/* COLUMN 1: LEFT NAVIGATION SIDEBAR */}
         <motion.aside
           initial={{ opacity: 0, x: -20 }}
@@ -942,12 +942,12 @@ function InboxDashboardContent({
           inboxDisplayMode === "cards" ? (
             <div className="flex-1 flex flex-col bg-background overflow-y-auto">
               {/* Header Bar */}
-              <div className="p-4 border-b border-border/60 flex items-center justify-between sticky top-0 bg-background/80 backdrop-blur-md z-10">
-                <div className="flex items-center gap-3">
-                  <h2 className="text-lg font-bold tracking-tight text-foreground capitalize">
+              <div className="p-3 sm:p-4 border-b border-border/60 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sticky top-0 bg-background/80 backdrop-blur-md z-10">
+                <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto scrollbar-none max-w-full">
+                  <h2 className="text-base sm:text-lg font-bold tracking-tight text-foreground capitalize shrink-0">
                     {activeNav} Cards
                   </h2>
-                  <div className="flex items-center gap-1 text-[11px]">
+                  <div className="flex items-center gap-1 text-[11px] shrink-0">
                     <button
                       onClick={() => {
                         setSubFilter("all");
@@ -1013,7 +1013,7 @@ function InboxDashboardContent({
               </div>
 
               {/* Main Card Arena */}
-              <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 max-w-xl w-full mx-auto">
+              <div className="flex-1 flex flex-col items-center justify-center p-3 sm:p-6 md:p-8 max-w-xl w-full mx-auto">
                 {loading ? (
                   <div className="py-20 flex flex-col items-center justify-center gap-2">
                     <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
@@ -1072,7 +1072,7 @@ function InboxDashboardContent({
                           animate={{ opacity: 1, scale: 1, y: 0 }}
                           exit={{ opacity: 0, scale: 0.95, y: -10 }}
                           transition={{ duration: 0.2 }}
-                          className="w-full rounded-3xl bg-card border border-border/80 p-6 sm:p-8 shadow-xl relative overflow-hidden flex flex-col justify-between min-h-[300px]"
+                          className="w-full rounded-2xl sm:rounded-3xl bg-card border border-border/80 p-5 sm:p-8 shadow-xl relative overflow-hidden flex flex-col justify-between min-h-[260px] sm:min-h-[300px]"
                         >
                           {/* Ambient glow accent */}
                           <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-2xl pointer-events-none" />
@@ -1471,7 +1471,7 @@ function InboxDashboardContent({
           }`}
         >
           {selectedMessage ? (
-            <div className="flex-1 flex flex-col justify-between max-w-3xl w-full mx-auto p-4 sm:p-6 md:p-8">
+            <div className="flex-1 flex flex-col justify-between max-w-3xl w-full mx-auto p-3.5 sm:p-6 md:p-8 pb-20 md:pb-8">
               {/* Message Header & Action Toolbar */}
               <div className="space-y-4">
                 {/* Mobile Back Button */}

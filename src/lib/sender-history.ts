@@ -252,10 +252,35 @@ export async function checkMessageReply(item: SentMessageItem): Promise<SentMess
 
     const data = await res.json();
     if (data.status === "replied" && data.envelope) {
-      const decrypted = decryptWithSpace(
-        item.senderEncryptionPrivateKey,
-        data.envelope as EncryptedEnvelope
-      );
+      const envelopeToDecrypt: EncryptedEnvelope = {
+        version: data.envelope.version || 1,
+        ephemeralPublicKey: data.envelope.ephemeralPublicKey,
+        iv: data.envelope.iv,
+        ciphertext: data.envelope.ciphertext,
+        tag: data.envelope.tag,
+        context: data.envelope.context || item.conversationId || "",
+      };
+
+      let decrypted: string | null = null;
+      try {
+        decrypted = decryptWithSpace(
+          item.senderEncryptionPrivateKey,
+          envelopeToDecrypt
+        );
+      } catch {
+        // Fallback: try with empty context in case envelope was generated with context = ""
+        try {
+          decrypted = decryptWithSpace(
+            item.senderEncryptionPrivateKey,
+            { ...envelopeToDecrypt, context: "" }
+          );
+        } catch (decryptErr) {
+          console.error("Failed to decrypt reply with both contexts:", decryptErr);
+          return item;
+        }
+      }
+
+      if (!decrypted) return item;
 
       const updatedItem: SentMessageItem = {
         ...item,
@@ -281,21 +306,26 @@ export async function checkMessageReply(item: SentMessageItem): Promise<SentMess
 
 /**
  * Poll all pending sent messages (optionally for a handle) in parallel.
+ * Returns the complete list of sent messages after updates.
  */
 export async function checkAllPendingReplies(filterHandle?: string): Promise<SentMessageItem[]> {
-  const messages = getSentMessages(filterHandle);
-  const pending = messages.filter(
+  const allMessages = getSentMessages();
+  const cleanFilter = filterHandle ? filterHandle.trim().toLowerCase().replace(/^@/, "") : null;
+
+  const pending = allMessages.filter(
     (m) =>
       m.status === "waiting" &&
       m.conversationId &&
       m.returnCredential &&
-      m.senderEncryptionPrivateKey
+      m.senderEncryptionPrivateKey &&
+      (!cleanFilter || m.recipientHandle.toLowerCase() === cleanFilter)
   );
 
-  if (pending.length === 0) return messages;
+  if (pending.length > 0) {
+    await Promise.allSettled(pending.map((item) => checkMessageReply(item)));
+  }
 
-  await Promise.allSettled(pending.map((item) => checkMessageReply(item)));
-  return getSentMessages(filterHandle);
+  return getSentMessages();
 }
 
 /**

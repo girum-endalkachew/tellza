@@ -91,6 +91,7 @@ export async function POST(
         iv: reply.iv,
         ciphertext: reply.ciphertext,
         tag: reply.tag,
+        context: conversationId,
       },
       ownerSignature: reply.ownerSignature,
       ownerPublicSigningKey: conv.publicSigningKey,

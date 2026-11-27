@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, use, Suspense } from "react";
+import React, { useState, useEffect, use, Suspense, useCallback, useRef } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import { TellzaLogo } from "@/components/tellza-logo";
@@ -111,15 +111,42 @@ function PublicDropContent({
     return unsub;
   }, []);
 
-  const handleRefreshReplies = async () => {
+  const isPollingRef = useRef(false);
+  const handleRefreshReplies = useCallback(async () => {
+    if (isPollingRef.current) return;
+    isPollingRef.current = true;
     setIsPollingReplies(true);
     try {
       const updated = await checkAllPendingReplies(handle);
       setSentMessages(updated);
+    } catch (err) {
+      console.warn("Polling drop replies notice:", err);
     } finally {
       setIsPollingReplies(false);
+      isPollingRef.current = false;
     }
-  };
+  }, [handle]);
+
+  // Auto-check for replies while waiting (every 3.5 seconds)
+  useEffect(() => {
+    handleRefreshReplies();
+
+    const interval = setInterval(() => {
+      const currentList = getSentMessages();
+      const hasWaiting = currentList.some(
+        (m) =>
+          m.status === "waiting" &&
+          m.conversationId &&
+          m.returnCredential &&
+          m.senderEncryptionPrivateKey
+      );
+      if (hasWaiting) {
+        handleRefreshReplies();
+      }
+    }, 3500);
+
+    return () => clearInterval(interval);
+  }, [handleRefreshReplies]);
 
   // Load public drop details
   useEffect(() => {

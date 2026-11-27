@@ -90,7 +90,22 @@ function ReplyContent({
 
         // Decrypt reply client-side using sender's ephemeral private key
         try {
-          const text = decryptWithSpace(privKey.trim(), data.envelope as EncryptedEnvelope);
+          const env = data.envelope as EncryptedEnvelope;
+          const envelopeWithContext: EncryptedEnvelope = {
+            version: env.version || 1,
+            ephemeralPublicKey: env.ephemeralPublicKey,
+            iv: env.iv,
+            ciphertext: env.ciphertext,
+            tag: env.tag,
+            context: env.context || conversationId || "",
+          };
+
+          let text: string;
+          try {
+            text = decryptWithSpace(privKey.trim(), envelopeWithContext);
+          } catch {
+            text = decryptWithSpace(privKey.trim(), { ...envelopeWithContext, context: "" });
+          }
           setDecryptedReply(text);
         } catch {
           setErrorMessage(

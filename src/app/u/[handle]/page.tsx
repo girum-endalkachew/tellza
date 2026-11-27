@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, use, Suspense, useCallback } from "react";
+import React, { useEffect, useState, use, Suspense, useCallback, useRef } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -124,34 +124,44 @@ function PublicSpaceContent({
     return unsub;
   }, []);
 
-  // Poll for replies
+  // Poll for replies safely without re-render thrashing
+  const isPollingRef = useRef(false);
   const handleRefreshReplies = useCallback(async () => {
+    if (isPollingRef.current) return;
+    isPollingRef.current = true;
     setIsPollingReplies(true);
     try {
       const updated = await checkAllPendingReplies(handle);
       setSentMessages(updated);
+    } catch (err) {
+      console.warn("Polling replies notice:", err);
     } finally {
       setIsPollingReplies(false);
+      isPollingRef.current = false;
     }
   }, [handle]);
 
-  // Auto-check for replies while waiting (every 4 seconds)
+  // Auto-check for replies while waiting (every 3 seconds)
   useEffect(() => {
-    const hasWaiting = sentMessages.some(
-      (m) =>
-        m.status === "waiting" &&
-        m.conversationId &&
-        m.returnCredential &&
-        m.senderEncryptionPrivateKey
-    );
-    if (!hasWaiting) return;
-
+    // Initial silent check on mount
     handleRefreshReplies();
+
     const interval = setInterval(() => {
-      handleRefreshReplies();
-    }, 4000);
+      const currentList = getSentMessages();
+      const hasWaiting = currentList.some(
+        (m) =>
+          m.status === "waiting" &&
+          m.conversationId &&
+          m.returnCredential &&
+          m.senderEncryptionPrivateKey
+      );
+      if (hasWaiting) {
+        handleRefreshReplies();
+      }
+    }, 3000);
+
     return () => clearInterval(interval);
-  }, [sentMessages, handleRefreshReplies]);
+  }, [handleRefreshReplies]);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -258,37 +268,38 @@ function PublicSpaceContent({
   }
 
   return (
-    <div className="min-h-screen lg:h-screen lg:max-h-screen flex flex-col justify-between p-4 sm:p-5 lg:px-8 lg:py-5 max-w-6xl mx-auto w-full lg:overflow-hidden">
+    <div className="min-h-screen lg:h-screen lg:max-h-screen flex flex-col justify-between p-3.5 sm:p-5 lg:px-8 lg:py-5 max-w-6xl mx-auto w-full lg:overflow-hidden">
       {/* Header */}
-      <header className="flex items-center justify-between py-2 border-b border-border/40 shrink-0">
-        <div className="flex items-center">
-          <Link href="/" className="flex items-center gap-2">
-            <TellzaLogo size={38} showText textClassName="text-2xl font-bold tracking-tight" />
+      <header className="flex items-center justify-between py-2 border-b border-border/40 shrink-0 gap-2">
+        <div className="flex items-center min-w-0">
+          <Link href="/" className="flex items-center gap-2 shrink-0">
+            <TellzaLogo size={36} showText textClassName="text-xl sm:text-2xl font-bold tracking-tight" />
           </Link>
-          <span className="hidden md:inline-block text-xs text-muted-foreground font-normal ml-3.5 pl-3.5 border-l border-border/60">
+          <span className="hidden md:inline-block text-xs text-muted-foreground font-normal ml-3.5 pl-3.5 border-l border-border/60 truncate">
             A little honesty. A real connection.
           </span>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <Button
             onClick={() => setShowOutboxModal(true)}
             variant="outline"
             size="sm"
-            className="text-xs h-8 rounded-full border-border/80 bg-card/80 hover:bg-card text-foreground shadow-2xs flex items-center gap-1.5 cursor-pointer font-medium transition-colors"
+            className="text-xs h-8 px-2.5 sm:px-3 rounded-full border-border/80 bg-card/80 hover:bg-card text-foreground shadow-2xs flex items-center gap-1.5 cursor-pointer font-medium transition-colors"
           >
             <History className="w-3.5 h-3.5" />
-            <span>Sent {sentMessages.length > 0 && `(${sentMessages.length})`}</span>
+            <span className="hidden xs:inline">Sent</span>
+            {sentMessages.length > 0 && <span className="font-mono text-[10px]">({sentMessages.length})</span>}
           </Button>
 
           <Button
             onClick={() => setShowShareModal(true)}
             variant="outline"
             size="sm"
-            className="text-xs h-8 rounded-full border-border/80 bg-card/80 hover:bg-card text-foreground shadow-2xs flex items-center gap-1.5 cursor-pointer font-medium transition-colors"
+            className="text-xs h-8 px-2.5 sm:px-3 rounded-full border-border/80 bg-card/80 hover:bg-card text-foreground shadow-2xs flex items-center gap-1.5 cursor-pointer font-medium transition-colors"
           >
             <Share2 className="w-3.5 h-3.5" />
-            <span>Share</span>
+            <span className="hidden xs:inline">Share</span>
           </Button>
           <ThemeToggle />
         </div>
@@ -299,13 +310,13 @@ function PublicSpaceContent({
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="pt-3 pb-1 shrink-0"
+        className="pt-2 sm:pt-3 pb-1 shrink-0"
       >
         <div className="space-y-0.5">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
             Send a message to {space.displayName}
           </h1>
-          <p className="text-xs sm:text-sm font-mono text-muted-foreground">
+          <p className="text-xs sm:text-sm font-mono text-muted-foreground truncate">
             @{space.handle}
             {space.bio && <span className="font-sans ml-2 text-foreground/80">· {space.bio}</span>}
           </p>
@@ -406,7 +417,7 @@ function PublicSpaceContent({
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                     <span>Need inspiration? Pick a prompt:</span>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex overflow-x-auto scrollbar-none sm:flex-wrap gap-1.5 pb-1 sm:pb-0">
                     {[
                       "What song instantly reminds you of me?",
                       "What is my biggest green flag?",
@@ -416,7 +427,7 @@ function PublicSpaceContent({
                         key={promptText}
                         type="button"
                         onClick={() => setMessageText(promptText)}
-                        className="text-xs px-2.5 py-1 rounded-xl bg-secondary/80 hover:bg-secondary text-secondary-foreground border border-border/80 transition-colors cursor-pointer text-left truncate max-w-[260px]"
+                        className="text-xs px-2.5 py-1 rounded-xl bg-secondary/80 hover:bg-secondary text-secondary-foreground border border-border/80 transition-colors cursor-pointer text-left whitespace-nowrap sm:whitespace-normal shrink-0 sm:shrink max-w-[260px] truncate"
                       >
                         {promptText}
                       </button>
@@ -446,12 +457,12 @@ function PublicSpaceContent({
                 }
                 value={messageText}
                 onChange={(e) => setMessageText(e.target.value)}
-                className="w-full flex-1 min-h-[90px] max-h-[140px] p-3.5 rounded-2xl bg-input/40 border border-border text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none transition-all"
+                className="w-full flex-1 min-h-[85px] sm:min-h-[95px] max-h-[140px] p-3 sm:p-3.5 rounded-2xl bg-input/40 border border-border text-foreground placeholder:text-muted-foreground text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none transition-all"
               />
             </div>
 
             {/* Checkbox Row */}
-            <div className="flex items-center justify-between pt-1 shrink-0">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 shrink-0">
               <label
                 htmlFor="replyCheckbox"
                 className="text-xs font-medium text-foreground flex items-center gap-2 cursor-pointer select-none"
@@ -463,10 +474,10 @@ function PublicSpaceContent({
                   onChange={(e) => setRequestReply(e.target.checked)}
                   className="w-4 h-4 rounded border-border text-primary focus:ring-ring cursor-pointer accent-[#2b66ff]"
                 />
-                <span>Allow {space.displayName} to reply to this message</span>
+                <span className="text-[11px] sm:text-xs">Allow {space.displayName} to reply secretly</span>
               </label>
-              <span className="text-[11px] text-muted-foreground">
-                See reply on right
+              <span className="text-[10px] sm:text-[11px] text-muted-foreground hidden xs:inline">
+                Live reply on right
               </span>
             </div>
 
@@ -475,7 +486,7 @@ function PublicSpaceContent({
               <Button
                 type="submit"
                 disabled={!space.acceptsMessages || !messageText.trim() || isSubmitting}
-                className="w-full py-3.5 h-auto rounded-2xl bg-[#2b66ff] hover:bg-[#2055dc] text-white font-semibold text-sm shadow-md shadow-blue-500/15 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shrink-0"
+                className="w-full py-3 sm:py-3.5 h-auto rounded-2xl bg-[#2b66ff] hover:bg-[#2055dc] text-white font-semibold text-xs sm:text-sm shadow-md shadow-blue-500/15 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shrink-0"
               >
                 {isSubmitting ? (
                   <span>Sending secretly...</span>
@@ -495,7 +506,7 @@ function PublicSpaceContent({
           initial={{ opacity: 0, x: 15 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.35, delay: 0.1 }}
-          className="lg:col-span-5 flex flex-col surface-card rounded-3xl p-5 sm:p-6 border border-border/80 shadow-xl backdrop-blur-xl overflow-hidden min-h-[420px] lg:min-h-0"
+          className="lg:col-span-5 flex flex-col surface-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-border/80 shadow-xl backdrop-blur-xl overflow-hidden min-h-[340px] sm:min-h-[400px] lg:min-h-0"
         >
           <SentMessagesList
             messages={sentMessages}
