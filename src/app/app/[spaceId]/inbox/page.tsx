@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, use, useCallback, Suspense } from "react";
+import React, { useEffect, useState, use, useCallback, Suspense, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
@@ -8,6 +8,12 @@ import { useVault } from "@/lib/vault/vault-context";
 import { signCanonicalRequest } from "@/lib/crypto/keys";
 import { decryptWithSpace, encryptForSpace } from "@/lib/crypto/encryption";
 import type { EncryptedEnvelope } from "@/lib/crypto/types";
+import {
+  playNotificationChime,
+  showPushNotification,
+  updateTabBadge,
+} from "@/lib/notifications";
+import { NotificationSettingsPopover } from "@/components/notifications/notification-settings-popover";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { LinkKitModal } from "@/components/signature/link-kit-modal";
@@ -169,109 +175,172 @@ function InboxDashboardContent({
     }
   }, [currentIdentity, activeSpace?.spaceId, spaceId, switchSpace]);
 
-  const fetchAndDecryptInbox = useCallback(async () => {
-    if (!currentIdentity || !currentIdentity.signing.privateKey) {
-      setLoading(false);
+  // Real-time tracking refs & alert toast state
+  const previousMessageIdsRef = useRef<Set<string>>(new Set());
+  const isInitialLoadRef = useRef(true);
+  const [newMessageAlert, setNewMessageAlert] = useState<{
+    id: string;
+    text: string;
+  } | null>(null);
+
+  const fetchAndDecryptInbox = useCallback(
+    async (isSilent = false) => {
+      if (!currentIdentity || !currentIdentity.signing.privateKey) {
+        if (!isSilent) setLoading(false);
+        return;
+      }
+
+      try {
+        if (!isSilent) {
+          setLoading(true);
+          setError(null);
+        }
+
+        // 1. Request fresh challenge
+        const chalRes = await fetch("/api/auth/challenge", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ spaceId }),
+        });
+
+        if (!chalRes.ok) {
+          throw new Error("Failed to receive authentication challenge from server");
+        }
+        const { nonce, timestamp } = await chalRes.json();
+
+        // 2. Sign canonical authorization request
+        const payload = {
+          spaceId,
+          action: "READ_INBOX" as const,
+          nonce,
+          timestamp,
+        };
+        const signature = signCanonicalRequest(currentIdentity.signing.privateKey, payload);
+
+        // 3. Retrieve encrypted messages
+        const inboxRes = await fetch("/api/inbox/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ spaceId, signature, payload }),
+        });
+
+        if (!inboxRes.ok) {
+          const errData = await inboxRes.json().catch(() => ({}));
+          throw new Error(errData.error || "Failed to authenticate inbox access");
+        }
+
+        const { messages } = (await inboxRes.json()) as { messages: InboxMessageItem[] };
+
+        // 4. Decrypt client-side using owner's private encryption key
+        const decrypted = messages.map((msg) => {
+          try {
+            const text = decryptWithSpace(currentIdentity.encryption.privateKey, msg.envelope);
+            return { ...msg, decryptedText: text };
+          } catch {
+            return {
+              ...msg,
+              decryptionError: "Failed to authenticate or decrypt this message payload.",
+            };
+          }
+        });
+
+        // 5. Detect new messages for real-time chime & push notifications
+        if (!isInitialLoadRef.current) {
+          const newArrivals = decrypted.filter(
+            (m) => !previousMessageIdsRef.current.has(m.id)
+          );
+          if (newArrivals.length > 0) {
+            // Play crystal chime sound
+            playNotificationChime("chime");
+
+            const latest = newArrivals[0];
+            const snippet = latest.decryptedText
+              ? latest.decryptedText.slice(0, 80)
+              : "New anonymous message";
+
+            // Trigger desktop push notification
+            showPushNotification(
+              "Tellza • New Anonymous Message",
+              `"${snippet}"`,
+              () => {
+                setSelectedMessageId(latest.id);
+                setCardIndex(0);
+              }
+            );
+
+            // Trigger in-app toast
+            setNewMessageAlert({
+              id: latest.id,
+              text: snippet,
+            });
+            setTimeout(() => setNewMessageAlert(null), 6000);
+          }
+        } else {
+          isInitialLoadRef.current = false;
+        }
+
+        previousMessageIdsRef.current = new Set(decrypted.map((m) => m.id));
+        setMessagesList(decrypted);
+
+        // Extract unique sub-rooms / drops from messages and profile
+        const dropMap = new Map<string, { id: string; title: string; slug: string }>();
+        decrypted.forEach((m) => {
+          if (m.drop?.dropId) {
+            dropMap.set(m.drop.dropId, {
+              id: m.drop.dropId,
+              title: m.drop.title,
+              slug: m.drop.format || "room",
+            });
+          }
+        });
+        if (currentIdentity?.handle) {
+          fetch(`/api/u/${currentIdentity.handle}`)
+            .then((r) => r.json())
+            .then((pData) => {
+              if (pData?.activeDrops && Array.isArray(pData.activeDrops)) {
+                pData.activeDrops.forEach((d: { id: string; title: string; slug: string }) => {
+                  dropMap.set(d.id, { id: d.id, title: d.title, slug: d.slug });
+                });
+                setUserDrops(Array.from(dropMap.values()));
+              }
+            })
+            .catch(() => {});
+        }
+        setUserDrops(Array.from(dropMap.values()));
+
+        // Auto-select first message on desktop if none selected
+        if (decrypted.length > 0 && !selectedMessageId) {
+          setSelectedMessageId(decrypted[0].id);
+        }
+      } catch (err: unknown) {
+        if (!isSilent) {
+          setError(err instanceof Error ? err.message : "Failed to load inbox");
+        }
+      } finally {
+        if (!isSilent) {
+          setLoading(false);
+        }
+      }
+    },
+    [currentIdentity, spaceId, selectedMessageId]
+  );
+
+  // Live real-time polling every 5 seconds
+  useEffect(() => {
+    if (status !== "unlocked" || !currentIdentity?.signing.privateKey) {
+      if (status !== "loading") setLoading(false);
       return;
     }
 
-    try {
-      setLoading(true);
-      setError(null);
+    // Initial full fetch
+    fetchAndDecryptInbox(false);
 
-      // 1. Request fresh challenge
-      const chalRes = await fetch("/api/auth/challenge", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ spaceId }),
-      });
+    // Periodic silent sync
+    const interval = setInterval(() => {
+      fetchAndDecryptInbox(true);
+    }, 5000);
 
-      if (!chalRes.ok) {
-        throw new Error("Failed to receive authentication challenge from server");
-      }
-      const { nonce, timestamp } = await chalRes.json();
-
-      // 2. Sign canonical authorization request
-      const payload = {
-        spaceId,
-        action: "READ_INBOX" as const,
-        nonce,
-        timestamp,
-      };
-      const signature = signCanonicalRequest(currentIdentity.signing.privateKey, payload);
-
-      // 3. Retrieve encrypted messages
-      const inboxRes = await fetch("/api/inbox/messages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ spaceId, signature, payload }),
-      });
-
-      if (!inboxRes.ok) {
-        const errData = await inboxRes.json().catch(() => ({}));
-        throw new Error(errData.error || "Failed to authenticate inbox access");
-      }
-
-      const { messages } = (await inboxRes.json()) as { messages: InboxMessageItem[] };
-
-      // 4. Decrypt client-side using owner's private encryption key
-      const decrypted = messages.map((msg) => {
-        try {
-          const text = decryptWithSpace(currentIdentity.encryption.privateKey, msg.envelope);
-          return { ...msg, decryptedText: text };
-        } catch {
-          return {
-            ...msg,
-            decryptionError: "Failed to authenticate or decrypt this message payload.",
-          };
-        }
-      });
-
-      setMessagesList(decrypted);
-
-      // Extract unique sub-rooms / drops from messages and profile
-      const dropMap = new Map<string, { id: string; title: string; slug: string }>();
-      decrypted.forEach((m) => {
-        if (m.drop?.dropId) {
-          dropMap.set(m.drop.dropId, {
-            id: m.drop.dropId,
-            title: m.drop.title,
-            slug: m.drop.format || "room",
-          });
-        }
-      });
-      if (currentIdentity?.handle) {
-        fetch(`/api/u/${currentIdentity.handle}`)
-          .then((r) => r.json())
-          .then((pData) => {
-            if (pData?.activeDrops && Array.isArray(pData.activeDrops)) {
-              pData.activeDrops.forEach((d: { id: string; title: string; slug: string }) => {
-                dropMap.set(d.id, { id: d.id, title: d.title, slug: d.slug });
-              });
-              setUserDrops(Array.from(dropMap.values()));
-            }
-          })
-          .catch(() => {});
-      }
-      setUserDrops(Array.from(dropMap.values()));
-
-      // Auto-select first message on desktop if none selected
-      if (decrypted.length > 0 && !selectedMessageId) {
-        setSelectedMessageId(decrypted[0].id);
-      }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load inbox");
-    } finally {
-      setLoading(false);
-    }
-  }, [currentIdentity, spaceId, selectedMessageId]);
-
-  useEffect(() => {
-    if (status === "unlocked" && currentIdentity?.signing.privateKey) {
-      fetchAndDecryptInbox();
-    } else if (status !== "loading") {
-      setLoading(false);
-    }
+    return () => clearInterval(interval);
   }, [status, currentIdentity, fetchAndDecryptInbox]);
 
   const handleUnlock = async (e: React.FormEvent) => {
@@ -460,6 +529,12 @@ function InboxDashboardContent({
   const starredCount = messagesList.filter((m) => m.state.isStarred && !m.state.isArchived).length;
   const archivedCount = messagesList.filter((m) => m.state.isArchived).length;
 
+  // Dynamic browser tab title with unread badge count
+  useEffect(() => {
+    updateTabBadge(unreadCount, "Tellza • Inbox");
+    return () => updateTabBadge(0, "Tellza — Say it. Stay unknown.");
+  }, [unreadCount]);
+
   // View state: Space Loading or attempting recovery
   if (status === "loading" || (!currentIdentity && !hasAttemptedRefresh)) {
     return (
@@ -565,7 +640,29 @@ function InboxDashboardContent({
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
+    <div className="min-h-screen flex flex-col bg-background text-foreground relative">
+      {/* Floating New Message Arrival Toast */}
+      <AnimatePresence>
+        {newMessageAlert && (
+          <motion.div
+            initial={{ opacity: 0, y: -25, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -25, scale: 0.95 }}
+            onClick={() => {
+              setSelectedMessageId(newMessageAlert.id);
+              setInboxDisplayMode("cards");
+              setCardIndex(0);
+              setNewMessageAlert(null);
+            }}
+            className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-primary text-primary-foreground px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2.5 cursor-pointer text-xs font-semibold hover:opacity-95 transition-all border border-primary-foreground/20 backdrop-blur-md"
+          >
+            <Sparkles className="w-4 h-4 text-amber-300 animate-pulse" />
+            <span>New message: &ldquo;{newMessageAlert.text}&rdquo;</span>
+            <span className="underline ml-1">View</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* 3-COLUMN DESKTOP COMPOSITION */}
       <div className="flex-1 flex overflow-hidden h-screen">
         {/* COLUMN 1: LEFT NAVIGATION SIDEBAR */}
@@ -740,7 +837,10 @@ function InboxDashboardContent({
             </motion.button>
 
             <div className="flex items-center justify-between px-1 pt-1">
-              <ThemeToggle />
+              <div className="flex items-center gap-1.5">
+                <ThemeToggle />
+                <NotificationSettingsPopover unreadCount={unreadCount} />
+              </div>
               <button
                 type="button"
                 onClick={lockVault}
@@ -807,6 +907,7 @@ function InboxDashboardContent({
                 </div>
 
                 <div className="flex items-center gap-2">
+                  <NotificationSettingsPopover unreadCount={unreadCount} />
                   {/* Mode switcher */}
                   <div className="flex items-center gap-0.5 bg-secondary/60 p-0.5 rounded-lg border border-border/60">
                     <button
@@ -1133,6 +1234,10 @@ function InboxDashboardContent({
                           List
                         </button>
                       </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <NotificationSettingsPopover unreadCount={unreadCount} />
                     </div>
                     {/* Quick Tab Filters for Inbox */}
                     {activeNav === "inbox" && (
