@@ -2,12 +2,25 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 
 const ADMIN_COOKIE_NAME = "tellza_admin_session";
-const ADMIN_SECRET = process.env.ADMIN_SECRET || "Tellza#Vault_9xK2!Ops-2026";
+const ADMIN_SECRET = process.env.ADMIN_SECRET || "";
+
+/**
+ * Constant-time comparison between provided admin key and configured secret.
+ */
+export function verifyAdminKey(providedKey: string): boolean {
+  if (!ADMIN_SECRET || !providedKey) return false;
+  const a = crypto.createHash("sha256").update(providedKey.trim()).digest();
+  const b = crypto.createHash("sha256").update(ADMIN_SECRET).digest();
+  return crypto.timingSafeEqual(a, b);
+}
 
 /**
  * Generate a cryptographically signed session token for admin access.
  */
 export function generateAdminSessionToken(): string {
+  if (!ADMIN_SECRET) {
+    throw new Error("ADMIN_SECRET is not configured on the server");
+  }
   const payload = JSON.stringify({
     role: "admin",
     issuedAt: Date.now(),
@@ -25,7 +38,7 @@ export function generateAdminSessionToken(): string {
  * Validate an incoming admin session token.
  */
 export function verifyAdminSessionToken(token: string | null | undefined): boolean {
-  if (!token || !token.includes(".")) return false;
+  if (!ADMIN_SECRET || !token || !token.includes(".")) return false;
 
   const [encodedPayload, signature] = token.split(".");
   if (!encodedPayload || !signature) return false;
@@ -55,6 +68,8 @@ export function verifyAdminSessionToken(token: string | null | undefined): boole
  * Helper to check admin request authorization from cookies or Authorization header.
  */
 export function isAuthorizedAdmin(req: NextRequest): boolean {
+  if (!ADMIN_SECRET) return false;
+
   // Check cookie
   const cookieToken = req.cookies.get(ADMIN_COOKIE_NAME)?.value;
   if (verifyAdminSessionToken(cookieToken)) return true;
@@ -63,14 +78,14 @@ export function isAuthorizedAdmin(req: NextRequest): boolean {
   const authHeader = req.headers.get("authorization");
   if (authHeader?.startsWith("Bearer ")) {
     const bearerToken = authHeader.substring(7).trim();
-    if (bearerToken === ADMIN_SECRET || verifyAdminSessionToken(bearerToken)) {
+    if (verifyAdminKey(bearerToken) || verifyAdminSessionToken(bearerToken)) {
       return true;
     }
   }
 
   // Check x-admin-key header
   const customHeader = req.headers.get("x-admin-key");
-  if (customHeader && customHeader === ADMIN_SECRET) {
+  if (customHeader && verifyAdminKey(customHeader)) {
     return true;
   }
 

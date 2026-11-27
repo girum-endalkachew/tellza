@@ -18,6 +18,7 @@ import {
   Sliders,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ADMIN_API_PATH } from "@/lib/admin/constants";
 
 interface BlockedEntity {
   id: string;
@@ -51,7 +52,7 @@ export default function AdminSecurityPage() {
   const fetchSecurityData = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/security");
+      const res = await fetch(`${ADMIN_API_PATH}/security`);
       if (res.ok) {
         const data = await res.json();
         setBlockedEntities(data.blockedEntities || []);
@@ -75,7 +76,7 @@ export default function AdminSecurityPage() {
     setError(null);
 
     try {
-      const res = await fetch("/api/admin/security", {
+      const res = await fetch(`${ADMIN_API_PATH}/security`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -102,7 +103,7 @@ export default function AdminSecurityPage() {
 
   const handleDeleteBlock = async (id: string) => {
     try {
-      const res = await fetch(`/api/admin/security?id=${id}`, {
+      const res = await fetch(`${ADMIN_API_PATH}/security?id=${id}`, {
         method: "DELETE",
       });
       if (res.ok) {

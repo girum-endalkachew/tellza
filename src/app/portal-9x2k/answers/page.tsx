@@ -15,6 +15,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ADMIN_API_PATH } from "@/lib/admin/constants";
 
 interface AnswerItem {
   id: string;
@@ -36,7 +37,7 @@ export default function AdminAnswersPage() {
   const fetchAnswers = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/answers?filter=${filter}`);
+      const res = await fetch(`${ADMIN_API_PATH}/answers?filter=${filter}`);
       if (res.ok) {
         const data = await res.json();
         setAnswers(data.answers || []);
@@ -56,7 +57,7 @@ export default function AdminAnswersPage() {
     setUpdatingId(answer.id);
     try {
       const nextPublished = !answer.isPublished;
-      const res = await fetch("/api/admin/answers", {
+      const res = await fetch(`${ADMIN_API_PATH}/answers`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -84,7 +85,7 @@ export default function AdminAnswersPage() {
     }
     setUpdatingId(answerId);
     try {
-      const res = await fetch(`/api/admin/answers?id=${answerId}`, {
+      const res = await fetch(`${ADMIN_API_PATH}/answers?id=${answerId}`, {
         method: "DELETE",
       });
       if (res.ok) {

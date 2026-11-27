@@ -20,6 +20,7 @@ import {
   User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ADMIN_API_PATH } from "@/lib/admin/constants";
 import { useAdmin } from "@/components/admin/admin-context";
 
 interface AbuseReport {
@@ -49,7 +50,7 @@ export default function AdminReportsPage() {
       if (statusFilter !== "all") params.set("status", statusFilter);
       if (categoryFilter !== "all") params.set("category", categoryFilter);
 
-      const res = await fetch(`/api/admin/reports?${params.toString()}`);
+      const res = await fetch(`${ADMIN_API_PATH}/reports?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
         setReports(data.reports || []);
@@ -72,7 +73,7 @@ export default function AdminReportsPage() {
   ) => {
     setActionInProgress(reportId);
     try {
-      const res = await fetch("/api/admin/reports", {
+      const res = await fetch(`${ADMIN_API_PATH}/reports`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

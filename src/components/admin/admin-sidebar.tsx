@@ -7,6 +7,7 @@ import { useAdmin } from "./admin-context";
 import { motion, AnimatePresence } from "motion/react";
 import { TellzaLogo } from "@/components/tellza-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { ADMIN_ROUTE_PATH } from "@/lib/admin/constants";
 import {
   LayoutDashboard,
   Users,
@@ -39,19 +40,19 @@ const NAV_ITEMS: { category: string; items: NavItem[] }[] = [
     items: [
       {
         name: "Overview",
-        href: "/admin",
+        href: ADMIN_ROUTE_PATH,
         icon: LayoutDashboard,
         description: "Live stats & metrics",
       },
       {
         name: "Users & Spaces",
-        href: "/admin/spaces",
+        href: `${ADMIN_ROUTE_PATH}/spaces`,
         icon: Users,
         description: "Registered handles & spaces",
       },
       {
         name: "Public Q&A",
-        href: "/admin/answers",
+        href: `${ADMIN_ROUTE_PATH}/answers`,
         icon: MessageSquareQuote,
         description: "Answer cards moderation",
       },
@@ -62,20 +63,20 @@ const NAV_ITEMS: { category: string; items: NavItem[] }[] = [
     items: [
       {
         name: "Abuse Reports",
-        href: "/admin/reports",
+        href: `${ADMIN_ROUTE_PATH}/reports`,
         icon: ShieldAlert,
         badgeKey: "reports",
         description: "Triage & decrypted evidence",
       },
       {
         name: "Anti-Spam & Rules",
-        href: "/admin/security",
+        href: `${ADMIN_ROUTE_PATH}/security`,
         icon: Sliders,
         description: "IP blocks & rate limits",
       },
       {
         name: "Audit Trail",
-        href: "/admin/audit",
+        href: `${ADMIN_ROUTE_PATH}/audit`,
         icon: History,
         description: "Action history & logs",
       },
@@ -102,8 +103,8 @@ export function AdminSidebar() {
             <div className="space-y-1">
               {section.items.map((item) => {
                 const isActive =
-                  item.href === "/admin"
-                    ? pathname === "/admin"
+                  item.href === ADMIN_ROUTE_PATH
+                    ? pathname === ADMIN_ROUTE_PATH
                     : pathname.startsWith(item.href);
                 const Icon = item.icon;
 
@@ -253,7 +254,7 @@ export function AdminSidebar() {
       >
         {/* Brand Header */}
         <div className="h-16 border-b border-border/50 px-4 flex items-center justify-between overflow-hidden">
-          <Link href="/admin" className="flex items-center gap-2.5">
+          <Link href={ADMIN_ROUTE_PATH} className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-primary/20 via-primary/10 to-accent/20 border border-primary/25 flex items-center justify-center shrink-0 shadow-sm shadow-primary/10">
               <Shield className="w-4 h-4 text-primary" />
             </div>

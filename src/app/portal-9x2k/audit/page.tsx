@@ -14,6 +14,7 @@ import {
   Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ADMIN_API_PATH } from "@/lib/admin/constants";
 
 interface AuditLog {
   id: string;
@@ -34,7 +35,7 @@ export default function AdminAuditPage() {
   const fetchLogs = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/audit");
+      const res = await fetch(`${ADMIN_API_PATH}/audit`);
       if (res.ok) {
         const data = await res.json();
         setLogs(data.logs || []);

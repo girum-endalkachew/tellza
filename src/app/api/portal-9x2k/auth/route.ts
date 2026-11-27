@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   ADMIN_COOKIE_NAME,
-  ADMIN_SECRET,
   generateAdminSessionToken,
   isAuthorizedAdmin,
+  verifyAdminKey,
 } from "@/lib/admin/auth";
 import { logAdminAction } from "@/lib/admin/audit";
+import { redis } from "@/lib/services/redis";
 
 export async function GET(req: NextRequest) {
   const authorized = isAuthorizedAdmin(req);
@@ -17,6 +18,17 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+    const rateLimitKey = `admin_login_rate:${ip}`;
+    const rate = await redis.checkRateLimit(rateLimitKey, 5, 300); // 5 attempts per 5 min
+
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: `Too many failed attempts. Access locked for ${rate.resetInSeconds}s.` },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json();
     const { key } = body;
 
@@ -24,7 +36,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Access key is required" }, { status: 400 });
     }
 
-    if (key.trim() !== ADMIN_SECRET) {
+    if (!verifyAdminKey(key)) {
       return NextResponse.json({ error: "Invalid admin credentials" }, { status: 401 });
     }
 

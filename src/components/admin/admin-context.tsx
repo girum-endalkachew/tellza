@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { ADMIN_API_PATH } from "@/lib/admin/constants";
 
 interface AdminContextType {
   isAuthenticated: boolean;
@@ -42,12 +43,12 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
 
   const checkAuth = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/auth");
+      const res = await fetch(`${ADMIN_API_PATH}/auth`);
       const data = await res.json();
       setIsAuthenticated(Boolean(data.authenticated));
       if (data.authenticated) {
         // Fetch pending reports badge count
-        const statsRes = await fetch("/api/admin/stats");
+        const statsRes = await fetch(`${ADMIN_API_PATH}/stats`);
         if (statsRes.ok) {
           const statsData = await statsRes.json();
           setPendingReportsCount(statsData.metrics?.pendingReports || 0);
@@ -66,7 +67,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
 
   const login = async (key: string) => {
     try {
-      const res = await fetch("/api/admin/auth", {
+      const res = await fetch(`${ADMIN_API_PATH}/auth`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ key }),
@@ -88,7 +89,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
-      await fetch("/api/admin/auth", { method: "DELETE" });
+      await fetch(`${ADMIN_API_PATH}/auth`, { method: "DELETE" });
     } finally {
       setIsAuthenticated(false);
     }
@@ -96,7 +97,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
 
   const refreshStats = async () => {
     try {
-      const statsRes = await fetch("/api/admin/stats");
+      const statsRes = await fetch(`${ADMIN_API_PATH}/stats`);
       if (statsRes.ok) {
         const statsData = await statsRes.json();
         setPendingReportsCount(statsData.metrics?.pendingReports || 0);

@@ -22,6 +22,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ADMIN_API_PATH } from "@/lib/admin/constants";
 
 interface SpaceItem {
   id: string;
@@ -56,7 +57,7 @@ export default function AdminSpacesPage() {
       if (searchQuery) params.set("q", searchQuery);
       if (activeFilter !== "all") params.set("filter", activeFilter);
 
-      const res = await fetch(`/api/admin/spaces?${params.toString()}`);
+      const res = await fetch(`${ADMIN_API_PATH}/spaces?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
         setSpaces(data.spaces || []);
@@ -81,7 +82,7 @@ export default function AdminSpacesPage() {
     setUpdatingId(space.id);
     try {
       const nextSuspended = !space.isSuspended;
-      const res = await fetch("/api/admin/spaces", {
+      const res = await fetch(`${ADMIN_API_PATH}/spaces`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -110,7 +111,7 @@ export default function AdminSpacesPage() {
     setUpdatingId(space.id);
     try {
       const nextPaused = !space.isPaused;
-      const res = await fetch("/api/admin/spaces", {
+      const res = await fetch(`${ADMIN_API_PATH}/spaces`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -145,7 +146,7 @@ export default function AdminSpacesPage() {
     if (wipeConfirmText !== "DELETE ALL") return;
     setIsWiping(true);
     try {
-      const res = await fetch("/api/admin/spaces?all=true", {
+      const res = await fetch(`${ADMIN_API_PATH}/spaces?all=true`, {
         method: "DELETE",
       });
       if (res.ok) {
