@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { VaultProvider } from "@/lib/vault/vault-context";
+import { GlobalBroadcastBanner } from "@/components/global-broadcast-banner";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-plus-jakarta",
@@ -43,6 +44,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col font-sans bg-background text-foreground transition-colors duration-200">
         <ThemeProvider>
+          <GlobalBroadcastBanner />
           <VaultProvider>{children}</VaultProvider>
         </ThemeProvider>
       </body>

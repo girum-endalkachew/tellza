@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ADMIN_API_PATH } from "@/lib/admin/constants";
+import { CreatorInspectorDrawer } from "@/components/admin/creator-inspector-drawer";
 
 interface SpaceItem {
   id: string;
@@ -167,6 +168,24 @@ export default function AdminSpacesPage() {
       alert("Failed to wipe users");
     } finally {
       setIsWiping(false);
+    }
+  };
+
+  const handleDeleteSingleSpace = async (space: SpaceItem) => {
+    try {
+      const res = await fetch(`${ADMIN_API_PATH}/spaces?spaceId=${space.id}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setSpaces((prev) => prev.filter((s) => s.id !== space.id));
+        setSelectedSpace(null);
+      } else {
+        const d = await res.json().catch(() => ({}));
+        alert(d.error || "Failed to delete space");
+      }
+    } catch (err) {
+      console.error("Failed to delete space:", err);
+      alert("Failed to delete space");
     }
   };
 
@@ -446,111 +465,14 @@ export default function AdminSpacesPage() {
         )}
       </div>
 
-      {/* Space Details Modal */}
-      <AnimatePresence>
-        {selectedSpace && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-md">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="w-full max-w-lg bg-card border border-border rounded-3xl p-6 shadow-2xl space-y-6"
-            >
-              <div className="flex items-center justify-between pb-4 border-b border-border/50">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold text-base">
-                    {selectedSpace.handle ? selectedSpace.handle[0].toUpperCase() : "U"}
-                  </div>
-                  <div>
-                    <h3 className="text-base font-bold text-foreground">
-                      {selectedSpace.displayName || "Anonymous User"}
-                    </h3>
-                    <p className="text-xs text-muted-foreground font-mono">
-                      {selectedSpace.handle ? `@${selectedSpace.handle}` : "No public handle"}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setSelectedSpace(null)}
-                  className="p-1 rounded-lg text-muted-foreground hover:text-foreground text-sm font-bold"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <div className="space-y-4 font-mono text-xs">
-                <div>
-                  <label className="text-[10px] text-muted-foreground uppercase font-sans font-bold">
-                    Space Identifier
-                  </label>
-                  <p className="p-2.5 rounded-xl bg-secondary/50 border border-border/60 break-all select-all">
-                    {selectedSpace.id}
-                  </p>
-                </div>
-
-                <div>
-                  <label className="text-[10px] text-muted-foreground uppercase font-sans font-bold">
-                    Ed25519 Public Signing Key (Challenge Auth)
-                  </label>
-                  <p className="p-2.5 rounded-xl bg-secondary/50 border border-border/60 break-all select-all text-[11px]">
-                    {selectedSpace.publicSigningKey}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 font-sans">
-                  <div className="p-3 rounded-xl bg-secondary/40 border border-border/50">
-                    <span className="text-[10px] text-muted-foreground font-bold uppercase">
-                      Incoming Messages
-                    </span>
-                    <p className="text-lg font-bold text-foreground font-mono mt-0.5">
-                      {selectedSpace.messageCount}
-                    </p>
-                  </div>
-
-                  <div className="p-3 rounded-xl bg-secondary/40 border border-border/50">
-                    <span className="text-[10px] text-muted-foreground font-bold uppercase">
-                      Abuse Reports
-                    </span>
-                    <p className="text-lg font-bold text-rose-500 font-mono mt-0.5">
-                      {selectedSpace.reportCount}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-border/50 flex items-center justify-between">
-                <Button
-                  variant={selectedSpace.isSuspended ? "default" : "destructive"}
-                  size="sm"
-                  onClick={() => handleToggleSuspension(selectedSpace)}
-                  className="rounded-xl text-xs gap-1.5"
-                >
-                  {selectedSpace.isSuspended ? (
-                    <>
-                      <UserCheck className="w-3.5 h-3.5" />
-                      <span>Lift Suspension</span>
-                    </>
-                  ) : (
-                    <>
-                      <Ban className="w-3.5 h-3.5" />
-                      <span>Suspend Space</span>
-                    </>
-                  )}
-                </Button>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setSelectedSpace(null)}
-                  className="rounded-xl text-xs"
-                >
-                  Close
-                </Button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      {/* Creator Inspector Drawer */}
+      <CreatorInspectorDrawer
+        creator={selectedSpace}
+        onClose={() => setSelectedSpace(null)}
+        onToggleSuspension={handleToggleSuspension}
+        onTogglePause={handleTogglePause}
+        onDeleteSpace={handleDeleteSingleSpace}
+      />
 
       {/* Delete All Users Confirmation Modal */}
       <AnimatePresence>

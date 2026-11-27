@@ -20,9 +20,27 @@ import {
   Search,
   Trash2,
   AlertTriangle,
+  Radio,
+  Power,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ADMIN_ROUTE_PATH, ADMIN_API_PATH } from "@/lib/admin/constants";
+import {
+  TelemetryPulseChart,
+  CryptographicGauges,
+  CreatorLeaderboard,
+  type TimeSeriesPoint,
+  type CreatorLeaderboardItem,
+} from "@/components/admin/admin-charts";
+import { SystemControlsWidget } from "@/components/admin/system-controls-widget";
+import {
+  CreatorInspectorDrawer,
+  type CreatorDetails,
+} from "@/components/admin/creator-inspector-drawer";
+import type {
+  SystemControlsState,
+  BroadcastAnnouncement,
+} from "@/lib/admin/system-controls";
 
 interface AdminStats {
   metrics: {
@@ -39,9 +57,14 @@ interface AdminStats {
   };
   charts: {
     registrationTrend: Array<{ date: string; count: number }>;
+    timeSeries?: TimeSeriesPoint[];
   };
+  leaderboard?: CreatorLeaderboardItem[];
+  controls: SystemControlsState;
+  broadcast: BroadcastAnnouncement;
   system: {
     postgres: string;
+    dbLatencyMs?: number;
     redisHealth: string;
     cryptoIntegrity: string;
     encryptionMode: string;
@@ -53,6 +76,9 @@ export default function AdminOverviewPage() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Inspector Drawer state
+  const [inspectingCreator, setInspectingCreator] = useState<CreatorDetails | null>(null);
 
   // Wipe All Users state
   const [showWipeModal, setShowWipeModal] = useState(false);
@@ -102,9 +128,65 @@ export default function AdminOverviewPage() {
     }
   };
 
+  const handleToggleSuspension = async (creator: CreatorDetails) => {
+    try {
+      const nextSuspended = !creator.isSuspended;
+      const res = await fetch(`${ADMIN_API_PATH}/spaces`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          spaceId: creator.id,
+          isSuspended: nextSuspended,
+          reason: nextSuspended ? "Admin safety suspension" : "Admin suspension lifted",
+        }),
+      });
+      if (res.ok) {
+        setInspectingCreator((prev) => (prev ? { ...prev, isSuspended: nextSuspended } : null));
+        await fetchStats();
+      }
+    } catch (err) {
+      console.error("Failed to toggle suspension:", err);
+    }
+  };
+
+  const handleTogglePause = async (creator: CreatorDetails) => {
+    try {
+      const nextPaused = !creator.isPaused;
+      const res = await fetch(`${ADMIN_API_PATH}/spaces`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          spaceId: creator.id,
+          isPaused: nextPaused,
+          reason: nextPaused ? "Admin paused space" : "Admin unpaused space",
+        }),
+      });
+      if (res.ok) {
+        setInspectingCreator((prev) => (prev ? { ...prev, isPaused: nextPaused } : null));
+        await fetchStats();
+      }
+    } catch (err) {
+      console.error("Failed to toggle pause:", err);
+    }
+  };
+
+  const handleDeleteSpace = async (creator: CreatorDetails) => {
+    try {
+      const res = await fetch(`${ADMIN_API_PATH}/spaces?spaceId=${creator.id}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setInspectingCreator(null);
+        await fetchStats();
+      }
+    } catch (err) {
+      console.error("Failed to delete space:", err);
+    }
+  };
+
   useEffect(() => {
     fetchStats();
-    const interval = setInterval(fetchStats, 30000); // Poll every 30s
+    const interval = setInterval(fetchStats, 30000); // 30s live poll
     return () => clearInterval(interval);
   }, []);
 
@@ -117,13 +199,13 @@ export default function AdminOverviewPage() {
     hidden: { opacity: 0 },
     show: {
       opacity: 1,
-      transition: { staggerChildren: 0.08 },
+      transition: { staggerChildren: 0.06 },
     },
   };
 
   const cardVariants = {
-    hidden: { opacity: 0, y: 16 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" as const } },
+    hidden: { opacity: 0, y: 14 },
+    show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: "easeOut" as const } },
   };
 
   return (
@@ -133,14 +215,15 @@ export default function AdminOverviewPage() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-[11px] font-mono tracking-wider text-primary font-bold uppercase">
-              Operations Telemetry
+              Operations Telemetry & Command Center
             </span>
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
           </div>
           <h1 className="text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
             Platform Command Center
           </h1>
           <p className="text-xs lg:text-sm text-muted-foreground mt-0.5">
-            Real-time user volume, cryptographic envelope traffic & safety telemetry.
+            Zero-knowledge traffic flow, interactive analytics, kill-switches & creator controls.
           </p>
         </div>
 
@@ -220,7 +303,7 @@ export default function AdminOverviewPage() {
         >
           <div className="flex items-center justify-between text-muted-foreground mb-3">
             <span className="text-xs font-semibold uppercase tracking-wider">Messages Relayed</span>
-            <div className="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-500 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
               <Mail className="w-4 h-4" />
             </div>
           </div>
@@ -311,272 +394,169 @@ export default function AdminOverviewPage() {
         </motion.div>
       </motion.div>
 
-      {/* Middle Section: Growth Chart + System Health HUD */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* User Growth & Registration Trend (2 cols) */}
-        <div className="lg:col-span-2 p-6 rounded-3xl bg-card/70 backdrop-blur-xl border border-border/70 shadow-sm flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="text-base font-bold text-foreground">User Growth & Spaces</h3>
-                <p className="text-xs text-muted-foreground">
-                  New cryptographic inbox spaces created in the last 7 days.
-                </p>
-              </div>
-              <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-secondary/80 text-foreground border border-border/50">
-                Last 7 Days
-              </span>
-            </div>
+      {/* Interactive Telemetry Pulse Chart */}
+      <TelemetryPulseChart
+        data={stats?.charts.timeSeries || []}
+        onInspectCreator={(handle) => {
+          const match = stats?.leaderboard?.find((c) => c.handle === handle);
+          if (match) setInspectingCreator(match);
+        }}
+      />
 
-            {/* Sparkline / Bar visualization */}
-            <div className="h-44 w-full flex items-end gap-3 pt-8 pb-2 px-2 border-b border-border/40">
-              {stats?.charts.registrationTrend && stats.charts.registrationTrend.length > 0 ? (
-                stats.charts.registrationTrend.map((item, idx) => {
-                  const maxCount = Math.max(
-                    ...stats.charts.registrationTrend.map((t) => t.count),
-                    1
-                  );
-                  const heightPercent = Math.max((item.count / maxCount) * 100, 15);
+      {/* Emergency Controls & System Announcement Dispatcher */}
+      {stats?.controls && stats?.broadcast && (
+        <SystemControlsWidget
+          controls={stats.controls}
+          broadcast={stats.broadcast}
+          onControlsUpdated={(next) =>
+            setStats((prev) => (prev ? { ...prev, controls: next } : null))
+          }
+          onBroadcastUpdated={(next) =>
+            setStats((prev) => (prev ? { ...prev, broadcast: next } : null))
+          }
+        />
+      )}
 
-                  return (
-                    <div
-                      key={idx}
-                      className="flex-1 flex flex-col items-center gap-2 group relative h-full justify-end"
-                    >
-                      {/* Tooltip on hover */}
-                      <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-8 px-2 py-0.5 rounded bg-popover text-popover-foreground text-[10px] font-mono shadow-md border border-border whitespace-nowrap z-10 pointer-events-none">
-                        {item.count} users ({item.date})
-                      </div>
+      {/* Leaderboard & Cryptographic Gauges Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Top Creator Leaderboard */}
+        <CreatorLeaderboard
+          creators={stats?.leaderboard || []}
+          onInspect={(c) => setInspectingCreator(c)}
+        />
 
-                      <motion.div
-                        initial={{ height: 0 }}
-                        animate={{ height: `${heightPercent}%` }}
-                        transition={{ duration: 0.5, delay: idx * 0.05 }}
-                        className="w-full max-w-[42px] rounded-t-xl bg-gradient-to-t from-primary/70 to-accent hover:from-primary hover:to-sky-400 transition-all shadow-sm"
-                      />
-                      <span className="text-[10px] text-muted-foreground font-mono truncate w-full text-center">
-                        {item.date.slice(5)}
-                      </span>
-                    </div>
-                  );
-                })
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground font-mono">
-                  No new registrations in 7d range.
+        {/* Cryptographic & Infrastructure Health */}
+        <div className="space-y-4">
+          <CryptographicGauges
+            cryptoMode={stats?.system.encryptionMode || "X25519-AES256GCM (HPKE)"}
+            redisHealth={stats?.system.redisHealth || "connected"}
+            dbLatencyMs={stats?.system.dbLatencyMs}
+            totalMessages={stats?.metrics.totalMessages || 0}
+          />
+
+          {/* Quick Operations Navigation */}
+          <div className="rounded-2xl border border-border/60 bg-card/70 backdrop-blur-xl p-5 shadow-sm space-y-3">
+            <h3 className="text-sm font-semibold text-foreground tracking-tight">
+              Operational Safety Shortcuts
+            </h3>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <Link
+                href={`${ADMIN_ROUTE_PATH}/spaces`}
+                className="p-3 rounded-xl border border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors flex items-center justify-between"
+              >
+                <div>
+                  <span className="font-semibold text-foreground block">User Management</span>
+                  <span className="text-[11px] text-muted-foreground">Directory & badges</span>
                 </div>
-              )}
-            </div>
-          </div>
-
-          <div className="pt-4 flex items-center justify-between text-xs text-muted-foreground">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm bg-primary" />
-                <span>Spaces Registered</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm bg-accent" />
-                <span>Key Challenges Solved</span>
-              </div>
-            </div>
-            <Link
-              href={`${ADMIN_ROUTE_PATH}/spaces`}
-              className="text-primary hover:underline text-xs font-medium flex items-center gap-1"
-            >
-              <span>Explore User Directory</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
-
-        {/* System Health HUD (1 col) */}
-        <div className="p-6 rounded-3xl bg-card/70 backdrop-blur-xl border border-border/70 shadow-sm flex flex-col justify-between space-y-6">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-bold text-foreground flex items-center gap-2">
-                <Activity className="w-4 h-4 text-emerald-500" />
-                <span>Engine Diagnostics</span>
-              </h3>
-              <span className="text-[10px] font-mono text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                OPTIMAL
-              </span>
-            </div>
-
-            <div className="space-y-3.5">
-              {/* Postgres Status */}
-              <div className="flex items-center justify-between p-3 rounded-2xl bg-secondary/40 border border-border/50">
-                <div className="flex items-center gap-2.5">
-                  <Server className="w-4 h-4 text-primary" />
-                  <div>
-                    <p className="text-xs font-semibold text-foreground">PostgreSQL Cluster</p>
-                    <p className="text-[10px] text-muted-foreground font-mono">Drizzle ORM Pooled</p>
-                  </div>
+                <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
+              </Link>
+              <Link
+                href={`${ADMIN_ROUTE_PATH}/security`}
+                className="p-3 rounded-xl border border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors flex items-center justify-between"
+              >
+                <div>
+                  <span className="font-semibold text-foreground block">Firewall & IPs</span>
+                  <span className="text-[11px] text-muted-foreground">Block entity rules</span>
                 </div>
-                <span className="text-[11px] font-mono text-emerald-500 font-bold">Connected</span>
-              </div>
-
-              {/* Redis / Memory Status */}
-              <div className="flex items-center justify-between p-3 rounded-2xl bg-secondary/40 border border-border/50">
-                <div className="flex items-center gap-2.5">
-                  <Activity className="w-4 h-4 text-accent" />
-                  <div>
-                    <p className="text-xs font-semibold text-foreground">Rate Limiter / Cache</p>
-                    <p className="text-[10px] text-muted-foreground font-mono">
-                      {stats?.system.redisHealth === "connected"
-                        ? "Active Redis Node"
-                        : "Failover In-Memory"}
-                    </p>
-                  </div>
+                <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
+              </Link>
+              <Link
+                href={`${ADMIN_ROUTE_PATH}/reports`}
+                className="p-3 rounded-xl border border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors flex items-center justify-between"
+              >
+                <div>
+                  <span className="font-semibold text-foreground block">Abuse Queue</span>
+                  <span className="text-[11px] text-muted-foreground">Decrypted reports</span>
                 </div>
-                <span className="text-[11px] font-mono text-emerald-500 font-bold">Online</span>
-              </div>
-
-              {/* Zero-Knowledge Envelope Integrity */}
-              <div className="flex items-center justify-between p-3 rounded-2xl bg-secondary/40 border border-border/50">
-                <div className="flex items-center gap-2.5">
-                  <Key className="w-4 h-4 text-purple-500" />
-                  <div>
-                    <p className="text-xs font-semibold text-foreground">Cryptographic Envelopes</p>
-                    <p className="text-[10px] text-muted-foreground font-mono">
-                      Ed25519 & X25519 Verified
-                    </p>
-                  </div>
+                <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
+              </Link>
+              <Link
+                href={`${ADMIN_ROUTE_PATH}/audit`}
+                className="p-3 rounded-xl border border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors flex items-center justify-between"
+              >
+                <div>
+                  <span className="font-semibold text-foreground block">Audit History</span>
+                  <span className="text-[11px] text-muted-foreground">Forensic action logs</span>
                 </div>
-                <span className="text-[11px] font-mono text-emerald-500 font-bold">Zero-Plaintext</span>
-              </div>
+                <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
+              </Link>
             </div>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-primary/5 border border-primary/15 flex items-center justify-between">
-            <div className="flex flex-wrap items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
-              <span className="text-xs text-foreground font-medium">Anti-Tamper Audit</span>
-            </div>
-            <Link
-              href={`${ADMIN_ROUTE_PATH}/audit`}
-              className="text-xs font-mono text-primary font-bold hover:underline"
-            >
-              {stats?.metrics.totalAuditLogs || 0} Actions
-            </Link>
           </div>
         </div>
       </div>
 
-      {/* Quick Ops Navigation Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Link
-          href={`${ADMIN_ROUTE_PATH}/reports`}
-          className="p-5 rounded-2xl bg-card/60 border border-border/70 hover:border-rose-500/40 hover:bg-rose-500/5 transition-all group flex items-center justify-between"
-        >
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <ShieldAlert className="w-4 h-4 text-rose-500" />
-              <h4 className="text-sm font-bold text-foreground">Triage Reports</h4>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Review flagged spaces, decrypt evidence snippets & take action.
-            </p>
-          </div>
-          <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-rose-500 transition-colors" />
-        </Link>
+      {/* Creator Inspector Drawer */}
+      <CreatorInspectorDrawer
+        creator={inspectingCreator}
+        onClose={() => setInspectingCreator(null)}
+        onToggleSuspension={handleToggleSuspension}
+        onTogglePause={handleTogglePause}
+        onDeleteSpace={handleDeleteSpace}
+      />
 
-        <Link
-          href={`${ADMIN_ROUTE_PATH}/spaces`}
-          className="p-5 rounded-2xl bg-card/60 border border-border/70 hover:border-primary/40 hover:bg-primary/5 transition-all group flex items-center justify-between"
-        >
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <Users className="w-4 h-4 text-primary" />
-              <h4 className="text-sm font-bold text-foreground">Manage Spaces</h4>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Inspect user handles, suspend bad actors or inspect message velocity.
-            </p>
-          </div>
-          <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
-        </Link>
-
-        <Link
-          href={`${ADMIN_ROUTE_PATH}/security`}
-          className="p-5 rounded-2xl bg-card/60 border border-border/70 hover:border-sky-500/40 hover:bg-sky-500/5 transition-all group flex items-center justify-between"
-        >
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-sky-500" />
-              <h4 className="text-sm font-bold text-foreground">Anti-Spam Shield</h4>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Configure IP blocklists, handle squatter rules & rate limits.
-            </p>
-          </div>
-          <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-sky-500 transition-colors" />
-        </Link>
-      </div>
-
-      {/* Wipe All Users Safety Modal */}
+      {/* Delete All Users Confirmation Modal */}
       <AnimatePresence>
         {showWipeModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-md bg-card border border-rose-500/30 rounded-2xl p-6 shadow-2xl space-y-4"
+              className="bg-card border border-destructive/40 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4"
             >
-              <div className="w-12 h-12 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto">
-                <AlertTriangle className="w-6 h-6" />
+              <div className="flex items-center gap-3 text-rose-500">
+                <div className="p-2.5 rounded-2xl bg-rose-500/10 border border-rose-500/20">
+                  <Trash2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-foreground">Wipe All Users from Supabase?</h3>
+                  <p className="text-xs text-muted-foreground">Permanent destructive action</p>
+                </div>
               </div>
 
-              <div className="text-center space-y-1">
-                <h3 className="text-lg font-bold text-foreground">
-                  Permanently Delete All Users?
-                </h3>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  This will purge <strong className="text-rose-500">all user spaces, public profiles, and encrypted messages</strong> from Supabase PostgreSQL. This action cannot be undone.
-                </p>
-              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                This will delete <strong className="text-foreground">all spaces, user handles, encrypted messages, conversations, and drops</strong> directly from your Supabase database.
+              </p>
 
               {wipeSuccessMsg ? (
-                <div className="p-3 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 text-xs rounded-xl text-center font-semibold">
+                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-xs">
                   {wipeSuccessMsg}
                 </div>
               ) : (
-                <div className="space-y-3 pt-2">
-                  <p className="text-[11px] text-muted-foreground font-medium">
-                    Type <span className="font-mono font-bold text-rose-500 select-all">DELETE ALL</span> to confirm:
-                  </p>
+                <div className="space-y-2">
+                  <label className="text-[11px] font-mono text-muted-foreground block">
+                    Type <strong className="text-rose-500">DELETE ALL</strong> to confirm:
+                  </label>
                   <input
                     type="text"
                     value={wipeConfirmText}
                     onChange={(e) => setWipeConfirmText(e.target.value)}
                     placeholder="DELETE ALL"
-                    className="w-full px-3 py-2 text-xs font-mono rounded-xl bg-input/50 border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500"
+                    className="w-full px-3.5 py-2 rounded-xl bg-secondary/60 border border-border text-foreground text-xs font-mono focus:outline-none focus:ring-2 focus:ring-rose-500"
                   />
-
-                  <div className="flex items-center gap-2 pt-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        setShowWipeModal(false);
-                        setWipeConfirmText("");
-                      }}
-                      className="flex-1 text-xs rounded-xl"
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      disabled={wipeConfirmText !== "DELETE ALL" || isWiping}
-                      onClick={handleWipeAllUsers}
-                      className="flex-1 text-xs rounded-xl bg-rose-600 hover:bg-rose-700 text-white cursor-pointer"
-                    >
-                      {isWiping ? "Purging..." : "Confirm & Delete All"}
-                    </Button>
-                  </div>
                 </div>
               )}
+
+              <div className="pt-2 flex items-center justify-end gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={isWiping}
+                  onClick={() => setShowWipeModal(false)}
+                  className="rounded-xl text-xs"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  disabled={wipeConfirmText !== "DELETE ALL" || isWiping}
+                  onClick={handleWipeAllUsers}
+                  className="rounded-xl text-xs bg-rose-500 hover:bg-rose-600 text-white"
+                >
+                  {isWiping ? "Deleting..." : "Permanently Delete All"}
+                </Button>
+              </div>
             </motion.div>
           </div>
         )}

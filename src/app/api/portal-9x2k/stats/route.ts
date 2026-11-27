@@ -10,17 +10,23 @@ import {
   conversations,
   adminAuditLogs,
 } from "@/db/schema";
-import { sql, eq, gte } from "drizzle-orm";
+import { sql, eq, gte, desc } from "drizzle-orm";
 import { getRedisService } from "@/lib/services/redis";
+import {
+  getSystemControls,
+  getBroadcastAnnouncement,
+} from "@/lib/admin/system-controls";
 
 export async function GET(req: NextRequest) {
   const unauthorized = requireAdmin(req);
   if (unauthorized) return unauthorized;
 
+  const startTime = Date.now();
+
   try {
     const now = new Date();
     const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const fourteenDaysAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
 
     // Run parallel aggregates
     const [
@@ -35,6 +41,11 @@ export async function GET(req: NextRequest) {
       [totalConversationsRes],
       [recentAuditsCountRes],
       dailySpacesTrend,
+      dailyMessagesTrend,
+      dailyAnswersTrend,
+      topCreatorsRes,
+      controls,
+      broadcast,
     ] = await Promise.all([
       db.select({ count: sql<number>`count(*)::int` }).from(spaces),
       db
@@ -58,17 +69,93 @@ export async function GET(req: NextRequest) {
       db.select({ count: sql<number>`count(*)::int` }).from(abuseReports),
       db.select({ count: sql<number>`count(*)::int` }).from(conversations),
       db.select({ count: sql<number>`count(*)::int` }).from(adminAuditLogs),
-      // 7-day registration trend
+
+      // 14-day spaces trend
       db
         .select({
           date: sql<string>`to_char(date_trunc('day', ${spaces.createdAt}), 'YYYY-MM-DD')`,
           count: sql<number>`count(*)::int`,
         })
         .from(spaces)
-        .where(gte(spaces.createdAt, sevenDaysAgo))
+        .where(gte(spaces.createdAt, fourteenDaysAgo))
         .groupBy(sql`date_trunc('day', ${spaces.createdAt})`)
         .orderBy(sql`date_trunc('day', ${spaces.createdAt}) ASC`),
+
+      // 14-day messages trend
+      db
+        .select({
+          date: sql<string>`to_char(date_trunc('day', ${messages.createdAt}), 'YYYY-MM-DD')`,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(messages)
+        .where(gte(messages.createdAt, fourteenDaysAgo))
+        .groupBy(sql`date_trunc('day', ${messages.createdAt})`)
+        .orderBy(sql`date_trunc('day', ${messages.createdAt}) ASC`),
+
+      // 14-day answers trend
+      db
+        .select({
+          date: sql<string>`to_char(date_trunc('day', ${publishedAnswers.publishedAt}), 'YYYY-MM-DD')`,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(publishedAnswers)
+        .where(gte(publishedAnswers.publishedAt, fourteenDaysAgo))
+        .groupBy(sql`date_trunc('day', ${publishedAnswers.publishedAt})`)
+        .orderBy(sql`date_trunc('day', ${publishedAnswers.publishedAt}) ASC`),
+
+      // Top Creators Leaderboard (ordered by total messages)
+      db
+        .select({
+          id: spaces.id,
+          handle: publicProfiles.handle,
+          displayName: publicProfiles.displayName,
+          theme: publicProfiles.theme,
+          isPaused: spaces.isPaused,
+          isSuspended: spaces.isSuspended,
+          createdAt: spaces.createdAt,
+          messageCount: sql<number>`(SELECT count(*)::int FROM messages WHERE messages.space_id = ${spaces.id})`,
+          answerCount: sql<number>`(SELECT count(*)::int FROM published_answers WHERE published_answers.space_id = ${spaces.id})`,
+        })
+        .from(spaces)
+        .leftJoin(publicProfiles, eq(spaces.id, publicProfiles.spaceId))
+        .orderBy(sql`(SELECT count(*)::int FROM messages WHERE messages.space_id = ${spaces.id}) DESC`)
+        .limit(6),
+
+      getSystemControls(),
+      getBroadcastAnnouncement(),
     ]);
+
+    // Build unified 14-day time series matrix
+    const dateMap = new Map<
+      string,
+      { date: string; label: string; spaces: number; messages: number; answers: number }
+    >();
+
+    // Seed last 14 days so there are no holes in chart
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+      const iso = d.toISOString().split("T")[0];
+      const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const label = `${monthNames[d.getMonth()]} ${d.getDate()}`;
+      dateMap.set(iso, { date: iso, label, spaces: 0, messages: 0, answers: 0 });
+    }
+
+    dailySpacesTrend.forEach((item) => {
+      const entry = dateMap.get(item.date);
+      if (entry) entry.spaces = item.count;
+    });
+
+    dailyMessagesTrend.forEach((item) => {
+      const entry = dateMap.get(item.date);
+      if (entry) entry.messages = item.count;
+    });
+
+    dailyAnswersTrend.forEach((item) => {
+      const entry = dateMap.get(item.date);
+      if (entry) entry.answers = item.count;
+    });
+
+    const timeSeries = Array.from(dateMap.values());
 
     // Check Redis adapter status
     let redisHealth = "connected";
@@ -76,8 +163,23 @@ export async function GET(req: NextRequest) {
       const redis = getRedisService();
       await redis.get("health:ping");
     } catch {
-      redisHealth = "degraded";
+      redisHealth = "in-memory (dev)";
     }
+
+    // Leaderboard post-processing with response conversion rates
+    const leaderboard = topCreatorsRes.map((c) => {
+      const msgs = c.messageCount || 0;
+      const ans = c.answerCount || 0;
+      const rate = msgs > 0 ? Math.min(100, Math.round((ans / msgs) * 100)) : 0;
+      return {
+        ...c,
+        messageCount: msgs,
+        answerCount: ans,
+        responseRate: rate,
+      };
+    });
+
+    const dbLatencyMs = Date.now() - startTime;
 
     return NextResponse.json({
       metrics: {
@@ -94,12 +196,17 @@ export async function GET(req: NextRequest) {
       },
       charts: {
         registrationTrend: dailySpacesTrend,
+        timeSeries,
       },
+      leaderboard,
+      controls,
+      broadcast,
       system: {
         postgres: "healthy",
+        dbLatencyMs,
         redisHealth,
         cryptoIntegrity: "verified",
-        encryptionMode: "X25519-AES256GCM",
+        encryptionMode: "X25519-AES256GCM (HPKE)",
         serverTime: now.toISOString(),
       },
     });
