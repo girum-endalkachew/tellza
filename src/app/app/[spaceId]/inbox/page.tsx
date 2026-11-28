@@ -794,6 +794,7 @@ function InboxDashboardContent({
 
             {/* Current Space Identity Pill */}
             <motion.div
+              data-tour="identity"
               whileHover={{ scale: 1.01, borderColor: "var(--primary)" }}
               transition={{ duration: 0.2 }}
               className="p-3 rounded-xl bg-secondary/40 border border-border/60 space-y-1 cursor-default transition-colors"
@@ -841,6 +842,7 @@ function InboxDashboardContent({
                 return (
                   <button
                     key={item.id}
+                    data-tour={item.id}
                     type="button"
                     onClick={() => {
                       if (item.id === "inbox") setDropFilter(null);
@@ -950,6 +952,7 @@ function InboxDashboardContent({
           {/* Bottom Sidebar Utility Actions */}
           <div className="pt-4 border-t border-border/50 space-y-2">
             <motion.button
+              data-tour="linkkit"
               whileHover={{ scale: 1.01 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => setShowLinkKit(true)}
@@ -1065,7 +1068,10 @@ function InboxDashboardContent({
               </div>
 
               {/* Main Card Arena */}
-              <div className="flex-1 flex flex-col items-center justify-center p-3 sm:p-6 md:p-8 max-w-xl w-full mx-auto">
+              <div
+                data-tour="inbox-arena"
+                className="flex-1 flex flex-col items-center justify-center p-3 sm:p-6 md:p-8 max-w-xl w-full mx-auto"
+              >
                 {loading ? (
                   <div className="py-20 flex flex-col items-center justify-center gap-2">
                     <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
@@ -1799,6 +1805,7 @@ function InboxDashboardContent({
           return (
             <button
               key={item.id}
+              data-tour={`mobile-${item.id}`}
               type="button"
               onClick={() => switchTab(item.id)}
               className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-lg transition-colors cursor-pointer ${
@@ -1844,6 +1851,7 @@ function InboxDashboardContent({
       {currentIdentity && (
         <ProductTour
           isOpen={showTour}
+          onOpen={() => setShowTour(true)}
           onClose={handleCloseTour}
           spaceId={currentIdentity.spaceId}
           handle={currentIdentity.handle}

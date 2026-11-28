@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Sparkles,
-  Link as LinkIcon,
   Copy,
   Check,
   ShieldCheck,
@@ -18,10 +17,10 @@ import {
   ChevronRight,
   ChevronLeft,
   X,
-  ExternalLink,
-  PartyPopper,
-  CheckCircle2,
+  QrCode,
   Share2,
+  HelpCircle,
+  CheckCircle2,
   Compass,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,15 +28,24 @@ import { useVault } from "@/lib/vault/vault-context";
 
 interface ProductTourProps {
   isOpen: boolean;
+  onOpen?: () => void;
   onClose: () => void;
   spaceId: string;
   handle: string;
   displayName: string;
-  onNavigateTab?: (tab: "inbox" | "drops" | "studio" | "settings") => void;
+  onNavigateTab?: (tab: string) => void;
+}
+
+interface TargetRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 export function ProductTour({
   isOpen,
+  onOpen,
   onClose,
   spaceId,
   handle,
@@ -45,6 +53,7 @@ export function ProductTour({
   onNavigateTab,
 }: ProductTourProps) {
   const [currentStep, setCurrentStep] = useState(0);
+  const [targetRect, setTargetRect] = useState<TargetRect | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [backupDownloaded, setBackupDownloaded] = useState(false);
   const [isDownloadingBackup, setIsDownloadingBackup] = useState(false);
@@ -81,35 +90,28 @@ export function ProductTour({
     }
   };
 
-  const steps = [
-    {
-      id: "welcome",
-      badge: "Step 1 of 5",
-      title: `Welcome to Tellza, @${handle}!`,
-      subtitle: "Your private, cryptographic space is ready.",
-      description:
-        "Tellza gives you an anonymous inbox with zero accounts, zero passwords, and zero tracking. Anyone with your link can ask you questions or send honest feedback completely anonymously.",
-      icon: Sparkles,
-      iconColor: "text-primary",
-      iconBg: "bg-primary/10 border-primary/20",
-      content: (
-        <div className="space-y-3 pt-1">
-          <div className="p-3.5 rounded-2xl bg-secondary/50 border border-border/70 space-y-2">
-            <span className="text-[11px] font-mono uppercase text-muted-foreground block font-bold">
-              Your Public Ask Link
-            </span>
-            <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-background border border-border/60">
-              <span className="text-xs font-mono text-foreground font-semibold truncate select-all">
-                {publicUrl}
-              </span>
-              <button
-                type="button"
-                onClick={copyPublicLink}
-                className="p-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground transition-all shrink-0 flex items-center gap-1 text-xs font-sans font-medium cursor-pointer"
-              >
+  const steps = useMemo(
+    () => [
+      {
+        id: "identity",
+        target: "identity",
+        title: `Your Handle: @${handle}`,
+        subtitle: "Your public link and identity ownership",
+        icon: Sparkles,
+        description:
+          "This is your cryptographic identity. Anyone with your link can ask you questions anonymously without creating an account or logging in.",
+        action: (
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={copyPublicLink}
+              className="w-full flex items-center justify-between p-2.5 rounded-xl bg-primary/10 border border-primary/25 hover:bg-primary/15 text-primary text-xs font-mono font-medium transition-colors cursor-pointer"
+            >
+              <span className="truncate mr-2">{publicUrl}</span>
+              <span className="shrink-0 flex items-center gap-1 font-sans font-semibold">
                 {copiedLink ? (
                   <>
-                    <Check className="w-3.5 h-3.5" />
+                    <Check className="w-3.5 h-3.5 text-emerald-500" />
                     <span>Copied!</span>
                   </>
                 ) : (
@@ -118,140 +120,91 @@ export function ProductTour({
                     <span>Copy</span>
                   </>
                 )}
-              </button>
-            </div>
-          </div>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            Share this link in your Instagram bio, TikTok, X, or Discord. Senders do not need an account to message you.
-          </p>
-        </div>
-      ),
-    },
-    {
-      id: "encryption",
-      badge: "Step 2 of 5",
-      title: "End-to-End Zero-Knowledge Inbox",
-      subtitle: "Zero plaintext ever reaches our servers.",
-      description:
-        "Every incoming message is sealed on the sender's device using HPKE (hybrid public-key encryption: X25519 + AES-256-GCM). Only this browser holds your private decryption key.",
-      icon: ShieldCheck,
-      iconColor: "text-emerald-500",
-      iconBg: "bg-emerald-500/10 border-emerald-500/20",
-      content: (
-        <div className="space-y-3 pt-1">
-          {/* Animated visual of ciphertext turning into plaintext */}
-          <div className="p-3.5 rounded-2xl bg-card border border-border/70 space-y-2 shadow-xs">
-            <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground border-b border-border/50 pb-1.5">
-              <span className="flex items-center gap-1.5 text-emerald-500 font-semibold">
-                <Lock className="w-3 h-3" />
-                HPKE Sealed Envelope
               </span>
-              <span>Encrypted on Wire</span>
-            </div>
-            <div className="font-mono text-[11px] text-muted-foreground/70 bg-muted/40 p-2 rounded-lg truncate">
-              ciphertext: 7f8a9e2d4c0b1a... [AES-256-GCM]
-            </div>
-            <div className="flex items-center justify-center py-0.5 text-primary text-[10px] font-mono font-bold">
-              ↓ Decrypted locally in your browser
-            </div>
-            <div className="text-xs font-medium text-foreground bg-primary/5 border border-primary/20 p-2.5 rounded-xl">
-              &ldquo;Hey! Really loving your latest project, keep it up!&rdquo;
-            </div>
+            </button>
           </div>
-        </div>
-      ),
-    },
-    {
-      id: "replies",
-      badge: "Step 3 of 5",
-      title: "Private Two-Way Anonymous Replies",
-      subtitle: "Keep the conversation going without revealing identities.",
-      description:
-        "Unlike other anonymous apps where messages are dead ends, Tellza lets you reply back! The anonymous sender receives your response privately via a secret cryptographic return nonce.",
-      icon: Reply,
-      iconColor: "text-blue-500",
-      iconBg: "bg-blue-500/10 border-blue-500/20",
-      content: (
-        <div className="space-y-3 pt-1">
-          <div className="p-3.5 rounded-2xl bg-secondary/40 border border-border/70 space-y-2.5">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold text-xs">
-                A
-              </div>
-              <span className="text-xs font-semibold text-foreground">
-                Anonymous Sender asked:
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground italic pl-8">
-              &ldquo;What book changed your perspective the most?&rdquo;
-            </p>
-            <div className="pl-8 pt-1">
-              <div className="p-2.5 rounded-xl bg-background border border-border/60 text-xs text-foreground">
-                <span className="text-[10px] font-mono uppercase text-primary font-bold block mb-0.5">
-                  Your Encrypted Reply:
-                </span>
-                &ldquo;Thinking Fast and Slow by Daniel Kahneman!&rdquo;
-              </div>
-            </div>
+        ),
+      },
+      {
+        id: "inbox-arena",
+        target: "inbox-arena",
+        title: "Zero-Knowledge Inbox",
+        subtitle: "Sealed on the sender's device with HPKE",
+        icon: ShieldCheck,
+        description:
+          "Incoming messages are encrypted end-to-end using X25519-AES256GCM. Only this browser holds your private key. Even Tellza servers have zero access to plaintext.",
+        action: (
+          <div className="p-3 rounded-xl bg-muted/40 border border-border/50 text-[11px] font-mono text-muted-foreground flex items-center justify-between">
+            <span className="flex items-center gap-1 text-emerald-500 font-semibold">
+              <Lock className="w-3.5 h-3.5" />
+              End-to-End Encrypted
+            </span>
+            <span>Zero Plaintext Stored</span>
           </div>
-        </div>
-      ),
-    },
-    {
-      id: "drops_and_studio",
-      badge: "Step 4 of 5",
-      title: "Story Drops & Studio Social Cards",
-      subtitle: "Engage your community and go viral on social media.",
-      description:
-        "Launch interactive Drops (timed AMAs, feedback requests, pulse polls) and turn your best Q&As into stunning branded 9:16 Story cards for Instagram, TikTok, and Snapchat.",
-      icon: Radio,
-      iconColor: "text-purple-500",
-      iconBg: "bg-purple-500/10 border-purple-500/20",
-      content: (
-        <div className="grid grid-cols-2 gap-2.5 pt-1">
-          <div className="p-3 rounded-2xl bg-secondary/40 border border-border/70 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-purple-500 font-semibold text-xs">
-              <Radio className="w-3.5 h-3.5" />
-              <span>Interactive Drops</span>
-            </div>
-            <p className="text-[11px] text-muted-foreground leading-snug">
-              Time-bound AMAs, feedback drops, and live anonymous voting polls.
-            </p>
+        ),
+      },
+      {
+        id: "drops",
+        target: "drops",
+        title: "Story Drops & Live Polls",
+        subtitle: "Timed AMAs, feedback drops, and voting",
+        icon: Radio,
+        description:
+          "Launch interactive Drops: time-bound Q&As with auto-expiry windows, topic suggestions, and real-time anonymous pulse polls.",
+        action: (
+          <div className="flex items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => onNavigateTab?.("drops")}
+              className="text-xs text-primary hover:underline font-medium flex items-center gap-1"
+            >
+              <span>Explore Story Drops</span>
+              <ChevronRight className="w-3 h-3" />
+            </button>
           </div>
-          <div className="p-3 rounded-2xl bg-secondary/40 border border-border/70 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-accent font-semibold text-xs">
-              <Palette className="w-3.5 h-3.5" />
-              <span>Studio Cards</span>
-            </div>
-            <p className="text-[11px] text-muted-foreground leading-snug">
-              Export 9:16 and 1:1 glassmorphic cards ready for Instagram Stories.
-            </p>
+        ),
+      },
+      {
+        id: "studio",
+        target: "studio",
+        title: "Studio Social Cards",
+        subtitle: "Export directly to Instagram, TikTok, & X",
+        icon: Palette,
+        description:
+          "Turn honest questions and your best replies into stunning 9:16 Story cards or 1:1 square posts with customizable glassmorphic gradients.",
+        action: (
+          <div className="flex items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => onNavigateTab?.("studio")}
+              className="text-xs text-primary hover:underline font-medium flex items-center gap-1"
+            >
+              <span>Preview Studio Card Creator</span>
+              <ChevronRight className="w-3 h-3" />
+            </button>
           </div>
-        </div>
-      ),
-    },
-    {
-      id: "backup",
-      badge: "Step 5 of 5 — Important",
-      title: "No Passwords. Download Your Backup!",
-      subtitle: "Your `.tellza` file is the only key to your space.",
-      description:
-        "Because Tellza has no email or password login, your cryptographic private key is stored right here in this browser. To access your inbox on your phone or a new device, download your backup file now.",
-      icon: Key,
-      iconColor: "text-amber-500",
-      iconBg: "bg-amber-500/10 border-amber-500/20",
-      content: (
-        <div className="space-y-3 pt-1">
-          <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-2.5">
-            <div className="flex items-center gap-2">
-              <Key className="w-4 h-4 text-amber-500 shrink-0" />
-              <span className="text-xs font-bold text-foreground">
-                Cryptographic Recovery File
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Click below to save your encrypted `.tellza` key to your device. You can also re-download it anytime in Settings.
-            </p>
+        ),
+      },
+      {
+        id: "linkkit",
+        target: "linkkit",
+        title: "Tellza Link Kit",
+        subtitle: "QR codes & stickers for your bio",
+        icon: QrCode,
+        description:
+          "Generate customized share badges, QR codes, and bio links with 1 click to put on your Instagram Story, TikTok bio, or Twitter header.",
+        action: null,
+      },
+      {
+        id: "settings",
+        target: "settings",
+        title: "Crucial: Save Your Backup File",
+        subtitle: "No passwords or emails — your key is local",
+        icon: Key,
+        description:
+          "Because Tellza has no accounts or password recovery, your `.tellza` file is the only key to restore your inbox if you change browsers or devices.",
+        action: (
+          <div className="pt-2">
             <Button
               type="button"
               onClick={handleDownloadBackup}
@@ -267,7 +220,7 @@ export function ProductTour({
               ) : backupDownloaded ? (
                 <>
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Backup File Downloaded!</span>
+                  <span>Backup File Saved!</span>
                 </>
               ) : (
                 <>
@@ -277,12 +230,60 @@ export function ProductTour({
               )}
             </Button>
           </div>
-        </div>
-      ),
-    },
-  ];
+        ),
+      },
+    ],
+    [handle, publicUrl, copiedLink, isDownloadingBackup, backupDownloaded, onNavigateTab]
+  );
 
-  const step = steps[currentStep];
+  const measureTarget = useCallback(() => {
+    if (!isOpen) return;
+    const step = steps[currentStep];
+    if (!step?.target) {
+      setTargetRect(null);
+      return;
+    }
+
+    // Try desktop element first, fallback to mobile dock element
+    let el = document.querySelector(`[data-tour="${step.target}"]`) as HTMLElement | null;
+    if (!el || el.offsetParent === null) {
+      el = document.querySelector(`[data-tour="mobile-${step.target}"]`) as HTMLElement | null;
+    }
+
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+      const rect = el.getBoundingClientRect();
+      setTargetRect({
+        x: rect.left,
+        y: rect.top,
+        width: rect.width,
+        height: rect.height,
+      });
+    } else {
+      setTargetRect(null);
+    }
+  }, [isOpen, currentStep, steps]);
+
+  // Update measurement on step change, resize, and scroll
+  useEffect(() => {
+    if (!isOpen) return;
+    measureTarget();
+
+    const handleResizeOrScroll = () => {
+      measureTarget();
+    };
+
+    window.addEventListener("resize", handleResizeOrScroll);
+    window.addEventListener("scroll", handleResizeOrScroll, true);
+
+    const timer = setTimeout(measureTarget, 200); // allow layout shift to settle
+
+    return () => {
+      window.removeEventListener("resize", handleResizeOrScroll);
+      window.removeEventListener("scroll", handleResizeOrScroll, true);
+      clearTimeout(timer);
+    };
+  }, [isOpen, currentStep, measureTarget]);
 
   const handleNext = () => {
     if (currentStep < steps.length - 1) {
@@ -310,123 +311,253 @@ export function ProductTour({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, currentStep]);
 
-  if (!isOpen) return null;
+  const step = steps[currentStep];
+  const StepIcon = step?.icon || Sparkles;
 
-  const Icon = step.icon;
+  // Compute smart popover positioning relative to target
+  const popoverPosition = useMemo(() => {
+    if (typeof window === "undefined" || !targetRect) {
+      return { top: "50%", left: "50%", transform: "translate(-50%, -50%)" };
+    }
+
+    const isMobile = window.innerWidth < 768;
+    const padding = 16;
+    const popoverWidth = Math.min(380, window.innerWidth - 32);
+
+    if (isMobile) {
+      // On mobile, position card in bottom third or above dock
+      return {
+        bottom: "80px",
+        left: "50%",
+        transform: "translateX(-50%)",
+        width: `${popoverWidth}px`,
+      };
+    }
+
+    // On Desktop:
+    // If target is in the left sidebar (x < 300)
+    if (targetRect.x < 320) {
+      const top = Math.max(
+        padding,
+        Math.min(targetRect.y, window.innerHeight - 340)
+      );
+      return {
+        top: `${top}px`,
+        left: `${targetRect.x + targetRect.width + 20}px`,
+        width: `${popoverWidth}px`,
+      };
+    }
+
+    // If target is centered (inbox arena)
+    const top = Math.max(padding, targetRect.y - 120);
+    return {
+      top: `${top}px`,
+      left: "50%",
+      transform: "translateX(-50%)",
+      width: `${popoverWidth}px`,
+    };
+  }, [targetRect]);
+
+  const paddingBox = 8;
 
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
-        {/* Clickable Backdrop */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="absolute inset-0"
-          onClick={onClose}
-        />
-
-        {/* Modal Card */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.92, y: 15 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.92, y: 15 }}
-          transition={{ type: "spring", damping: 25, stiffness: 320 }}
-          className="relative w-full max-w-lg bg-card border border-border/80 rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5 z-10 overflow-hidden"
+    <>
+      {/* 1. FLOATING QUESTION MARK BUTTON AT BOTTOM RIGHT */}
+      <div className="fixed bottom-16 md:bottom-6 right-5 z-40">
+        <motion.button
+          whileHover={{ scale: 1.12, rotate: 6 }}
+          whileTap={{ scale: 0.92 }}
+          onClick={() => {
+            if (isOpen) {
+              onClose();
+            } else if (onOpen) {
+              setCurrentStep(0);
+              onOpen();
+            }
+          }}
+          className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-primary text-primary-foreground shadow-2xl flex items-center justify-center font-black text-lg border-2 border-primary-foreground/30 hover:shadow-primary/40 transition-shadow cursor-pointer select-none ring-4 ring-primary/20 backdrop-blur-md"
+          title="Interactive Product Tour"
+          aria-label="Start Interactive Product Tour"
         >
-          {/* Top Header & Progress */}
-          <div className="flex items-center justify-between pb-3 border-b border-border/50">
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-secondary text-primary font-bold border border-border/60">
-                {step.badge}
-              </span>
-              <span className="text-xs text-muted-foreground font-mono">
-                Product Tour
-              </span>
-            </div>
+          <span className="font-mono text-base font-black">?</span>
+        </motion.button>
+      </div>
 
-            <button
-              onClick={onClose}
-              className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-              title="Skip Tour"
+      {/* 2. FULLSCREEN SPOTLIGHT OVERLAY WITH CUTOUT MASK & BLUR */}
+      <AnimatePresence>
+        {isOpen && (
+          <div className="fixed inset-0 z-50 overflow-hidden pointer-events-auto">
+            {/* SVG Mask Cutout */}
+            <svg
+              className="absolute inset-0 w-full h-full pointer-events-none"
+              style={{ filter: "drop-shadow(0 0 16px rgba(0,0,0,0.4))" }}
             >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+              <defs>
+                <mask id="spotlight-mask">
+                  <rect width="100%" height="100%" fill="white" />
+                  {targetRect && (
+                    <rect
+                      x={targetRect.x - paddingBox}
+                      y={targetRect.y - paddingBox}
+                      width={targetRect.width + paddingBox * 2}
+                      height={targetRect.height + paddingBox * 2}
+                      rx="16"
+                      fill="black"
+                    />
+                  )}
+                </mask>
+              </defs>
 
-          {/* Progress Bar */}
-          <div className="w-full bg-muted/60 rounded-full h-1 overflow-hidden">
-            <motion.div
-              className="bg-primary h-full rounded-full transition-all duration-300"
-              style={{ width: `${((currentStep + 1) / steps.length) * 100}%` }}
+              {/* Darkened Mask Layer */}
+              <rect
+                width="100%"
+                height="100%"
+                fill="rgba(0, 0, 0, 0.78)"
+                mask="url(#spotlight-mask)"
+                className="transition-all duration-300"
+              />
+            </svg>
+
+            {/* Backdrop Blur Layer (Blurred everywhere EXCEPT the cutout target) */}
+            <div
+              className="absolute inset-0 backdrop-blur-md pointer-events-none transition-all duration-300"
+              style={{
+                maskImage: targetRect
+                  ? `radial-gradient(ellipse at ${targetRect.x + targetRect.width / 2}px ${
+                      targetRect.y + targetRect.height / 2
+                    }px, transparent ${Math.max(targetRect.width, targetRect.height) * 0.55}px, black ${
+                      Math.max(targetRect.width, targetRect.height) * 0.85
+                    }px)`
+                  : undefined,
+                WebkitMaskImage: targetRect
+                  ? `radial-gradient(ellipse at ${targetRect.x + targetRect.width / 2}px ${
+                      targetRect.y + targetRect.height / 2
+                    }px, transparent ${Math.max(targetRect.width, targetRect.height) * 0.55}px, black ${
+                      Math.max(targetRect.width, targetRect.height) * 0.85
+                    }px)`
+                  : undefined,
+              }}
             />
-          </div>
 
-          {/* Step Icon, Title & Description */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-3">
-              <div
-                className={`w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 ${step.iconBg} ${step.iconColor}`}
-              >
-                <Icon className="w-5 h-5" />
+            {/* Glowing Elevated Border Frame around Target Section */}
+            {targetRect && (
+              <motion.div
+                layout
+                transition={{ type: "spring", damping: 28, stiffness: 320 }}
+                style={{
+                  position: "absolute",
+                  left: targetRect.x - paddingBox,
+                  top: targetRect.y - paddingBox,
+                  width: targetRect.width + paddingBox * 2,
+                  height: targetRect.height + paddingBox * 2,
+                }}
+                className="rounded-2xl border-2 border-primary ring-4 ring-primary/40 shadow-[0_0_50px_rgba(37,99,235,0.6)] pointer-events-none z-10 animate-pulse"
+              />
+            )}
+
+            {/* Click backdrop anywhere else to close/advance */}
+            <div
+              className="absolute inset-0 cursor-default"
+              onClick={onClose}
+              title="Click outside to exit tour"
+            />
+
+            {/* 3. SMART FLOATING EXPLANATION CARD ANCHORED TO HIGHLIGHT */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.92, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.92, y: 10 }}
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              style={popoverPosition as React.CSSProperties}
+              className="absolute z-50 bg-card/95 backdrop-blur-xl border border-border/80 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4"
+              onClick={(e) => e.stopPropagation()} // prevent closing on card click
+            >
+              {/* Header: Step Badge & Close */}
+              <div className="flex items-center justify-between pb-2 border-b border-border/40">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                    Step {currentStep + 1} of {steps.length}
+                  </span>
+                  <span className="text-xs font-mono text-muted-foreground">
+                    Spotlight Guide
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                  title="Close Tour"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <div>
-                <h3 className="text-base sm:text-lg font-bold text-foreground leading-tight">
-                  {step.title}
-                </h3>
-                <p className="text-xs text-muted-foreground font-medium">
-                  {step.subtitle}
+
+              {/* Progress Line */}
+              <div className="w-full bg-muted/60 rounded-full h-1 overflow-hidden">
+                <motion.div
+                  className="bg-primary h-full rounded-full transition-all duration-300"
+                  style={{ width: `${((currentStep + 1) / steps.length) * 100}%` }}
+                />
+              </div>
+
+              {/* Title & Description */}
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
+                    <StepIcon className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-sm sm:text-base font-bold text-foreground leading-tight">
+                    {step.title}
+                  </h3>
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed pl-9">
+                  {step.description}
                 </p>
               </div>
-            </div>
 
-            <p className="text-xs text-muted-foreground leading-relaxed pt-1">
-              {step.description}
-            </p>
-          </div>
+              {/* Step Action Component (e.g. Copy Link, Download Backup) */}
+              {step.action && <div>{step.action}</div>}
 
-          {/* Step Dynamic Content */}
-          <div>{step.content}</div>
-
-          {/* Bottom Controls */}
-          <div className="pt-3 border-t border-border/50 flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="text-xs text-muted-foreground hover:text-foreground font-medium transition-colors cursor-pointer"
-            >
-              Skip Tour
-            </button>
-
-            <div className="flex items-center gap-2">
-              {currentStep > 0 && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handlePrev}
-                  className="rounded-xl text-xs gap-1 h-9 px-3 cursor-pointer"
+              {/* Bottom Navigation Buttons */}
+              <div className="pt-2 border-t border-border/40 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="text-xs text-muted-foreground hover:text-foreground font-medium transition-colors cursor-pointer"
                 >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                  <span>Previous</span>
-                </Button>
-              )}
+                  Skip Tour
+                </button>
 
-              <Button
-                size="sm"
-                onClick={handleNext}
-                className="rounded-xl text-xs font-semibold gap-1.5 h-9 px-4 bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer shadow-xs"
-              >
-                <span>{currentStep === steps.length - 1 ? "Get Started" : "Next Step"}</span>
-                {currentStep === steps.length - 1 ? (
-                  <PartyPopper className="w-3.5 h-3.5" />
-                ) : (
-                  <ChevronRight className="w-3.5 h-3.5" />
-                )}
-              </Button>
-            </div>
+                <div className="flex items-center gap-1.5">
+                  {currentStep > 0 && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handlePrev}
+                      className="rounded-xl text-xs gap-1 h-8 px-2.5 cursor-pointer"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <span>Back</span>
+                    </Button>
+                  )}
+
+                  <Button
+                    size="sm"
+                    onClick={handleNext}
+                    className="rounded-xl text-xs font-semibold gap-1 h-8 px-3.5 bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer shadow-xs"
+                  >
+                    <span>{currentStep === steps.length - 1 ? "Finish Tour 🎉" : "Next"}</span>
+                    {currentStep < steps.length - 1 && (
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </motion.div>
           </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+        )}
+      </AnimatePresence>
+    </>
   );
 }
