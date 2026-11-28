@@ -115,7 +115,12 @@ export default function HomePage() {
       await refreshVault(pass);
       await switchSpace(identity.spaceId);
 
-      router.push(`/app/${identity.spaceId}/inbox`);
+      // Trigger the interactive tour for newly created space
+      if (typeof window !== "undefined") {
+        localStorage.setItem(`tellza_tour_pending_${identity.spaceId}`, "true");
+      }
+
+      router.push(`/app/${identity.spaceId}/inbox?tour=true`);
     } catch (err: unknown) {
       setIsSubmitting(false);
       setFormError(err instanceof Error ? err.message : "Failed to create your private space");

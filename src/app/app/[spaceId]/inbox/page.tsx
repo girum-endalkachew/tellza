@@ -19,6 +19,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { LinkKitModal } from "@/components/signature/link-kit-modal";
 import { AnswerCardModal } from "@/components/signature/answer-card-modal";
+import { ProductTour } from "@/components/onboarding/product-tour";
 import { TellzaLogo } from "@/components/tellza-logo";
 import { DropsView } from "@/components/dashboard/drops-view";
 import { SubRoomsView } from "@/components/dashboard/sub-rooms-view";
@@ -56,6 +57,7 @@ import {
   MessageCircle,
   Check,
   X,
+  Compass,
 } from "lucide-react";
 
 interface InboxMessageItem {
@@ -150,6 +152,7 @@ function InboxDashboardContent({
 
   // Link Kit & Answer Publishing Modals
   const [showLinkKit, setShowLinkKit] = useState(false);
+  const [showTour, setShowTour] = useState(false);
   const [publishingMessage, setPublishingMessage] = useState<InboxMessageItem | null>(null);
 
   // Vault Unlock State (if device locked)
@@ -228,6 +231,31 @@ function InboxDashboardContent({
       switchSpace(spaceId);
     }
   }, [currentIdentity, activeSpace?.spaceId, spaceId, switchSpace]);
+
+  // Product Tour trigger: after handle creation or manual replay
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const tourParam = searchParams.get("tour") === "true";
+    const tourPending = localStorage.getItem(`tellza_tour_pending_${spaceId}`) === "true";
+    const tourCompleted = localStorage.getItem(`tellza_tour_completed_${spaceId}`) === "true";
+
+    if (tourParam || (tourPending && !tourCompleted)) {
+      setShowTour(true);
+    }
+  }, [searchParams, spaceId]);
+
+  const handleCloseTour = useCallback(() => {
+    setShowTour(false);
+    if (typeof window !== "undefined") {
+      localStorage.setItem(`tellza_tour_completed_${spaceId}`, "true");
+      localStorage.removeItem(`tellza_tour_pending_${spaceId}`);
+    }
+    const newUrl = new URL(window.location.href);
+    if (newUrl.searchParams.has("tour")) {
+      newUrl.searchParams.delete("tour");
+      window.history.replaceState(null, "", newUrl.toString());
+    }
+  }, [spaceId]);
 
   // Real-time tracking refs & alert toast state
   const previousMessageIdsRef = useRef<Set<string>>(new Set());
@@ -774,12 +802,27 @@ function InboxDashboardContent({
                 <span className="text-xs font-bold text-foreground truncate max-w-[150px]">
                   {currentIdentity.displayName}
                 </span>
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
               </div>
               <p className="text-[11px] font-mono text-muted-foreground truncate">
                 tellza.me/u/{currentIdentity.handle}
               </p>
             </motion.div>
+
+            {/* Product Tour Trigger Button */}
+            <button
+              type="button"
+              onClick={() => setShowTour(true)}
+              className="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-primary/25 bg-primary/5 hover:bg-primary/10 text-primary transition-all text-xs font-semibold cursor-pointer group"
+            >
+              <div className="flex items-center gap-2">
+                <Compass className="w-3.5 h-3.5 group-hover:rotate-45 transition-transform" />
+                <span>Product Tour</span>
+              </div>
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-primary/10">
+                Guide
+              </span>
+            </button>
 
             {/* Navigation Links */}
             <nav className="space-y-1 text-xs font-medium">
@@ -991,6 +1034,15 @@ function InboxDashboardContent({
                 </div>
 
                 <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowTour(true)}
+                    className="p-1.5 px-2.5 rounded-lg border border-border/70 hover:bg-secondary text-muted-foreground hover:text-foreground text-xs flex items-center gap-1.5 cursor-pointer font-medium"
+                    title="Take Product Tour"
+                  >
+                    <Compass className="w-3.5 h-3.5 text-primary" />
+                    <span className="hidden sm:inline">Tour</span>
+                  </button>
                   <NotificationSettingsPopover unreadCount={unreadCount} />
                   {/* Mode switcher */}
                   <div className="flex items-center gap-0.5 bg-secondary/60 p-0.5 rounded-lg border border-border/60">
@@ -1785,6 +1837,18 @@ function InboxDashboardContent({
           initialQuestion={publishingMessage.decryptedText || ""}
           isOpen={!!publishingMessage}
           onClose={() => setPublishingMessage(null)}
+        />
+      )}
+
+      {/* Interactive Onboarding Product Tour */}
+      {currentIdentity && (
+        <ProductTour
+          isOpen={showTour}
+          onClose={handleCloseTour}
+          spaceId={currentIdentity.spaceId}
+          handle={currentIdentity.handle}
+          displayName={currentIdentity.displayName}
+          onNavigateTab={(tab) => switchTab(tab as NavTab)}
         />
       )}
     </div>
