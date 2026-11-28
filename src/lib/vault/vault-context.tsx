@@ -156,8 +156,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
         const storedSpaces = await getAllStoredSpaces();
         if (storedSpaces.length === 0) return false;
 
-        const firstSpace = storedSpaces[0];
-        const creds = await loadSpaceCredentials(firstSpace.spaceId, passphrase);
+        const targetSpace = activeSpace?.spaceId
+          ? storedSpaces.find((s) => s.spaceId === activeSpace.spaceId) || storedSpaces[0]
+          : storedSpaces[0];
+
+        const creds = await loadSpaceCredentials(targetSpace.spaceId, passphrase);
         if (creds) {
           setCachedPassphrase(passphrase);
           await refreshVault(passphrase);
@@ -170,7 +173,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
         return false;
       }
     },
-    [refreshVault]
+    [activeSpace, refreshVault]
   );
 
   const lockVault = useCallback(() => {

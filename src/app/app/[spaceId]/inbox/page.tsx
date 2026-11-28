@@ -5,7 +5,13 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { useVault } from "@/lib/vault/vault-context";
-import { getAllStoredSpaces, loadSpaceCredentials } from "@/lib/vault/indexeddb";
+import {
+  getAllStoredSpaces,
+  loadSpaceCredentials,
+  isSpacePassphraseProtected,
+  verifyPassphrase,
+  setSpacePassphrase,
+} from "@/lib/vault/indexeddb";
 import { signCanonicalRequest } from "@/lib/crypto/keys";
 import { decryptWithSpace, encryptForSpace } from "@/lib/crypto/encryption";
 import type { EncryptedEnvelope, SpaceIdentity } from "@/lib/crypto/types";
@@ -158,6 +164,15 @@ function InboxDashboardContent({
   const [unlockPass, setUnlockPass] = useState("");
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [unlockError, setUnlockError] = useState<string | null>(null);
+
+  // Pre-Lock Password Confirmation Modal
+  const [showLockModal, setShowLockModal] = useState(false);
+  const [isSpaceProtected, setIsSpaceProtected] = useState<boolean | null>(null);
+  const [lockConfirmPass, setLockConfirmPass] = useState("");
+  const [lockConfirmNewPass, setLockConfirmNewPass] = useState("");
+  const [lockConfirmNewPassRepeat, setLockConfirmNewPassRepeat] = useState("");
+  const [lockModalError, setLockModalError] = useState<string | null>(null);
+  const [isProcessingLock, setIsProcessingLock] = useState(false);
 
   // Direct identity fallback from IndexedDB to eliminate navigation race conditions
   const [directIdentity, setDirectIdentity] = useState<SpaceIdentity | null>(null);
@@ -431,12 +446,73 @@ function InboxDashboardContent({
     try {
       const ok = await unlockVault(unlockPass);
       if (!ok) {
-        setUnlockError("Incorrect password");
+        setUnlockError("Incorrect password. Please verify and try again.");
+      } else {
+        setUnlockPass("");
       }
     } catch (err: unknown) {
       setUnlockError(err instanceof Error ? err.message : "Failed to unlock");
     } finally {
       setIsUnlocking(false);
+    }
+  };
+
+  const handleInitiateLock = async () => {
+    setLockModalError(null);
+    setLockConfirmPass("");
+    setLockConfirmNewPass("");
+    setLockConfirmNewPassRepeat("");
+    try {
+      const isProtected = await isSpacePassphraseProtected(spaceId);
+      setIsSpaceProtected(isProtected);
+      setShowLockModal(true);
+    } catch (err) {
+      console.error(err);
+      setShowLockModal(true);
+    }
+  };
+
+  const handleConfirmLock = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLockModalError(null);
+    setIsProcessingLock(true);
+    try {
+      if (isSpaceProtected) {
+        // Verify user knows their password before locking to prevent lockout
+        const ok = await verifyPassphrase(spaceId, lockConfirmPass);
+        if (!ok) {
+          setLockModalError("Incorrect password! Lock aborted so you don't get locked out.");
+          setIsProcessingLock(false);
+          return;
+        }
+        setShowLockModal(false);
+        lockVault();
+      } else {
+        // Space had no password: prompt them to set one now before locking
+        if (!lockConfirmNewPass.trim()) {
+          setLockModalError("Please enter a password to protect this space.");
+          setIsProcessingLock(false);
+          return;
+        }
+        if (lockConfirmNewPass.length < 4) {
+          setLockModalError("Password must be at least 4 characters.");
+          setIsProcessingLock(false);
+          return;
+        }
+        if (lockConfirmNewPass !== lockConfirmNewPassRepeat) {
+          setLockModalError("Passwords do not match.");
+          setIsProcessingLock(false);
+          return;
+        }
+        await setSpacePassphrase(spaceId, lockConfirmNewPass);
+        await refreshVault(lockConfirmNewPass);
+        setShowLockModal(false);
+        lockVault();
+      }
+    } catch (err: unknown) {
+      setLockModalError(err instanceof Error ? err.message : "Failed to lock space");
+    } finally {
+      setIsProcessingLock(false);
     }
   };
 
@@ -775,7 +851,24 @@ function InboxDashboardContent({
       </AnimatePresence>
 
       {/* 3-COLUMN DESKTOP COMPOSITION */}
-      <div className="flex-1 flex overflow-hidden h-screen pb-14 md:pb-0">
+      <div className="flex-1 flex flex-col md:flex-row overflow-hidden h-screen pb-14 md:pb-0">
+        {/* Mobile Top Header Bar with Brand and Identity Pill */}
+        <div className="md:hidden flex items-center justify-between px-3.5 py-2.5 border-b border-border/60 bg-card/60 backdrop-blur-md shrink-0 z-20">
+          <Link href="/" className="flex items-center gap-2">
+            <TellzaLogo size={28} showText textClassName="text-base font-bold tracking-tight" />
+          </Link>
+          <button
+            data-tour="mobile-identity"
+            type="button"
+            onClick={() => setShowLinkKit(true)}
+            className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary/80 hover:bg-secondary border border-border/70 text-xs font-mono font-medium text-foreground transition-all cursor-pointer shadow-xs active:scale-95"
+            title="Your Tellza Handle & Link Kit"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 animate-pulse" />
+            <span className="truncate max-w-[130px]">@{currentIdentity.handle}</span>
+          </button>
+        </div>
+
         {/* COLUMN 1: LEFT NAVIGATION SIDEBAR */}
         <motion.aside
           initial={{ opacity: 0, x: -20 }}
@@ -951,14 +1044,11 @@ function InboxDashboardContent({
             </motion.button>
 
             <div className="flex items-center justify-between px-1 pt-1">
-              <div className="flex items-center gap-1.5">
-                <ThemeToggle />
-                <NotificationSettingsPopover unreadCount={unreadCount} />
-              </div>
+              <ThemeToggle />
               <button
                 type="button"
-                onClick={lockVault}
-                className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 cursor-pointer transition-colors hover:text-destructive"
+                onClick={handleInitiateLock}
+                className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 cursor-pointer transition-colors hover:text-destructive font-medium"
               >
                 <Lock className="w-3.5 h-3.5" />
                 <span>Lock</span>
@@ -1064,6 +1154,7 @@ function InboxDashboardContent({
                       </p>
                     </div>
                     <Button
+                      data-tour="mobile-linkkit"
                       onClick={() => setShowLinkKit(true)}
                       className="rounded-full px-6 h-10 text-xs font-semibold gap-2 shadow-sm cursor-pointer"
                     >
@@ -1328,10 +1419,11 @@ function InboxDashboardContent({
                 }`}
               >
                 {/* List Header & Search */}
-                <div className="p-3.5 border-b border-border/60 space-y-3">
-                  <div className="flex items-center justify-between">
+                <div className="p-3.5 border-b border-border/60 space-y-2.5">
+                  {/* Row 1: Title, View Switcher, and Alerts Popover */}
+                  <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <h2 className="text-lg font-bold tracking-tight text-foreground capitalize">
+                      <h2 className="text-base font-bold tracking-tight text-foreground capitalize">
                         {activeNav}
                       </h2>
                       {/* View Mode Switcher */}
@@ -1339,61 +1431,65 @@ function InboxDashboardContent({
                         <button
                           type="button"
                           onClick={() => setInboxDisplayMode("cards")}
-                          className="px-2 py-0.5 rounded text-[10px] font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                          className="px-2.5 py-1 rounded text-[11px] font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
                         >
                           Cards
                         </button>
                         <button
                           type="button"
                           onClick={() => setInboxDisplayMode("list")}
-                          className="px-2 py-0.5 rounded text-[10px] font-semibold bg-background text-foreground shadow-xs cursor-pointer"
+                          className="px-2.5 py-1 rounded text-[11px] font-semibold bg-background text-foreground shadow-xs cursor-pointer transition-colors"
                         >
                           List
                         </button>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="shrink-0">
                       <NotificationSettingsPopover unreadCount={unreadCount} />
                     </div>
-                    {/* Quick Tab Filters for Inbox */}
-                    {activeNav === "inbox" && (
-                      <div className="flex items-center gap-1 text-[11px] font-mono">
-                        <button
-                          onClick={() => setSubFilter("all")}
-                          className={`px-2 py-0.5 rounded-md cursor-pointer ${
-                            subFilter === "all"
-                              ? "bg-primary text-primary-foreground font-semibold"
-                              : "text-muted-foreground hover:text-foreground"
-                          }`}
-                        >
-                          All
-                        </button>
-                        <button
-                          onClick={() => setSubFilter("unread")}
-                          className={`px-2 py-0.5 rounded-md cursor-pointer ${
-                            subFilter === "unread"
-                              ? "bg-primary text-primary-foreground font-semibold"
-                              : "text-muted-foreground hover:text-foreground"
-                          }`}
-                        >
-                          Unread
-                        </button>
-                        <button
-                          onClick={() => setSubFilter("starred")}
-                          className={`px-2 py-0.5 rounded-md cursor-pointer ${
-                            subFilter === "starred"
-                              ? "bg-primary text-primary-foreground font-semibold"
-                              : "text-muted-foreground hover:text-foreground"
-                          }`}
-                        >
-                          Starred
-                        </button>
-                      </div>
-                    )}
                   </div>
 
-                  {/* Search Bar */}
+                  {/* Row 2: Quick Filter Segmented Controls */}
+                  {activeNav === "inbox" && (
+                    <div className="grid grid-cols-3 gap-1 bg-secondary/40 p-1 rounded-xl border border-border/50 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => setSubFilter("all")}
+                        className={`py-1 text-center rounded-lg font-medium transition-all cursor-pointer ${
+                          subFilter === "all"
+                            ? "bg-background text-foreground shadow-xs font-semibold"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        All ({messagesList.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSubFilter("unread")}
+                        className={`py-1 text-center rounded-lg font-medium transition-all cursor-pointer ${
+                          subFilter === "unread"
+                            ? "bg-background text-foreground shadow-xs font-semibold"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        Unread ({unreadCount})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSubFilter("starred")}
+                        className={`py-1 text-center rounded-lg font-medium transition-all cursor-pointer ${
+                          subFilter === "starred"
+                            ? "bg-background text-foreground shadow-xs font-semibold"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        Starred ({starredCount})
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Row 3: Search Bar */}
                   <div className="relative">
                     <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <input
@@ -1405,96 +1501,96 @@ function InboxDashboardContent({
                     />
                   </div>
 
-            {/* Drop Active Filter Banner */}
-            {dropFilter && (
-              <div className="flex items-center justify-between p-2 rounded-xl bg-primary/10 border border-primary/20 text-xs">
-                <div className="flex items-center gap-1.5 truncate">
-                  <Radio className="w-3.5 h-3.5 text-primary shrink-0 animate-pulse" />
-                  <span className="font-semibold text-primary truncate">
-                    Filtered by Drop
-                  </span>
+                  {/* Drop Active Filter Banner */}
+                  {dropFilter && (
+                    <div className="flex items-center justify-between p-2 rounded-xl bg-primary/10 border border-primary/20 text-xs">
+                      <div className="flex items-center gap-1.5 truncate">
+                        <Radio className="w-3.5 h-3.5 text-primary shrink-0 animate-pulse" />
+                        <span className="font-semibold text-primary truncate">
+                          Filtered by Drop
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setDropFilter(null)}
+                        className="p-1 hover:bg-primary/20 rounded-md text-primary"
+                        title="Clear Drop filter"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setDropFilter(null)}
-                  className="p-1 hover:bg-primary/20 rounded-md text-primary"
-                  title="Clear Drop filter"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-          </div>
 
-          {/* Message Scroll Area */}
-          <div className="flex-1 overflow-y-auto divide-y divide-border/40">
-            {loading ? (
-              <div className="py-20 flex flex-col items-center justify-center gap-2">
-                <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                <span className="text-[11px] font-mono text-muted-foreground">
-                  Decrypting messages...
-                </span>
-              </div>
-            ) : filteredMessages.length === 0 ? (
-              <div className="py-16 text-center px-4 space-y-2">
-                <Inbox className="w-8 h-8 text-muted-foreground/60 mx-auto" />
-                <p className="text-xs font-semibold text-foreground">No messages found</p>
-                <p className="text-[11px] text-muted-foreground">
-                  Share your link to receive anonymous messages.
-                </p>
-              </div>
-            ) : (
-              filteredMessages.map((msg) => (
-                <div
-                  key={msg.id}
-                  onClick={() => {
-                    setSelectedMessageId(msg.id);
-                    if (!msg.state.isRead) {
-                      handleUpdateMessageState(msg.id, "MARK_READ");
-                    }
-                  }}
-                  className={`p-3.5 cursor-pointer transition-colors text-left relative ${
-                    selectedMessageId === msg.id
-                      ? "bg-primary/10 border-l-3 border-l-primary"
-                      : "hover:bg-secondary/40"
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-1.5">
-                      {!msg.state.isRead && (
-                        <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
-                      )}
-                      <span className="text-xs font-medium text-foreground truncate max-w-[160px]">
-                        {msg.decryptedText?.slice(0, 24) || "Anonymous Message"}
+                {/* Message Scroll Area */}
+                <div className="flex-1 overflow-y-auto divide-y divide-border/20 py-1">
+                  {loading ? (
+                    <div className="py-20 flex flex-col items-center justify-center gap-2">
+                      <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                      <span className="text-[11px] font-mono text-muted-foreground">
+                        Decrypting messages...
                       </span>
                     </div>
-                    <span className="text-[10px] font-mono text-muted-foreground">
-                      {new Date(msg.createdAt).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
-                  </div>
+                  ) : filteredMessages.length === 0 ? (
+                    <div className="py-16 text-center px-4 space-y-2">
+                      <Inbox className="w-8 h-8 text-muted-foreground/60 mx-auto" />
+                      <p className="text-xs font-semibold text-foreground">No messages found</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        Share your link to receive anonymous messages.
+                      </p>
+                    </div>
+                  ) : (
+                    filteredMessages.map((msg) => (
+                      <div
+                        key={msg.id}
+                        onClick={() => {
+                          setSelectedMessageId(msg.id);
+                          if (!msg.state.isRead) {
+                            handleUpdateMessageState(msg.id, "MARK_READ");
+                          }
+                        }}
+                        className={`mx-2 my-1 p-3 rounded-xl cursor-pointer transition-all text-left relative border ${
+                          selectedMessageId === msg.id
+                            ? "bg-primary/10 border-primary/30 shadow-xs"
+                            : "border-transparent hover:bg-secondary/50 hover:border-border/40"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1 gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            {!msg.state.isRead && (
+                              <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+                            )}
+                            <span className={`text-xs truncate ${!msg.state.isRead ? "font-bold text-foreground" : "font-medium text-foreground/90"}`}>
+                              {msg.decryptedText?.slice(0, 28) || "Anonymous Message"}
+                            </span>
+                          </div>
+                          <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+                            {new Date(msg.createdAt).toLocaleTimeString([], {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </span>
+                        </div>
 
-                  <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                    {msg.decryptedText || msg.decryptionError}
-                  </p>
+                        <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                          {msg.decryptedText || msg.decryptionError}
+                        </p>
 
-                  <div className="flex items-center justify-between pt-2 text-[10px] font-mono text-muted-foreground">
-                    {msg.drop ? (
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-semibold truncate max-w-[150px]">
-                        <Radio className="w-2.5 h-2.5 shrink-0" />
-                        <span>{msg.drop.title}</span>
-                      </span>
-                    ) : (
-                      <span>{msg.conversation ? "Replies allowed" : "Single message"}</span>
-                    )}
-                    {msg.state.isStarred && <Star className="w-3 h-3 text-amber-500 fill-current" />}
-                  </div>
+                        <div className="flex items-center justify-between pt-2 text-[10px] font-mono text-muted-foreground">
+                          {msg.drop ? (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-semibold truncate max-w-[150px]">
+                              <Radio className="w-2.5 h-2.5 shrink-0" />
+                              <span>{msg.drop.title}</span>
+                            </span>
+                          ) : (
+                            <span>{msg.conversation ? "Replies allowed" : "Single message"}</span>
+                          )}
+                          {msg.state.isStarred && <Star className="w-3 h-3 text-amber-500 fill-current" />}
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
-              ))
-            )}
-          </div>
         </section>
 
         {/* COLUMN 3: READING PANE & INLINE REPLY (Page 8 Standard) */}
@@ -1821,6 +1917,131 @@ function InboxDashboardContent({
           onClose={() => setPublishingMessage(null)}
         />
       )}
+
+      {/* Pre-Lock Confirmation & Setup Password Modal */}
+      <AnimatePresence>
+        {showLockModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              className="bg-card border border-border/80 rounded-2xl p-6 sm:p-7 max-w-md w-full shadow-2xl space-y-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-border/50">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center">
+                    <Lock className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm sm:text-base font-bold text-foreground">
+                      {isSpaceProtected ? "Confirm Password to Lock" : "Set a Password to Lock"}
+                    </h3>
+                    <p className="text-[11px] text-muted-foreground font-mono">
+                      Device-Level Protection
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowLockModal(false)}
+                  className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                {isSpaceProtected
+                  ? "Before locking, please enter your password to confirm you know it so you never get locked out of your space."
+                  : "This space does not have a device password yet. Set a password now so you can lock and protect your space on this device."}
+              </p>
+
+              {lockModalError && (
+                <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{lockModalError}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleConfirmLock} className="space-y-3.5">
+                {isSpaceProtected ? (
+                  <div>
+                    <label className="block text-xs font-medium text-foreground mb-1.5">
+                      Enter Your Device Password
+                    </label>
+                    <input
+                      type="password"
+                      autoFocus
+                      required
+                      placeholder="Enter password to verify"
+                      value={lockConfirmPass}
+                      onChange={(e) => setLockConfirmPass(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                    />
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    <div>
+                      <label className="block text-xs font-medium text-foreground mb-1">
+                        Choose Lock Password
+                      </label>
+                      <input
+                        type="password"
+                        autoFocus
+                        required
+                        placeholder="New password (min 4 characters)"
+                        value={lockConfirmNewPass}
+                        onChange={(e) => setLockConfirmNewPass(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-foreground mb-1">
+                        Confirm Password
+                      </label>
+                      <input
+                        type="password"
+                        required
+                        placeholder="Re-enter password"
+                        value={lockConfirmNewPassRepeat}
+                        onChange={(e) => setLockConfirmNewPassRepeat(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="pt-2 flex items-center justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setShowLockModal(false)}
+                    className="rounded-xl text-xs h-9 px-3.5 cursor-pointer"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={isProcessingLock}
+                    className="rounded-xl text-xs font-semibold h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer shadow-xs gap-1.5"
+                  >
+                    {isProcessingLock ? (
+                      <span>Verifying...</span>
+                    ) : (
+                      <>
+                        <Lock className="w-3.5 h-3.5" />
+                        <span>{isSpaceProtected ? "Verify & Lock Space" : "Set Password & Lock"}</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Interactive Onboarding Product Tour */}
       {currentIdentity && (

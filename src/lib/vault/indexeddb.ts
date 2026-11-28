@@ -239,3 +239,67 @@ export async function setActiveSpaceId(spaceId: string): Promise<void> {
     await db.put("vault_meta", meta);
   }
 }
+
+export async function isSpacePassphraseProtected(spaceId: string): Promise<boolean> {
+  const db = await getDb();
+  const cred = await db.get("credentials", spaceId);
+  return !!cred?.isEncrypted;
+}
+
+export async function verifyPassphrase(spaceId: string, passphrase: string): Promise<boolean> {
+  try {
+    const creds = await loadSpaceCredentials(spaceId, passphrase);
+    return !!creds && !!creds.signingPrivateKey;
+  } catch {
+    return false;
+  }
+}
+
+export async function setSpacePassphrase(spaceId: string, passphrase: string): Promise<void> {
+  const db = await getDb();
+  const tx = db.transaction(["spaces", "credentials", "vault_meta"], "readwrite");
+  const cred = await tx.objectStore("credentials").get(spaceId);
+  if (!cred) throw new Error("No space credentials found in storage");
+
+  const signingKey = cred.signingPrivateKey;
+  const encryptionKey = cred.encryptionPrivateKey;
+
+  if (cred.isEncrypted) {
+    throw new Error("Space is already password protected");
+  }
+
+  let meta = await tx.objectStore("vault_meta").get("meta");
+  const salt = getRandomBytes(16);
+  const key = pbkdf2(sha256, textToBytes(passphrase), salt, { c: 50000, dkLen: 32 });
+  const iv = getRandomBytes(12);
+  const cipher = gcm(key, iv);
+
+  const plaintextCreds = JSON.stringify({
+    signing: signingKey,
+    encryption: encryptionKey,
+  });
+  const encrypted = cipher.encrypt(textToBytes(plaintextCreds));
+  const tag = encrypted.subarray(encrypted.length - 16);
+  const ct = encrypted.subarray(0, encrypted.length - 16);
+
+  const updatedCred: StoredCredential = {
+    spaceId,
+    isEncrypted: true,
+    signingPrivateKey: bytesToHex(ct),
+    encryptionPrivateKey: "",
+    iv: bytesToHex(iv),
+    tag: bytesToHex(tag),
+  };
+
+  meta = {
+    id: "meta",
+    hasPassphrase: true,
+    passphraseSalt: bytesToHex(salt),
+    activeSpaceId: spaceId,
+    createdAt: meta?.createdAt || Date.now(),
+  };
+
+  await tx.objectStore("vault_meta").put(meta);
+  await tx.objectStore("credentials").put(updatedCred);
+  await tx.done;
+}

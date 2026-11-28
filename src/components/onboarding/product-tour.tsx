@@ -236,6 +236,11 @@ export function ProductTour({
     [handle, publicUrl, copiedLink, isDownloadingBackup, backupDownloaded, onNavigateTab]
   );
 
+  const [windowSize, setWindowSize] = useState({
+    width: typeof window !== "undefined" ? window.innerWidth : 1200,
+    height: typeof window !== "undefined" ? window.innerHeight : 800,
+  });
+
   const measureTarget = useCallback(() => {
     if (!isOpen) return;
     const step = steps[currentStep];
@@ -244,13 +249,13 @@ export function ProductTour({
       return;
     }
 
-    // Try desktop element first, fallback to mobile dock element
+    // Try desktop element first, fallback to mobile element
     let el = document.querySelector(`[data-tour="${step.target}"]`) as HTMLElement | null;
-    if (!el || el.offsetParent === null) {
+    if (!el || el.offsetParent === null || el.getBoundingClientRect().width === 0) {
       el = document.querySelector(`[data-tour="mobile-${step.target}"]`) as HTMLElement | null;
     }
 
-    if (el) {
+    if (el && el.getBoundingClientRect().width > 0) {
       el.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
       const rect = el.getBoundingClientRect();
       setTargetRect({
@@ -264,23 +269,29 @@ export function ProductTour({
     }
   }, [isOpen, currentStep, steps]);
 
-  // Update measurement on step change, resize, and scroll
+  // Track window resizing and scroll for dynamic responsive positioning
   useEffect(() => {
     if (!isOpen) return;
-    measureTarget();
 
-    const handleResizeOrScroll = () => {
+    const handleUpdate = () => {
+      setWindowSize({
+        width: window.innerWidth,
+        height: window.innerHeight,
+      });
       measureTarget();
     };
 
-    window.addEventListener("resize", handleResizeOrScroll);
-    window.addEventListener("scroll", handleResizeOrScroll, true);
+    handleUpdate();
+    window.addEventListener("resize", handleUpdate);
+    window.addEventListener("orientationchange", handleUpdate);
+    window.addEventListener("scroll", handleUpdate, true);
 
-    const timer = setTimeout(measureTarget, 200); // allow layout shift to settle
+    const timer = setTimeout(handleUpdate, 200); // allow layout shift to settle
 
     return () => {
-      window.removeEventListener("resize", handleResizeOrScroll);
-      window.removeEventListener("scroll", handleResizeOrScroll, true);
+      window.removeEventListener("resize", handleUpdate);
+      window.removeEventListener("orientationchange", handleUpdate);
+      window.removeEventListener("scroll", handleUpdate, true);
       clearTimeout(timer);
     };
   }, [isOpen, currentStep, measureTarget]);
@@ -314,49 +325,86 @@ export function ProductTour({
   const step = steps[currentStep];
   const StepIcon = step?.icon || Sparkles;
 
-  // Compute smart popover positioning relative to target
-  const popoverPosition = useMemo(() => {
-    if (typeof window === "undefined" || !targetRect) {
-      return { top: "50%", left: "50%", transform: "translate(-50%, -50%)" };
-    }
-
-    const isMobile = window.innerWidth < 768;
+  // Compute smart popover positioning relative to target (strictly avoiding style transform conflicts)
+  const popoverPosition = useMemo((): React.CSSProperties => {
+    const isMobile = windowSize.width < 768;
     const padding = 16;
-    const popoverWidth = Math.min(380, window.innerWidth - 32);
+    const popoverWidth = Math.min(380, windowSize.width - 32);
 
     if (isMobile) {
-      // On mobile, position card in bottom third or above dock
+      // On mobile: position card either in upper half or above dock to avoid covering spotlight target
+      if (targetRect && targetRect.y > windowSize.height * 0.52) {
+        // Target is in bottom area (e.g. mobile dock items) -> place card in upper viewport
+        return {
+          top: "64px",
+          left: "16px",
+          right: "16px",
+          margin: "0 auto",
+          maxWidth: "400px",
+          width: "auto",
+        };
+      }
+
+      // Default mobile: position card comfortably above the bottom navigation dock
       return {
-        bottom: "80px",
-        left: "50%",
-        transform: "translateX(-50%)",
-        width: `${popoverWidth}px`,
+        bottom: "76px",
+        left: "16px",
+        right: "16px",
+        margin: "0 auto",
+        maxWidth: "400px",
+        width: "auto",
       };
     }
 
     // On Desktop:
-    // If target is in the left sidebar (x < 300)
-    if (targetRect.x < 320) {
-      const top = Math.max(
-        padding,
-        Math.min(targetRect.y, window.innerHeight - 340)
-      );
+    if (!targetRect) {
+      const top = Math.max(padding, Math.round((windowSize.height - 340) / 2));
+      const left = Math.max(padding, Math.round((windowSize.width - popoverWidth) / 2));
       return {
         top: `${top}px`,
-        left: `${targetRect.x + targetRect.width + 20}px`,
+        left: `${left}px`,
         width: `${popoverWidth}px`,
       };
     }
 
-    // If target is centered (inbox arena)
-    const top = Math.max(padding, targetRect.y - 120);
+    // If target is in the left sidebar (x < 320)
+    if (targetRect.x < 320) {
+      let left = targetRect.x + targetRect.width + 16;
+      if (left + popoverWidth > windowSize.width - padding) {
+        left = windowSize.width - popoverWidth - padding;
+      }
+      left = Math.max(padding, left);
+
+      const top = Math.max(
+        padding,
+        Math.min(targetRect.y, windowSize.height - 360)
+      );
+      return {
+        top: `${top}px`,
+        left: `${left}px`,
+        width: `${popoverWidth}px`,
+      };
+    }
+
+    // Target is in main area (e.g. inbox arena or centered)
+    let left = targetRect.x + (targetRect.width - popoverWidth) / 2;
+    left = Math.max(padding, Math.min(left, windowSize.width - popoverWidth - padding));
+
+    let top: number;
+    if (targetRect.y + targetRect.height + 360 < windowSize.height) {
+      top = targetRect.y + targetRect.height + 16;
+    } else if (targetRect.y - 360 > padding) {
+      top = targetRect.y - 360;
+    } else {
+      top = Math.max(padding, Math.round((windowSize.height - 340) / 2));
+    }
+
     return {
       top: `${top}px`,
-      left: "50%",
-      transform: "translateX(-50%)",
+      left: `${left}px`,
       width: `${popoverWidth}px`,
     };
-  }, [targetRect]);
+  }, [targetRect, windowSize]);
 
   const paddingBox = 8;
 
@@ -473,12 +521,12 @@ export function ProductTour({
             {/* 3. SMART FLOATING EXPLANATION CARD ANCHORED TO HIGHLIGHT */}
             <motion.div
               layout
-              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
               transition={{ type: "spring", damping: 26, stiffness: 240 }}
-              style={popoverPosition as React.CSSProperties}
-              className="absolute z-50 bg-card/95 backdrop-blur-xl border border-border/80 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4"
+              style={popoverPosition}
+              className="fixed z-50 bg-card/95 backdrop-blur-xl border border-border/80 rounded-3xl p-4 sm:p-6 shadow-2xl space-y-4 max-h-[calc(100vh-140px)] overflow-y-auto"
               onClick={(e) => e.stopPropagation()} // prevent closing on card click
             >
               {/* Header: Step Badge & Close */}
