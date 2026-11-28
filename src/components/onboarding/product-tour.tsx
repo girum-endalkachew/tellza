@@ -362,11 +362,11 @@ export function ProductTour({
 
   return (
     <>
-      {/* 1. FLOATING QUESTION MARK BUTTON AT BOTTOM RIGHT */}
+      {/* 1. FLOATING QUESTION MARK BUTTON AT BOTTOM RIGHT (Crisp White, No Glow) */}
       <div className="fixed bottom-16 md:bottom-6 right-5 z-40">
         <motion.button
-          whileHover={{ scale: 1.12, rotate: 6 }}
-          whileTap={{ scale: 0.92 }}
+          whileHover={{ scale: 1.12, y: -2 }}
+          whileTap={{ scale: 0.94 }}
           onClick={() => {
             if (isOpen) {
               onClose();
@@ -375,32 +375,36 @@ export function ProductTour({
               onOpen();
             }
           }}
-          className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-primary text-primary-foreground shadow-2xl flex items-center justify-center font-black text-lg border-2 border-primary-foreground/30 hover:shadow-primary/40 transition-shadow cursor-pointer select-none ring-4 ring-primary/20 backdrop-blur-md"
-          title="Interactive Product Tour"
-          aria-label="Start Interactive Product Tour"
+          className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white text-zinc-900 shadow-xl border border-zinc-200 hover:bg-zinc-50 flex items-center justify-center font-bold text-lg cursor-pointer select-none transition-all"
+          title="Interactive Tour"
+          aria-label="Start Interactive Tour"
         >
-          <span className="font-mono text-base font-black">?</span>
+          <span className="font-sans text-lg font-bold text-zinc-900 select-none leading-none">?</span>
         </motion.button>
       </div>
 
-      {/* 2. FULLSCREEN SPOTLIGHT OVERLAY WITH CUTOUT MASK & BLUR */}
+      {/* 2. FULLSCREEN SPOTLIGHT OVERLAY WITH CUTOUT MASK & SUBTLE BLUR */}
       <AnimatePresence>
         {isOpen && (
           <div className="fixed inset-0 z-50 overflow-hidden pointer-events-auto">
             {/* SVG Mask Cutout */}
             <svg
               className="absolute inset-0 w-full h-full pointer-events-none"
-              style={{ filter: "drop-shadow(0 0 16px rgba(0,0,0,0.4))" }}
+              style={{ filter: "drop-shadow(0 0 12px rgba(0,0,0,0.35))" }}
             >
               <defs>
                 <mask id="spotlight-mask">
                   <rect width="100%" height="100%" fill="white" />
                   {targetRect && (
-                    <rect
-                      x={targetRect.x - paddingBox}
-                      y={targetRect.y - paddingBox}
-                      width={targetRect.width + paddingBox * 2}
-                      height={targetRect.height + paddingBox * 2}
+                    <motion.rect
+                      initial={false}
+                      animate={{
+                        x: targetRect.x - paddingBox,
+                        y: targetRect.y - paddingBox,
+                        width: targetRect.width + paddingBox * 2,
+                        height: targetRect.height + paddingBox * 2,
+                      }}
+                      transition={{ type: "spring", damping: 28, stiffness: 220 }}
                       rx="16"
                       fill="black"
                     />
@@ -408,19 +412,19 @@ export function ProductTour({
                 </mask>
               </defs>
 
-              {/* Darkened Mask Layer */}
+              {/* Gentle Dimming Layer (Not pitch black) */}
               <rect
                 width="100%"
                 height="100%"
-                fill="rgba(0, 0, 0, 0.78)"
+                fill="rgba(0, 0, 0, 0.52)"
                 mask="url(#spotlight-mask)"
-                className="transition-all duration-300"
+                className="transition-colors duration-300"
               />
             </svg>
 
-            {/* Backdrop Blur Layer (Blurred everywhere EXCEPT the cutout target) */}
+            {/* Subtle Backdrop Blur (Only 2px, soft focus instead of heavy blinding blur) */}
             <div
-              className="absolute inset-0 backdrop-blur-md pointer-events-none transition-all duration-300"
+              className="absolute inset-0 backdrop-blur-[2px] pointer-events-none transition-all duration-300"
               style={{
                 maskImage: targetRect
                   ? `radial-gradient(ellipse at ${targetRect.x + targetRect.width / 2}px ${
@@ -439,19 +443,23 @@ export function ProductTour({
               }}
             />
 
-            {/* Glowing Elevated Border Frame around Target Section */}
+            {/* Clean Crisp Highlight Border (No glow, no pulse, clean white outline) */}
             {targetRect && (
               <motion.div
-                layout
-                transition={{ type: "spring", damping: 28, stiffness: 320 }}
-                style={{
-                  position: "absolute",
-                  left: targetRect.x - paddingBox,
-                  top: targetRect.y - paddingBox,
+                initial={false}
+                animate={{
+                  x: targetRect.x - paddingBox,
+                  y: targetRect.y - paddingBox,
                   width: targetRect.width + paddingBox * 2,
                   height: targetRect.height + paddingBox * 2,
                 }}
-                className="rounded-2xl border-2 border-primary ring-4 ring-primary/40 shadow-[0_0_50px_rgba(37,99,235,0.6)] pointer-events-none z-10 animate-pulse"
+                transition={{ type: "spring", damping: 28, stiffness: 220 }}
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                }}
+                className="rounded-2xl border-2 border-white shadow-sm pointer-events-none z-10"
               />
             )}
 
@@ -464,10 +472,11 @@ export function ProductTour({
 
             {/* 3. SMART FLOATING EXPLANATION CARD ANCHORED TO HIGHLIGHT */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.92, y: 10 }}
+              layout
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.92, y: 10 }}
-              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              transition={{ type: "spring", damping: 26, stiffness: 240 }}
               style={popoverPosition as React.CSSProperties}
               className="absolute z-50 bg-card/95 backdrop-blur-xl border border-border/80 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4"
               onClick={(e) => e.stopPropagation()} // prevent closing on card click
@@ -501,23 +510,35 @@ export function ProductTour({
                 />
               </div>
 
-              {/* Title & Description */}
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
-                    <StepIcon className="w-4 h-4" />
+              {/* Animated Step Content (Slide and cross-fade between steps) */}
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentStep}
+                  initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}
+                  className="space-y-3.5"
+                >
+                  {/* Title & Description */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2.5">
+                      <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
+                        <StepIcon className="w-4 h-4" />
+                      </div>
+                      <h3 className="text-sm sm:text-base font-bold text-foreground leading-tight">
+                        {step.title}
+                      </h3>
+                    </div>
+                    <p className="text-xs text-muted-foreground leading-relaxed pl-9">
+                      {step.description}
+                    </p>
                   </div>
-                  <h3 className="text-sm sm:text-base font-bold text-foreground leading-tight">
-                    {step.title}
-                  </h3>
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed pl-9">
-                  {step.description}
-                </p>
-              </div>
 
-              {/* Step Action Component (e.g. Copy Link, Download Backup) */}
-              {step.action && <div>{step.action}</div>}
+                  {/* Step Action Component (e.g. Copy Link, Download Backup) */}
+                  {step.action && <div>{step.action}</div>}
+                </motion.div>
+              </AnimatePresence>
 
               {/* Bottom Navigation Buttons */}
               <div className="pt-2 border-t border-border/40 flex items-center justify-between gap-2">
