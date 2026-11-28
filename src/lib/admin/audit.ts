@@ -16,7 +16,13 @@ export interface LogAuditParams {
     | "BLOCK_ENTITY"
     | "UNBLOCK_ENTITY"
     | "ADMIN_LOGIN"
-    | "ADMIN_LOGOUT";
+    | "ADMIN_LOGOUT"
+    | "PRUNE_EXPIRED_CHALLENGES"
+    | "PRUNE_RESOLVED_REPORTS"
+    | "PRUNE_EXPIRED_CONVERSATIONS"
+    | "UPDATE_SYSTEM_CONTROLS"
+    | "ACTIVATE_BROADCAST"
+    | "DEACTIVATE_BROADCAST";
   targetType: "space" | "answer" | "report" | "ip" | "system";
   targetId: string;
   actor?: string;

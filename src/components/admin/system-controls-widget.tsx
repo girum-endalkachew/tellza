@@ -272,7 +272,7 @@ export function SystemControlsWidget({
             >
               <span
                 className={`w-2 h-2 rounded-full ${
-                  broadcast.isActive ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground/50"
+                  broadcast.isActive ? "bg-emerald-500" : "bg-muted-foreground/50"
                 }`}
               />
               {broadcast.isActive ? "Live on Client" : "Deactivated"}

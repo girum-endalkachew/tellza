@@ -129,14 +129,11 @@ export function TelemetryPulseChart({ data }: TelemetryPulseChartProps) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <div
-              className="w-2.5 h-2.5 rounded-full animate-ping"
-              style={{ backgroundColor: metricConfig.stroke }}
-            />
+            <Activity className="w-4 h-4 text-primary" />
             <h3 className="text-sm font-semibold text-foreground tracking-tight">
               Telemetry & Traffic Flow Matrix
             </h3>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-mono font-medium">
+            <span className="text-xs px-2 py-0.5 rounded-full bg-secondary text-muted-foreground font-mono font-medium border border-border/40">
               Live
             </span>
           </div>
@@ -416,8 +413,8 @@ export function CryptographicGauges({
             Hardware-backed curves, forward secrecy & database telemetry
           </p>
         </div>
-        <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono font-medium flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+        <span className="text-xs px-2.5 py-1 rounded-full bg-secondary text-foreground font-mono font-medium flex items-center gap-1.5 border border-border/50">
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
           100% Verified
         </span>
       </div>

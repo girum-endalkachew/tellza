@@ -22,6 +22,11 @@ import {
   AlertTriangle,
   Radio,
   Power,
+  Database,
+  Lock,
+  Palette,
+  Layers,
+  Sliders,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ADMIN_ROUTE_PATH, ADMIN_API_PATH } from "@/lib/admin/constants";
@@ -33,6 +38,10 @@ import {
   type CreatorLeaderboardItem,
 } from "@/components/admin/admin-charts";
 import { SystemControlsWidget } from "@/components/admin/system-controls-widget";
+import { RetentionHeatmap } from "@/components/admin/retention-heatmap";
+import { ThreatRadarWidget } from "@/components/admin/threat-radar-widget";
+import { DatabaseOptimizerWidget } from "@/components/admin/database-optimizer-widget";
+import { ThemeStudioWidget } from "@/components/admin/theme-studio-widget";
 import {
   CreatorInspectorDrawer,
   type CreatorDetails,
@@ -72,7 +81,10 @@ interface AdminStats {
   };
 }
 
+type TabType = "telemetry" | "mission-control" | "threat-radar" | "database" | "studio";
+
 export default function AdminOverviewPage() {
+  const [activeTab, setActiveTab] = useState<TabType>("telemetry");
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -195,18 +207,13 @@ export default function AdminOverviewPage() {
     fetchStats();
   };
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: { staggerChildren: 0.06 },
-    },
-  };
-
-  const cardVariants = {
-    hidden: { opacity: 0, y: 14 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: "easeOut" as const } },
-  };
+  const navTabs = [
+    { key: "telemetry", label: "Telemetry & Charts", icon: Activity },
+    { key: "mission-control", label: "Mission Control", icon: Power },
+    { key: "threat-radar", label: "Threat Radar & Firewall", icon: Lock },
+    { key: "database", label: "Storage & Prune Engine", icon: Database },
+    { key: "studio", label: "Card & Theme Studio", icon: Palette },
+  ] as const;
 
   return (
     <div className="p-6 lg:p-10 max-w-7xl mx-auto space-y-8">
@@ -217,7 +224,6 @@ export default function AdminOverviewPage() {
             <span className="text-[11px] font-mono tracking-wider text-primary font-bold uppercase">
               Operations Telemetry & Command Center
             </span>
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
           </div>
           <h1 className="text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
             Platform Command Center
@@ -261,18 +267,10 @@ export default function AdminOverviewPage() {
         </div>
       </div>
 
-      {/* Primary Metrics Grid */}
-      <motion.div
-        variants={containerVariants}
-        initial="hidden"
-        animate="show"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5"
-      >
+      {/* Primary Metrics Grid (Always Visible across tabs for immediate situational awareness) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
         {/* Metric 1: Total Users / Spaces */}
-        <motion.div
-          variants={cardVariants}
-          className="relative group p-5 rounded-2xl bg-card/70 backdrop-blur-xl border border-border/70 hover:border-primary/40 transition-all shadow-sm hover:shadow-md hover:shadow-primary/5"
-        >
+        <div className="relative group p-5 rounded-2xl bg-card/70 backdrop-blur-xl border border-border/70 hover:border-primary/40 transition-all shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground mb-3">
             <span className="text-xs font-semibold uppercase tracking-wider">Total Users</span>
             <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
@@ -288,19 +286,16 @@ export default function AdminOverviewPage() {
               Active
             </span>
           </div>
-          <div className="mt-3 pt-3 border-t border-border/50 flex items-center justify-between text-[11px] text-muted-foreground">
+          <div className="mt-3 pt-3 border-t border-border/50 flex items-center justify-between text-[11px] text-muted-foreground font-mono">
             <span>{stats?.metrics.activeSpaces || 0} active</span>
             <span className="text-rose-500 font-medium">
               {stats?.metrics.suspendedSpaces || 0} suspended
             </span>
           </div>
-        </motion.div>
+        </div>
 
         {/* Metric 2: Encrypted Messages Relayed */}
-        <motion.div
-          variants={cardVariants}
-          className="relative group p-5 rounded-2xl bg-card/70 backdrop-blur-xl border border-border/70 hover:border-primary/40 transition-all shadow-sm hover:shadow-md hover:shadow-primary/5"
-        >
+        <div className="relative group p-5 rounded-2xl bg-card/70 backdrop-blur-xl border border-border/70 hover:border-primary/40 transition-all shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground mb-3">
             <span className="text-xs font-semibold uppercase tracking-wider">Messages Relayed</span>
             <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
@@ -315,17 +310,14 @@ export default function AdminOverviewPage() {
               +{stats?.metrics.messages24h || 0} 24h
             </span>
           </div>
-          <div className="mt-3 pt-3 border-t border-border/50 flex items-center justify-between text-[11px] text-muted-foreground">
+          <div className="mt-3 pt-3 border-t border-border/50 flex items-center justify-between text-[11px] text-muted-foreground font-mono">
             <span>Zero Plaintext</span>
             <span className="text-primary font-mono text-[10px]">AES-256-GCM</span>
           </div>
-        </motion.div>
+        </div>
 
         {/* Metric 3: Published Answers */}
-        <motion.div
-          variants={cardVariants}
-          className="relative group p-5 rounded-2xl bg-card/70 backdrop-blur-xl border border-border/70 hover:border-primary/40 transition-all shadow-sm hover:shadow-md hover:shadow-primary/5"
-        >
+        <div className="relative group p-5 rounded-2xl bg-card/70 backdrop-blur-xl border border-border/70 hover:border-primary/40 transition-all shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground mb-3">
             <span className="text-xs font-semibold uppercase tracking-wider">Public Answers</span>
             <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center">
@@ -338,32 +330,23 @@ export default function AdminOverviewPage() {
             </span>
             <span className="text-xs text-muted-foreground">Live cards</span>
           </div>
-          <div className="mt-3 pt-3 border-t border-border/50 flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>Social stories & Q&A</span>
+          <div className="mt-3 pt-3 border-t border-border/50 flex items-center justify-between text-[11px] text-muted-foreground font-mono">
+            <span>Social Q&A</span>
             <Link
               href={`${ADMIN_ROUTE_PATH}/answers`}
-              className="text-primary hover:underline flex items-center gap-0.5"
+              className="text-primary hover:underline flex items-center gap-0.5 font-sans"
             >
               <span>Moderate</span>
               <ArrowUpRight className="w-3 h-3" />
             </Link>
           </div>
-        </motion.div>
+        </div>
 
         {/* Metric 4: Abuse Reports & Triage */}
-        <motion.div
-          variants={cardVariants}
-          className="relative group p-5 rounded-2xl bg-card/70 backdrop-blur-xl border border-border/70 hover:border-rose-500/40 transition-all shadow-sm hover:shadow-md hover:shadow-rose-500/5"
-        >
+        <div className="relative group p-5 rounded-2xl bg-card/70 backdrop-blur-xl border border-border/70 hover:border-rose-500/40 transition-all shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground mb-3">
             <span className="text-xs font-semibold uppercase tracking-wider">Pending Reports</span>
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-                (stats?.metrics.pendingReports || 0) > 0
-                  ? "bg-rose-500/10 text-rose-500 animate-pulse"
-                  : "bg-emerald-500/10 text-emerald-500"
-              }`}
-            >
+            <div className="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center">
               <ShieldAlert className="w-4 h-4" />
             </div>
           </div>
@@ -379,70 +362,102 @@ export default function AdminOverviewPage() {
               / {stats?.metrics.totalReports || 0} total
             </span>
           </div>
-          <div className="mt-3 pt-3 border-t border-border/50 flex items-center justify-between text-[11px]">
+          <div className="mt-3 pt-3 border-t border-border/50 flex items-center justify-between text-[11px] font-mono">
             <span className="text-muted-foreground">
-              {(stats?.metrics.pendingReports || 0) > 0 ? "Needs review" : "All clean"}
+              {(stats?.metrics.pendingReports || 0) > 0 ? "Needs review" : "Clean queue"}
             </span>
             <Link
               href={`${ADMIN_ROUTE_PATH}/reports`}
-              className="text-rose-500 font-semibold hover:underline flex items-center gap-0.5"
+              className="text-rose-500 font-semibold hover:underline flex items-center gap-0.5 font-sans"
             >
               <span>Triage Queue</span>
               <ArrowUpRight className="w-3 h-3" />
             </Link>
           </div>
-        </motion.div>
-      </motion.div>
+        </div>
+      </div>
 
-      {/* Interactive Telemetry Pulse Chart */}
-      <TelemetryPulseChart
-        data={stats?.charts.timeSeries || []}
-        onInspectCreator={(handle) => {
-          const match = stats?.leaderboard?.find((c) => c.handle === handle);
-          if (match) setInspectingCreator(match);
-        }}
-      />
+      {/* Nav Tab Switcher with Animated Pill */}
+      <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-card/70 backdrop-blur-xl border border-border/70 overflow-x-auto">
+        {navTabs.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              className={`relative px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                isActive
+                  ? "text-primary font-bold"
+                  : "text-muted-foreground hover:text-foreground hover:bg-muted/30"
+              }`}
+            >
+              {isActive && (
+                <motion.div
+                  layoutId="adminActiveTabPill"
+                  className="absolute inset-0 bg-primary/10 border border-primary/25 rounded-xl z-0"
+                  transition={{ type: "spring", stiffness: 350, damping: 30 }}
+                />
+              )}
+              <Icon className="w-3.5 h-3.5 relative z-10" />
+              <span className="relative z-10">{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
-      {/* Emergency Controls & System Announcement Dispatcher */}
-      {stats?.controls && stats?.broadcast && (
-        <SystemControlsWidget
-          controls={stats.controls}
-          broadcast={stats.broadcast}
-          onControlsUpdated={(next) =>
-            setStats((prev) => (prev ? { ...prev, controls: next } : null))
-          }
-          onBroadcastUpdated={(next) =>
-            setStats((prev) => (prev ? { ...prev, broadcast: next } : null))
-          }
-        />
-      )}
-
-      {/* Leaderboard & Cryptographic Gauges Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Top Creator Leaderboard */}
-        <CreatorLeaderboard
-          creators={stats?.leaderboard || []}
-          onInspect={(c) => setInspectingCreator(c)}
-        />
-
-        {/* Cryptographic & Infrastructure Health */}
-        <div className="space-y-4">
-          <CryptographicGauges
-            cryptoMode={stats?.system.encryptionMode || "X25519-AES256GCM (HPKE)"}
-            redisHealth={stats?.system.redisHealth || "connected"}
-            dbLatencyMs={stats?.system.dbLatencyMs}
-            totalMessages={stats?.metrics.totalMessages || 0}
+      {/* Tab 1: Telemetry & Charts */}
+      {activeTab === "telemetry" && (
+        <div className="space-y-6">
+          <TelemetryPulseChart
+            data={stats?.charts.timeSeries || []}
+            onInspectCreator={(handle) => {
+              const match = stats?.leaderboard?.find((c) => c.handle === handle);
+              if (match) setInspectingCreator(match);
+            }}
           />
 
-          {/* Quick Operations Navigation */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <CreatorLeaderboard
+              creators={stats?.leaderboard || []}
+              onInspect={(c) => setInspectingCreator(c)}
+            />
+
+            <div className="space-y-6">
+              <RetentionHeatmap totalMessages={stats?.metrics.totalMessages || 0} />
+              <CryptographicGauges
+                cryptoMode={stats?.system.encryptionMode || "X25519-AES256GCM (HPKE)"}
+                redisHealth={stats?.system.redisHealth || "connected"}
+                dbLatencyMs={stats?.system.dbLatencyMs}
+                totalMessages={stats?.metrics.totalMessages || 0}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 2: Mission Control & Kill-Switches */}
+      {activeTab === "mission-control" && stats?.controls && stats?.broadcast && (
+        <div className="space-y-6">
+          <SystemControlsWidget
+            controls={stats.controls}
+            broadcast={stats.broadcast}
+            onControlsUpdated={(next) =>
+              setStats((prev) => (prev ? { ...prev, controls: next } : null))
+            }
+            onBroadcastUpdated={(next) =>
+              setStats((prev) => (prev ? { ...prev, broadcast: next } : null))
+            }
+          />
+
           <div className="rounded-2xl border border-border/60 bg-card/70 backdrop-blur-xl p-5 shadow-sm space-y-3">
             <h3 className="text-sm font-semibold text-foreground tracking-tight">
               Operational Safety Shortcuts
             </h3>
-            <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               <Link
                 href={`${ADMIN_ROUTE_PATH}/spaces`}
-                className="p-3 rounded-xl border border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors flex items-center justify-between"
+                className="p-3.5 rounded-xl border border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors flex items-center justify-between"
               >
                 <div>
                   <span className="font-semibold text-foreground block">User Management</span>
@@ -452,7 +467,7 @@ export default function AdminOverviewPage() {
               </Link>
               <Link
                 href={`${ADMIN_ROUTE_PATH}/security`}
-                className="p-3 rounded-xl border border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors flex items-center justify-between"
+                className="p-3.5 rounded-xl border border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors flex items-center justify-between"
               >
                 <div>
                   <span className="font-semibold text-foreground block">Firewall & IPs</span>
@@ -462,7 +477,7 @@ export default function AdminOverviewPage() {
               </Link>
               <Link
                 href={`${ADMIN_ROUTE_PATH}/reports`}
-                className="p-3 rounded-xl border border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors flex items-center justify-between"
+                className="p-3.5 rounded-xl border border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors flex items-center justify-between"
               >
                 <div>
                   <span className="font-semibold text-foreground block">Abuse Queue</span>
@@ -472,7 +487,7 @@ export default function AdminOverviewPage() {
               </Link>
               <Link
                 href={`${ADMIN_ROUTE_PATH}/audit`}
-                className="p-3 rounded-xl border border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors flex items-center justify-between"
+                className="p-3.5 rounded-xl border border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors flex items-center justify-between"
               >
                 <div>
                   <span className="font-semibold text-foreground block">Audit History</span>
@@ -483,7 +498,16 @@ export default function AdminOverviewPage() {
             </div>
           </div>
         </div>
-      </div>
+      )}
+
+      {/* Tab 3: Threat Radar & Live Firewall */}
+      {activeTab === "threat-radar" && <ThreatRadarWidget />}
+
+      {/* Tab 4: Database Storage & 1-Click Prune Engine */}
+      {activeTab === "database" && <DatabaseOptimizerWidget />}
+
+      {/* Tab 5: Card & Theme Studio */}
+      {activeTab === "studio" && <ThemeStudioWidget />}
 
       {/* Creator Inspector Drawer */}
       <CreatorInspectorDrawer
