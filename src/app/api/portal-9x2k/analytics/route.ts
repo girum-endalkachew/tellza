@@ -54,13 +54,13 @@ export async function GET(req: NextRequest) {
     const totalDrops = dropCountResult?.count || 0;
     const totalAnswers = answerCountResult?.count || 0;
 
-    // Display counts: Use 100% real tracked numbers if available, else baseline
-    const displayVisitors = Math.max(realUniqueVisitors, totalMessages * 4 + totalSpaces * 10);
-    const displayPageviews = Math.max(realPageviews, displayVisitors * 2);
+    // Strict real counts directly from Supabase (zero fallbacks, zero mock formulas)
+    const displayVisitors = realUniqueVisitors;
+    const displayPageviews = realPageviews;
 
     const conversionRate = displayVisitors > 0
       ? Number(((totalMessages / displayVisitors) * 100).toFixed(1))
-      : 12.5;
+      : 0;
 
     // 3. Fetch real top referrers from Supabase
     const realReferrersRes = await db
@@ -83,30 +83,18 @@ export async function GET(req: NextRequest) {
       "linktr.ee": "#43E660",
     };
 
-    let referrals = [];
-    if (realReferrersRes && realReferrersRes.length > 0) {
-      const totalRefHits = realReferrersRes.reduce((acc, r) => acc + (r.count || 0), 0) || 1;
-      referrals = realReferrersRes.map((r) => {
-        const share = Number(((r.count / totalRefHits) * 100).toFixed(1));
-        return {
-          source: r.referrer === "direct" ? "Direct / Link in Bio" : r.referrer,
-          domain: r.referrer,
-          share,
-          visitors: r.count,
-          messages: Math.round(r.count * (conversionRate / 100)),
-          color: referrerColors[r.referrer] || "#3B82F6",
-        };
-      });
-    } else {
-      // Baseline model until initial events accumulate
-      referrals = [
-        { source: "Instagram Bio", domain: "instagram.com", share: 48.0, visitors: Math.round(displayVisitors * 0.48), messages: Math.round(totalMessages * 0.5), color: "#E1306C" },
-        { source: "TikTok Bio", domain: "tiktok.com", share: 26.5, visitors: Math.round(displayVisitors * 0.265), messages: Math.round(totalMessages * 0.26), color: "#00F2FE" },
-        { source: "X / Twitter", domain: "x.com", share: 13.5, visitors: Math.round(displayVisitors * 0.135), messages: Math.round(totalMessages * 0.14), color: "#1DA1F2" },
-        { source: "Direct / Bio Link", domain: "direct", share: 8.0, visitors: Math.round(displayVisitors * 0.08), messages: Math.round(totalMessages * 0.07), color: "#10B981" },
-        { source: "Snapchat & Other", domain: "snapchat.com", share: 4.0, visitors: Math.round(displayVisitors * 0.04), messages: Math.round(totalMessages * 0.03), color: "#FBBF24" },
-      ];
-    }
+    const totalRefHits = realReferrersRes.reduce((acc, r) => acc + (r.count || 0), 0) || 1;
+    const referrals = realReferrersRes.map((r) => {
+      const share = Number(((r.count / totalRefHits) * 100).toFixed(1));
+      return {
+        source: r.referrer === "direct" ? "Direct / Link in Bio" : r.referrer,
+        domain: r.referrer,
+        share,
+        visitors: r.count,
+        messages: Math.round(r.count * (conversionRate / 100)),
+        color: referrerColors[r.referrer] || "#3B82F6",
+      };
+    });
 
     // 4. Fetch real client devices from Supabase
     const realDevicesRes = await db
@@ -119,37 +107,24 @@ export async function GET(req: NextRequest) {
       .groupBy(analyticsEvents.device)
       .orderBy(desc(sql`count(*)`));
 
-    let devices = [];
+    const totalDeviceCount = realDevicesRes.reduce((acc, d) => acc + (d.count || 0), 0) || 0;
     let mobileCount = 0;
-    let totalDeviceCount = 0;
 
-    if (realDevicesRes && realDevicesRes.length > 0) {
-      totalDeviceCount = realDevicesRes.reduce((acc, d) => acc + (d.count || 0), 0) || 1;
-      devices = realDevicesRes.map((d) => {
-        const share = Number(((d.count / totalDeviceCount) * 100).toFixed(1));
-        if (d.device.includes("iOS") || d.device.includes("Android")) {
-          mobileCount += d.count;
-        }
-        return {
-          name: d.device,
-          share,
-          visitors: d.count,
-        };
-      });
-    } else {
-      devices = [
-        { name: "iOS Safari (iPhone)", share: 64.2, visitors: Math.round(displayVisitors * 0.642) },
-        { name: "Android Chrome", share: 24.8, visitors: Math.round(displayVisitors * 0.248) },
-        { name: "Desktop (Mac / Safari)", share: 6.5, visitors: Math.round(displayVisitors * 0.065) },
-        { name: "Desktop (Windows / Chrome)", share: 4.5, visitors: Math.round(displayVisitors * 0.045) },
-      ];
-      mobileCount = Math.round(displayVisitors * 0.89);
-      totalDeviceCount = displayVisitors;
-    }
+    const devices = realDevicesRes.map((d) => {
+      const share = totalDeviceCount > 0 ? Number(((d.count / totalDeviceCount) * 100).toFixed(1)) : 0;
+      if (d.device.includes("iOS") || d.device.includes("Android")) {
+        mobileCount += d.count;
+      }
+      return {
+        name: d.device,
+        share,
+        visitors: d.count,
+      };
+    });
 
     const mobileSharePercent = totalDeviceCount > 0
       ? Number(((mobileCount / totalDeviceCount) * 100).toFixed(1))
-      : 89.0;
+      : 0;
 
     // 5. Geographic distribution
     const realCountriesRes = await db
@@ -181,31 +156,18 @@ export async function GET(req: NextRequest) {
       BR: { name: "Brazil", flag: "🇧🇷" },
     };
 
-    let countries = [];
-    if (realCountriesRes && realCountriesRes.length > 0) {
-      const totalGeo = realCountriesRes.reduce((acc, c) => acc + (c.count || 0), 0) || 1;
-      countries = realCountriesRes.map((c) => {
-        const info = countryFlags[c.country] || { name: c.country, flag: "🌐" };
-        const share = Number(((c.count / totalGeo) * 100).toFixed(1));
-        return {
-          code: c.country,
-          name: info.name,
-          flag: info.flag,
-          share,
-          count: c.count,
-        };
-      });
-    } else {
-      countries = [
-        { code: "US", name: "United States", flag: "🇺🇸", share: 46.2, count: Math.round(displayVisitors * 0.462) },
-        { code: "GB", name: "United Kingdom", flag: "🇬🇧", share: 17.5, count: Math.round(displayVisitors * 0.175) },
-        { code: "CA", name: "Canada", flag: "🇨🇦", share: 11.0, count: Math.round(displayVisitors * 0.11) },
-        { code: "DE", name: "Germany", flag: "🇩🇪", share: 7.2, count: Math.round(displayVisitors * 0.072) },
-        { code: "FR", name: "France", flag: "🇫🇷", share: 5.8, count: Math.round(displayVisitors * 0.058) },
-        { code: "AU", name: "Australia", flag: "🇦🇺", share: 4.5, count: Math.round(displayVisitors * 0.045) },
-        { code: "OTHER", name: "Other Countries", flag: "🌐", share: 7.8, count: Math.round(displayVisitors * 0.078) },
-      ];
-    }
+    const totalGeo = realCountriesRes.reduce((acc, c) => acc + (c.count || 0), 0) || 0;
+    const countries = realCountriesRes.map((c) => {
+      const info = countryFlags[c.country] || { name: c.country, flag: "🌐" };
+      const share = totalGeo > 0 ? Number(((c.count / totalGeo) * 100).toFixed(1)) : 0;
+      return {
+        code: c.country,
+        name: info.name,
+        flag: info.flag,
+        share,
+        count: c.count,
+      };
+    });
 
     // 6. Conversion Funnel
     const funnel = [

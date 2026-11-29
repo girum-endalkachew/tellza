@@ -343,37 +343,43 @@ export default function AdminAnalyticsPage() {
           </div>
 
           <div className="space-y-4 pt-1">
-            {data?.referrals.map((ref) => (
-              <div key={ref.source} className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full"
-                      style={{ backgroundColor: ref.color }}
-                    />
-                    <span className="font-semibold text-foreground">{ref.source}</span>
-                    <span className="text-[11px] text-muted-foreground font-mono">
-                      ({ref.domain})
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3 font-mono text-xs">
-                    <span className="text-muted-foreground">
-                      {ref.visitors.toLocaleString()} hits
-                    </span>
-                    <span className="font-bold text-foreground">{ref.share}%</span>
-                  </div>
-                </div>
-                <div className="w-full bg-secondary rounded-full h-2 overflow-hidden">
-                  <motion.div
-                    className="h-full rounded-full"
-                    style={{ backgroundColor: ref.color }}
-                    initial={{ width: 0 }}
-                    animate={{ width: `${ref.share}%` }}
-                    transition={{ duration: 0.8, ease: "easeOut" }}
-                  />
-                </div>
+            {data?.referrals.length === 0 ? (
+              <div className="py-8 text-center text-xs text-muted-foreground border border-dashed border-border/50 rounded-xl bg-muted/10">
+                No referral visits recorded in this timeframe yet.
               </div>
-            ))}
+            ) : (
+              data?.referrals.map((ref) => (
+                <div key={ref.source} className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full"
+                        style={{ backgroundColor: ref.color }}
+                      />
+                      <span className="font-semibold text-foreground">{ref.source}</span>
+                      <span className="text-[11px] text-muted-foreground font-mono">
+                        ({ref.domain})
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 font-mono text-xs">
+                      <span className="text-muted-foreground">
+                        {ref.visitors.toLocaleString()} hits
+                      </span>
+                      <span className="font-bold text-foreground">{ref.share}%</span>
+                    </div>
+                  </div>
+                  <div className="w-full bg-secondary rounded-full h-2 overflow-hidden">
+                    <motion.div
+                      className="h-full rounded-full"
+                      style={{ backgroundColor: ref.color }}
+                      initial={{ width: 0 }}
+                      animate={{ width: `${ref.share}%` }}
+                      transition={{ duration: 0.8, ease: "easeOut" }}
+                    />
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
 
@@ -393,27 +399,33 @@ export default function AdminAnalyticsPage() {
           </div>
 
           <div className="space-y-4 pt-1">
-            {data?.devices.map((device) => (
-              <div key={device.name} className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-foreground">{device.name}</span>
-                  <div className="flex items-center gap-3 font-mono text-xs">
-                    <span className="text-muted-foreground">
-                      {device.visitors.toLocaleString()} hits
-                    </span>
-                    <span className="font-bold text-foreground">{device.share}%</span>
+            {data?.devices.length === 0 ? (
+              <div className="py-8 text-center text-xs text-muted-foreground border border-dashed border-border/50 rounded-xl bg-muted/10">
+                No device visits logged in this timeframe yet.
+              </div>
+            ) : (
+              data?.devices.map((device) => (
+                <div key={device.name} className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-foreground">{device.name}</span>
+                    <div className="flex items-center gap-3 font-mono text-xs">
+                      <span className="text-muted-foreground">
+                        {device.visitors.toLocaleString()} hits
+                      </span>
+                      <span className="font-bold text-foreground">{device.share}%</span>
+                    </div>
+                  </div>
+                  <div className="w-full bg-secondary rounded-full h-2 overflow-hidden">
+                    <motion.div
+                      className="bg-purple-500 h-full rounded-full"
+                      initial={{ width: 0 }}
+                      animate={{ width: `${device.share}%` }}
+                      transition={{ duration: 0.8, ease: "easeOut" }}
+                    />
                   </div>
                 </div>
-                <div className="w-full bg-secondary rounded-full h-2 overflow-hidden">
-                  <motion.div
-                    className="bg-purple-500 h-full rounded-full"
-                    initial={{ width: 0 }}
-                    animate={{ width: `${device.share}%` }}
-                    transition={{ duration: 0.8, ease: "easeOut" }}
-                  />
-                </div>
-              </div>
-            ))}
+              ))
+            )}
 
             <div className="pt-3 border-t border-border/40 grid grid-cols-2 gap-3 text-center">
               <div className="p-3 rounded-xl bg-muted/20 border border-border/40">
@@ -489,18 +501,24 @@ export default function AdminAnalyticsPage() {
           </div>
 
           <div className="divide-y divide-border/40">
-            {data?.countries.map((c) => (
-              <div key={c.code} className="py-2.5 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2.5">
-                  <span className="text-base">{c.flag}</span>
-                  <span className="font-semibold text-foreground">{c.name}</span>
-                </div>
-                <div className="flex items-center gap-4 font-mono">
-                  <span className="text-muted-foreground">{c.count.toLocaleString()} hits</span>
-                  <span className="font-bold text-foreground w-12 text-right">{c.share}%</span>
-                </div>
+            {data?.countries.length === 0 ? (
+              <div className="py-8 text-center text-xs text-muted-foreground">
+                No country-level hits recorded in this timeframe yet.
               </div>
-            ))}
+            ) : (
+              data?.countries.map((c) => (
+                <div key={c.code} className="py-2.5 flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-base">{c.flag}</span>
+                    <span className="font-semibold text-foreground">{c.name}</span>
+                  </div>
+                  <div className="flex items-center gap-4 font-mono">
+                    <span className="text-muted-foreground">{c.count.toLocaleString()} hits</span>
+                    <span className="font-bold text-foreground w-12 text-right">{c.share}%</span>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </div>
