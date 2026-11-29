@@ -8,25 +8,13 @@ import {
   Mail,
   MessageSquareQuote,
   ShieldAlert,
-  ShieldCheck,
   TrendingUp,
   Activity,
-  Server,
-  Key,
   ArrowUpRight,
   RefreshCw,
-  Clock,
-  Sparkles,
-  Search,
   Trash2,
-  AlertTriangle,
-  Radio,
   Power,
   Database,
-  Lock,
-  Palette,
-  Layers,
-  Sliders,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ADMIN_ROUTE_PATH, ADMIN_API_PATH } from "@/lib/admin/constants";
@@ -38,10 +26,7 @@ import {
   type CreatorLeaderboardItem,
 } from "@/components/admin/admin-charts";
 import { SystemControlsWidget } from "@/components/admin/system-controls-widget";
-import { RetentionHeatmap } from "@/components/admin/retention-heatmap";
-import { ThreatRadarWidget } from "@/components/admin/threat-radar-widget";
 import { DatabaseOptimizerWidget } from "@/components/admin/database-optimizer-widget";
-import { ThemeStudioWidget } from "@/components/admin/theme-studio-widget";
 import {
   CreatorInspectorDrawer,
   type CreatorDetails,
@@ -81,7 +66,7 @@ interface AdminStats {
   };
 }
 
-type TabType = "telemetry" | "mission-control" | "threat-radar" | "database" | "studio";
+type TabType = "telemetry" | "mission-control" | "database";
 
 export default function AdminOverviewPage() {
   const [activeTab, setActiveTab] = useState<TabType>("telemetry");
@@ -210,9 +195,7 @@ export default function AdminOverviewPage() {
   const navTabs = [
     { key: "telemetry", label: "Telemetry & Charts", icon: Activity },
     { key: "mission-control", label: "Mission Control", icon: Power },
-    { key: "threat-radar", label: "Threat Radar & Firewall", icon: Lock },
     { key: "database", label: "Storage & Prune Engine", icon: Database },
-    { key: "studio", label: "Card & Theme Studio", icon: Palette },
   ] as const;
 
   return (
@@ -244,13 +227,6 @@ export default function AdminOverviewPage() {
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin text-primary" : ""}`} />
             <span>Sync Stats</span>
           </Button>
-
-          <Link href={`${ADMIN_ROUTE_PATH}/spaces`}>
-            <Button size="sm" variant="outline" className="rounded-xl text-xs gap-1.5 border-border/80 bg-card/50">
-              <Search className="w-3.5 h-3.5" />
-              <span>Search Users</span>
-            </Button>
-          </Link>
 
           <Button
             variant="destructive"
@@ -423,15 +399,12 @@ export default function AdminOverviewPage() {
               onInspect={(c) => setInspectingCreator(c)}
             />
 
-            <div className="space-y-6">
-              <RetentionHeatmap totalMessages={stats?.metrics.totalMessages || 0} />
-              <CryptographicGauges
-                cryptoMode={stats?.system.encryptionMode || "X25519-AES256GCM (HPKE)"}
-                redisHealth={stats?.system.redisHealth || "connected"}
-                dbLatencyMs={stats?.system.dbLatencyMs}
-                totalMessages={stats?.metrics.totalMessages || 0}
-              />
-            </div>
+            <CryptographicGauges
+              cryptoMode={stats?.system.encryptionMode || "X25519-AES256GCM (HPKE)"}
+              redisHealth={stats?.system.redisHealth || "connected"}
+              dbLatencyMs={stats?.system.dbLatencyMs}
+              totalMessages={stats?.metrics.totalMessages || 0}
+            />
           </div>
         </div>
       )}
@@ -449,65 +422,11 @@ export default function AdminOverviewPage() {
               setStats((prev) => (prev ? { ...prev, broadcast: next } : null))
             }
           />
-
-          <div className="rounded-2xl border border-border/60 bg-card/70 backdrop-blur-xl p-5 shadow-sm space-y-3">
-            <h3 className="text-sm font-semibold text-foreground tracking-tight">
-              Operational Safety Shortcuts
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-              <Link
-                href={`${ADMIN_ROUTE_PATH}/spaces`}
-                className="p-3.5 rounded-xl border border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors flex items-center justify-between"
-              >
-                <div>
-                  <span className="font-semibold text-foreground block">User Management</span>
-                  <span className="text-[11px] text-muted-foreground">Directory & badges</span>
-                </div>
-                <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
-              </Link>
-              <Link
-                href={`${ADMIN_ROUTE_PATH}/security`}
-                className="p-3.5 rounded-xl border border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors flex items-center justify-between"
-              >
-                <div>
-                  <span className="font-semibold text-foreground block">Firewall & IPs</span>
-                  <span className="text-[11px] text-muted-foreground">Block entity rules</span>
-                </div>
-                <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
-              </Link>
-              <Link
-                href={`${ADMIN_ROUTE_PATH}/reports`}
-                className="p-3.5 rounded-xl border border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors flex items-center justify-between"
-              >
-                <div>
-                  <span className="font-semibold text-foreground block">Abuse Queue</span>
-                  <span className="text-[11px] text-muted-foreground">Decrypted reports</span>
-                </div>
-                <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
-              </Link>
-              <Link
-                href={`${ADMIN_ROUTE_PATH}/audit`}
-                className="p-3.5 rounded-xl border border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors flex items-center justify-between"
-              >
-                <div>
-                  <span className="font-semibold text-foreground block">Audit History</span>
-                  <span className="text-[11px] text-muted-foreground">Forensic action logs</span>
-                </div>
-                <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
-              </Link>
-            </div>
-          </div>
         </div>
       )}
 
-      {/* Tab 3: Threat Radar & Live Firewall */}
-      {activeTab === "threat-radar" && <ThreatRadarWidget />}
-
-      {/* Tab 4: Database Storage & 1-Click Prune Engine */}
+      {/* Tab 3: Database Storage & 1-Click Prune Engine */}
       {activeTab === "database" && <DatabaseOptimizerWidget />}
-
-      {/* Tab 5: Card & Theme Studio */}
-      {activeTab === "studio" && <ThemeStudioWidget />}
 
       {/* Creator Inspector Drawer */}
       <CreatorInspectorDrawer
