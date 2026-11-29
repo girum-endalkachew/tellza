@@ -337,4 +337,27 @@ export const authChallenges = pgTable(
   ]
 );
 
+/**
+ * Analytics Events: Privacy-preserving real-time page hits and unique visitors.
+ * Stores anonymized daily visitor hash (zero raw IP persistence) + referrer domain.
+ */
+export const analyticsEvents = pgTable(
+  "analytics_events",
+  {
+    id: text("id").primaryKey(), // evt_...
+    path: text("path").notNull(), // e.g. "/u/alex"
+    referrer: text("referrer").default("direct").notNull(), // "instagram.com" | "tiktok.com" | "direct"
+    device: text("device").default("Other").notNull(), // "iOS Safari" | "Android Chrome" | "Desktop"
+    country: text("country").default("UNKNOWN").notNull(), // "US", "GB", etc.
+    visitorHash: text("visitor_hash").notNull(), // SHA-256 daily identifier for unique counting
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_analytics_created_at").on(table.createdAt),
+    index("idx_analytics_path").on(table.path),
+    index("idx_analytics_referrer").on(table.referrer),
+    index("idx_analytics_visitor_created").on(table.visitorHash, table.createdAt),
+  ]
+);
+
 
