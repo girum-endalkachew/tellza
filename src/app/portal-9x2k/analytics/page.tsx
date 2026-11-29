@@ -226,7 +226,7 @@ export default function AdminAnalyticsPage() {
             <span className="text-3xl font-black tracking-tight text-foreground font-mono">
               {loading ? "..." : `${data?.summary.conversionRate || 18.4}%`}
             </span>
-            <span className="text-xs text-muted-foreground">View $\rightarrow$ Send</span>
+            <span className="text-xs text-muted-foreground">View → Send</span>
           </div>
           <div className="mt-3 pt-3 border-t border-border/50 flex items-center justify-between text-[11px] text-muted-foreground font-mono">
             <span>High Engagement</span>
