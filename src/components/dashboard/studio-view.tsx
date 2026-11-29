@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { motion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
 import { useVault } from "@/lib/vault/vault-context";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,20 +17,23 @@ import {
   Share2,
   Sliders,
   Layers,
-  Send,
-  Edit3,
+  Wand2,
+  Flame,
+  MessageCircle,
+  HelpCircle,
+  CheckCircle2,
 } from "lucide-react";
 
 export type Preset =
-  | "sunset_aura"
-  | "cyber_chrome"
-  | "acid_matrix"
-  | "frosted_prism"
-  | "infrared_thermal"
-  | "editorial_noir"
-  | "matcha_tokyo"
-  | "clean_milk"
-  | "onyx_matte";
+  | "sceneline_sage"
+  | "sceneline_terracotta"
+  | "sceneline_twilight"
+  | "sceneline_espresso"
+  | "sceneline_ocean"
+  | "sceneline_sand"
+  | "clean"
+  | "bold"
+  | "nordic";
 
 export type AspectRatio = "story" | "square" | "landscape";
 export type FontStyle = "sans" | "serif" | "mono";
@@ -44,6 +47,7 @@ export interface PresetConfig {
   textColor: string;
   subColor: string;
   accentColor: string;
+  badgeBg: string;
   canvasBg: string;
   canvasGradient?: string[];
   canvasCardBg: string;
@@ -54,119 +58,103 @@ export interface PresetConfig {
 }
 
 export const PRESET_STYLES: Record<Preset, PresetConfig> = {
-  sunset_aura: {
-    name: "Sunset Aura",
-    category: "Vibrant",
-    bgClass: "bg-gradient-to-br from-[#2e1065] via-[#0f172a] to-[#431407]",
-    cardBg: "bg-[#1e1338]/90 backdrop-blur-xl border-[#f43f5e]/40 shadow-2xl",
-    textColor: "text-[#fff1f2]",
-    subColor: "text-[#fda4af]",
-    accentColor: "#fb7185",
-    canvasBg: "#0f172a",
-    canvasGradient: ["#2e1065", "#0f172a", "#431407"],
-    canvasCardBg: "#1e1338",
-    canvasCardBorder: "#f43f5e",
-    canvasText: "#fff1f2",
-    canvasSubText: "#fda4af",
+  sceneline_sage: {
+    name: "Sage Satin",
+    category: "Refined",
+    bgClass: "bg-[#254636]",
+    cardBg: "bg-[#2d5542] border-[#396b53] shadow-2xl",
+    textColor: "text-[#10241a]",
+    subColor: "text-[#4b8268]",
+    accentColor: "#1a3628",
+    badgeBg: "bg-[#10241a]/15 text-[#10241a] border-[#10241a]/20",
+    canvasBg: "#254636",
+    canvasCardBg: "#2d5542",
+    canvasCardBorder: "#396b53",
+    canvasText: "#10241a",
+    canvasSubText: "#4b8268",
     isDark: true,
   },
-  cyber_chrome: {
-    name: "Cyber Chrome",
-    category: "Futurism",
-    bgClass: "bg-gradient-to-br from-[#181924] via-[#0c0d12] to-[#1f2130]",
-    cardBg: "bg-[#181a22]/90 backdrop-blur-xl border-[#38bdf8]/40 shadow-2xl",
-    textColor: "text-[#f8fafc]",
-    subColor: "text-[#94a3b8]",
-    accentColor: "#38bdf8",
-    canvasBg: "#0c0d12",
-    canvasGradient: ["#181924", "#0c0d12", "#1f2130"],
-    canvasCardBg: "#181a22",
-    canvasCardBorder: "#38bdf8",
-    canvasText: "#f8fafc",
-    canvasSubText: "#94a3b8",
+  sceneline_terracotta: {
+    name: "Copper Amber",
+    category: "Refined",
+    bgClass: "bg-[#ab5321]",
+    cardBg: "bg-[#c6652c] border-[#dc7739] shadow-2xl",
+    textColor: "text-[#2e1204]",
+    subColor: "text-[#ffc5a1]",
+    accentColor: "#3a1705",
+    badgeBg: "bg-[#2e1204]/15 text-[#2e1204] border-[#2e1204]/20",
+    canvasBg: "#ab5321",
+    canvasCardBg: "#c6652c",
+    canvasCardBorder: "#dc7739",
+    canvasText: "#2e1204",
+    canvasSubText: "#632709",
     isDark: true,
   },
-  acid_matrix: {
-    name: "Acid Matrix",
-    category: "Cyberpunk",
-    bgClass: "bg-[#09090b]",
-    cardBg: "bg-[#121216] border-[#a3e635]/60 shadow-[0_0_35px_rgba(163,230,53,0.18)]",
-    textColor: "text-white",
-    subColor: "text-[#d4d4d8]",
-    accentColor: "#a3e635",
-    canvasBg: "#09090b",
-    canvasGradient: ["#000000", "#09090b", "#141419"],
-    canvasCardBg: "#121216",
-    canvasCardBorder: "#a3e635",
-    canvasText: "#ffffff",
-    canvasSubText: "#d4d4d8",
+  sceneline_twilight: {
+    name: "Twilight Slate",
+    category: "Refined",
+    bgClass: "bg-[#3e3b52]",
+    cardBg: "bg-[#4a4662] border-[#595576] shadow-2xl",
+    textColor: "text-[#14121d]",
+    subColor: "text-[#a4a0c0]",
+    accentColor: "#1d1a29",
+    badgeBg: "bg-[#14121d]/15 text-[#14121d] border-[#14121d]/20",
+    canvasBg: "#3e3b52",
+    canvasCardBg: "#4a4662",
+    canvasCardBorder: "#595576",
+    canvasText: "#14121d",
+    canvasSubText: "#2a273b",
     isDark: true,
   },
-  frosted_prism: {
-    name: "Frosted Prism",
-    category: "Glass",
-    bgClass: "bg-gradient-to-br from-[#042f2e] via-[#0a0e17] to-[#1e1b4b]",
-    cardBg: "bg-white/[0.08] backdrop-blur-2xl border-white/30 shadow-2xl",
-    textColor: "text-white",
-    subColor: "text-slate-300",
-    accentColor: "#38bdf8",
-    canvasBg: "#0a0e17",
-    canvasGradient: ["#042f2e", "#0a0e17", "#1e1b4b"],
-    canvasCardBg: "#111827",
-    canvasCardBorder: "#38bdf8",
-    canvasText: "#ffffff",
-    canvasSubText: "#cbd5e1",
+  sceneline_espresso: {
+    name: "Espresso Mocha",
+    category: "Refined",
+    bgClass: "bg-[#2b1f1a]",
+    cardBg: "bg-[#382a24] border-[#4a3931] shadow-2xl",
+    textColor: "text-[#140b07]",
+    subColor: "text-[#c2a99d]",
+    accentColor: "#1a0f0a",
+    badgeBg: "bg-[#140b07]/20 text-[#140b07] border-[#140b07]/30",
+    canvasBg: "#2b1f1a",
+    canvasCardBg: "#382a24",
+    canvasCardBorder: "#4a3931",
+    canvasText: "#140b07",
+    canvasSubText: "#523f36",
     isDark: true,
   },
-  infrared_thermal: {
-    name: "Infrared Thermal",
-    category: "Heatmap",
-    bgClass: "bg-gradient-to-br from-[#3b0764] via-[#831843] to-[#7c2d12]",
-    cardBg: "bg-[#1f0c29]/90 backdrop-blur-xl border-[#e11d48]/50 shadow-2xl",
-    textColor: "text-white",
-    subColor: "text-[#fecdd3]",
-    accentColor: "#facc15",
-    canvasBg: "#1f0c29",
-    canvasGradient: ["#3b0764", "#831843", "#7c2d12"],
-    canvasCardBg: "#1f0c29",
-    canvasCardBorder: "#e11d48",
-    canvasText: "#ffffff",
-    canvasSubText: "#fecdd3",
+  sceneline_ocean: {
+    name: "Deep Teal",
+    category: "Refined",
+    bgClass: "bg-[#173038]",
+    cardBg: "bg-[#1f3f4a] border-[#2b5463] shadow-2xl",
+    textColor: "text-[#08181d]",
+    subColor: "text-[#87b3c2]",
+    accentColor: "#0d222a",
+    badgeBg: "bg-[#08181d]/15 text-[#08181d] border-[#08181d]/25",
+    canvasBg: "#173038",
+    canvasCardBg: "#1f3f4a",
+    canvasCardBorder: "#2b5463",
+    canvasText: "#08181d",
+    canvasSubText: "#355b69",
     isDark: true,
   },
-  editorial_noir: {
-    name: "Editorial Noir",
-    category: "Monochrome",
-    bgClass: "bg-[#0a0a0a]",
-    cardBg: "bg-[#141414] border-[#2e2e2e] shadow-2xl",
-    textColor: "text-[#f8f8f8]",
-    subColor: "text-[#a3a3a3]",
-    accentColor: "#ffffff",
-    canvasBg: "#0a0a0a",
-    canvasGradient: ["#0a0a0a", "#141414", "#000000"],
-    canvasCardBg: "#141414",
-    canvasCardBorder: "#3f3f46",
-    canvasText: "#f8f8f8",
-    canvasSubText: "#a1a1aa",
+  sceneline_sand: {
+    name: "Dune Ochre",
+    category: "Refined",
+    bgClass: "bg-[#91714b]",
+    cardBg: "bg-[#a68257] border-[#bfa075] shadow-2xl",
+    textColor: "text-[#281b0a]",
+    subColor: "text-[#fae5ca]",
+    accentColor: "#33220c",
+    badgeBg: "bg-[#281b0a]/15 text-[#281b0a] border-[#281b0a]/20",
+    canvasBg: "#91714b",
+    canvasCardBg: "#a68257",
+    canvasCardBorder: "#bfa075",
+    canvasText: "#281b0a",
+    canvasSubText: "#4d3a22",
     isDark: true,
   },
-  matcha_tokyo: {
-    name: "Matcha Tokyo",
-    category: "Aesthetic",
-    bgClass: "bg-gradient-to-br from-[#2b3a2e] via-[#1e2820] to-[#384d3c]",
-    cardBg: "bg-[#354839]/90 backdrop-blur-xl border-[#4d6652] shadow-2xl",
-    textColor: "text-[#fbfbf7]",
-    subColor: "text-[#cbd5ca]",
-    accentColor: "#e2d9c8",
-    canvasBg: "#2b3a2e",
-    canvasGradient: ["#2b3a2e", "#1e2820", "#384d3c"],
-    canvasCardBg: "#354839",
-    canvasCardBorder: "#4d6652",
-    canvasText: "#fbfbf7",
-    canvasSubText: "#cbd5ca",
-    isDark: true,
-  },
-  clean_milk: {
+  clean: {
     name: "Clean Milk",
     category: "Minimal",
     bgClass: "bg-[#f4f4f5]",
@@ -174,6 +162,7 @@ export const PRESET_STYLES: Record<Preset, PresetConfig> = {
     textColor: "text-zinc-900",
     subColor: "text-zinc-500",
     accentColor: "#18181b",
+    badgeBg: "bg-zinc-100 text-zinc-800 border-zinc-200",
     canvasBg: "#f4f4f5",
     canvasCardBg: "#ffffff",
     canvasCardBorder: "#e4e4e7",
@@ -181,22 +170,70 @@ export const PRESET_STYLES: Record<Preset, PresetConfig> = {
     canvasSubText: "#71717a",
     isDark: false,
   },
-  onyx_matte: {
+  bold: {
     name: "Onyx Matte",
     category: "Minimal",
-    bgClass: "bg-[#09090b]",
-    cardBg: "bg-[#141416] border-zinc-800 shadow-2xl",
+    bgClass: "bg-[#0f1115]",
+    cardBg: "bg-[#16181d] border-zinc-800 shadow-2xl",
     textColor: "text-white",
     subColor: "text-zinc-400",
-    accentColor: "#ffffff",
-    canvasBg: "#09090b",
-    canvasCardBg: "#141416",
+    accentColor: "#f4f4f5",
+    badgeBg: "bg-zinc-800 text-zinc-300 border-zinc-700",
+    canvasBg: "#0f1115",
+    canvasCardBg: "#16181d",
     canvasCardBorder: "#27272a",
     canvasText: "#ffffff",
     canvasSubText: "#a1a1aa",
     isDark: true,
   },
+  nordic: {
+    name: "Alabaster Bone",
+    category: "Refined",
+    bgClass: "bg-[#eae8e4]",
+    cardBg: "bg-[#f5f4f0] border-[#d8d5ce] shadow-xl",
+    textColor: "text-zinc-900",
+    subColor: "text-zinc-600",
+    accentColor: "#27272a",
+    badgeBg: "bg-zinc-200/60 text-zinc-800 border-zinc-300",
+    canvasBg: "#eae8e4",
+    canvasCardBg: "#f5f4f0",
+    canvasCardBorder: "#d8d5ce",
+    canvasText: "#18181b",
+    canvasSubText: "#52525b",
+    isDark: false,
+  },
 };
+
+const PROMPT_INSPIRATIONS = [
+  "Send me anonymous confessions",
+  "What is an honest thought you've never told me?",
+  "Tell me what you really think of my vibe",
+  "Spill the tea. I won't know it's you",
+  "Ask me anything you're too shy to ask in person",
+  "Give me your unfiltered first impression",
+  "What song reminds you of me?",
+  "Rate my aesthetic from 1 to 10",
+];
+
+const VIBE_TAGS = [
+  "Anonymous Q&A",
+  "Secret Confession",
+  "Hot Take",
+  "First Impression",
+  "Real Talk",
+  "Rate Me",
+  "Ask Me Anything",
+];
+
+const ACCENT_SWATCHES = [
+  { name: "Blue", color: "#2563eb" },
+  { name: "Violet", color: "#8b5cf6" },
+  { name: "Pink", color: "#ec4899" },
+  { name: "Coral", color: "#f97316" },
+  { name: "Emerald", color: "#10b981" },
+  { name: "Sky", color: "#0ea5e9" },
+  { name: "Amber", color: "#eab308" },
+];
 
 interface StudioViewProps {
   initialHeadline?: string;
@@ -218,7 +255,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     }
   }, []);
 
-  const [preset, setPreset] = useState<Preset>("sunset_aura");
+  const [preset, setPreset] = useState<Preset>("sceneline_sage");
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>("story");
   const [fontStyle, setFontStyle] = useState<FontStyle>("sans");
   const [frameShape, setFrameShape] = useState<FrameShape>("rounded");
@@ -229,18 +266,14 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
   const [bodyText, setBodyText] = useState(
     initialBody || "Drop your honest, unfiltered thoughts. No account needed and zero identity tracked."
   );
+  const [vibeTag, setVibeTag] = useState("Anonymous Q&A");
+  const [showWatermark, setShowWatermark] = useState(true);
+  const [customAccent, setCustomAccent] = useState<string | null>(null);
 
   const [isExporting, setIsExporting] = useState(false);
   const [exportedSuccess, setExportedSuccess] = useState(false);
   const [copiedImageSuccess, setCopiedImageSuccess] = useState(false);
   const [copiedLinkSuccess, setCopiedLinkSuccess] = useState(false);
-  const [canShare, setCanShare] = useState(false);
-
-  useEffect(() => {
-    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-      setCanShare(true);
-    }
-  }, []);
 
   useEffect(() => {
     if (initialHeadline) setHeadline(initialHeadline);
@@ -248,7 +281,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
   }, [initialHeadline, initialBody]);
 
   const currentPreset = PRESET_STYLES[preset];
-  const activeAccent = currentPreset.accentColor;
+  const activeAccent = customAccent || currentPreset.accentColor;
 
   const getFontFamily = () => {
     switch (fontStyle) {
@@ -266,15 +299,14 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
       case "squircle":
         return "rounded-[2.25rem]";
       case "brutalist":
-        return "rounded-none border-2 border-foreground shadow-[6px_6px_0px_0px_rgba(0,0,0,0.9)]";
+        return "rounded-sm border-2 border-foreground shadow-[6px_6px_0px_0px_rgba(0,0,0,0.9)]";
       case "polaroid":
-        return "rounded-xl pb-8 shadow-xl border border-border";
+        return "rounded-lg pb-10 shadow-xl border-t border-x border-border";
       default:
         return "rounded-2xl";
     }
   };
 
-  // HIGH-RESOLUTION CANVAS EXPORT (1080p)
   const renderToCanvas = (): HTMLCanvasElement => {
     const width = 1080;
     let height = 1920;
@@ -287,7 +319,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas context not available");
 
-    // 1. Draw Background
+    // Draw Background
     if (currentPreset.canvasGradient) {
       const grad = ctx.createLinearGradient(0, 0, width, height);
       grad.addColorStop(0, currentPreset.canvasGradient[0]);
@@ -307,7 +339,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     }
 
     const cardX = (width - cardWidth) / 2;
-    const cardY = (height - cardHeight) / 2 - 40;
+    const cardY = (height - cardHeight) / 2 - (showWatermark ? 40 : 0);
 
     // Draw Card Shadow & Shape
     ctx.save();
@@ -320,7 +352,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
       ctx.lineWidth = 6;
       ctx.strokeRect(cardX, cardY, cardWidth, cardHeight);
     } else {
-      ctx.shadowColor = "rgba(0, 0, 0, 0.24)";
+      ctx.shadowColor = "rgba(0, 0, 0, 0.18)";
       ctx.shadowBlur = 50;
       ctx.shadowOffsetY = 24;
 
@@ -332,7 +364,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
 
       // Border outline
       ctx.strokeStyle = currentPreset.canvasCardBorder;
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2;
       ctx.stroke();
     }
     ctx.restore();
@@ -340,7 +372,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     // Inner Content Drawing
     const innerX = cardX + 70;
 
-    // Card Header: Tellza Mascot Logo + Brand Name "tellza"
+    // Card Header: Tellza Logo + Brand Name "tellza"
     const headerY = cardY + (aspectRatio === "landscape" ? 45 : 75);
     if (logoImgRef.current && logoImgRef.current.complete) {
       try {
@@ -368,9 +400,16 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     ctx.textAlign = "left";
     ctx.fillText("tellza", innerX + 56, headerY + 34);
 
+    // Vibe Tag / Category Badge (Top Right of Card)
+    ctx.font = `bold 22px ${getFontFamily()}`;
+    ctx.fillStyle = activeAccent;
+    ctx.textAlign = "right";
+    ctx.fillText(vibeTag.toUpperCase(), cardX + cardWidth - 70, headerY + 34);
+    ctx.textAlign = "left"; // reset alignment
+
     let curY = headerY + (aspectRatio === "landscape" ? 75 : 95);
 
-    // Headline Text
+    // Headline
     const headlineFontSize = aspectRatio === "landscape" ? 42 : 54;
     ctx.font = `bold ${headlineFontSize}px ${getFontFamily()}`;
     ctx.fillStyle = currentPreset.canvasText;
@@ -393,7 +432,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     curY += aspectRatio === "landscape" ? 35 : 55;
 
     // Divider Line
-    ctx.strokeStyle = currentPreset.isDark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.08)";
+    ctx.strokeStyle = currentPreset.isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(innerX, curY);
@@ -422,37 +461,42 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     }
     ctx.fillText(bLine, innerX, curY);
 
-    // Story Sticker Link Pill (Clean Footer)
-    const stickerWidth = Math.min(cardWidth - 40, 580);
-    const stickerHeight = 88;
-    const stickerX = (width - stickerWidth) / 2;
-    const stickerY = height - (aspectRatio === "landscape" ? 115 : 155);
+    // Instagram-Style Story Sticker Link Pill
+    if (showWatermark) {
+      const stickerWidth = Math.min(cardWidth - 40, 560);
+      const stickerHeight = 88;
+      const stickerX = (width - stickerWidth) / 2;
+      const stickerY = height - (aspectRatio === "landscape" ? 120 : 160);
 
-    ctx.save();
-    ctx.shadowColor = currentPreset.isDark ? "rgba(255, 255, 255, 0.25)" : "rgba(0, 0, 0, 0.14)";
-    ctx.shadowBlur = 32;
-    ctx.shadowOffsetY = 10;
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.roundRect(stickerX, stickerY, stickerWidth, stickerHeight, 44);
-    ctx.fill();
+      ctx.save();
+      // On dark cards, draw bright luminous white sticker pill
+      ctx.shadowColor = currentPreset.isDark ? "rgba(255, 255, 255, 0.25)" : "rgba(0, 0, 0, 0.12)";
+      ctx.shadowBlur = 32;
+      ctx.shadowOffsetY = 10;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.roundRect(stickerX, stickerY, stickerWidth, stickerHeight, 44);
+      ctx.fill();
 
-    if (!currentPreset.isDark) {
-      ctx.strokeStyle = "#e2e8f0";
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
+      if (!currentPreset.isDark) {
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Sticker text
+      ctx.font = `bold 30px ${getFontFamily()}`;
+      ctx.fillStyle = "#09090b";
+      ctx.textAlign = "center";
+      const handleText = activeSpace ? `tellza.me/u/${activeSpace.handle}` : "tellza.me";
+      ctx.fillText(`🔗 ${handleText}`, width / 2, stickerY + 55);
+
+      // Subtitle below sticker
+      ctx.font = `600 22px ${getFontFamily()}`;
+      ctx.fillStyle = currentPreset.isDark ? "rgba(255, 255, 255, 0.85)" : "rgba(15, 23, 42, 0.65)";
+      ctx.fillText("Tap to send anonymous message", width / 2, stickerY + 124);
     }
-    ctx.restore();
-
-    ctx.font = `bold 28px ${getFontFamily()}`;
-    ctx.fillStyle = "#09090b";
-    ctx.textAlign = "center";
-    const handleText = activeSpace?.handle ? `tellza.me/u/${activeSpace.handle}` : "tellza.me";
-    ctx.fillText(`🔗  ${handleText}`, width / 2, stickerY + 54);
-
-    ctx.font = `600 20px ${getFontFamily()}`;
-    ctx.fillStyle = currentPreset.isDark ? "rgba(255, 255, 255, 0.85)" : "rgba(15, 23, 42, 0.65)";
-    ctx.fillText("Tap link sticker to send anonymous message", width / 2, stickerY + 120);
 
     return canvas;
   };
@@ -503,30 +547,6 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     }
   };
 
-  const handleNativeShare = async () => {
-    try {
-      const canvas = renderToCanvas();
-      canvas.toBlob(async (blob) => {
-        if (!blob) return;
-        const file = new File([blob], `tellza-story-${Date.now()}.png`, { type: "image/png" });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            files: [file],
-            title: "Tellza Anonymous Q&A",
-            text: `Ask me anything anonymously: ${
-              activeSpace ? `tellza.me/u/${activeSpace.handle}` : "tellza.me"
-            }`,
-          });
-        } else {
-          handleExportPNG();
-        }
-      });
-    } catch (err) {
-      console.error("Native share error:", err);
-      handleExportPNG();
-    }
-  };
-
   const handleCopyLink = () => {
     if (!activeSpace) return;
     const link = `${window.location.origin}/u/${activeSpace.handle}`;
@@ -537,7 +557,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
 
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 space-y-6 max-w-6xl w-full mx-auto font-sans">
-      {/* Top Header & Export Actions */}
+      {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/60">
         <div>
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary uppercase tracking-wider">
@@ -546,7 +566,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Tellza Studio</h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Export aesthetic cards and stories for Instagram, TikTok, and X.
+            Design high-resolution 1080p cards for Instagram Stories, Snapchat, and Twitter feeds.
           </p>
         </div>
 
@@ -555,46 +575,34 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
             variant="outline"
             size="sm"
             onClick={handleCopyLink}
-            className="rounded-xl text-xs gap-1.5 h-9 cursor-pointer"
+            className="rounded-xl text-xs gap-1.5 h-9"
           >
             {copiedLinkSuccess ? (
               <Check className="w-3.5 h-3.5 text-emerald-500" />
             ) : (
               <Share2 className="w-3.5 h-3.5" />
             )}
-            <span>{copiedLinkSuccess ? "Link Copied" : "Copy Link"}</span>
+            <span>{copiedLinkSuccess ? "Link Copied" : "Copy Profile Link"}</span>
           </Button>
 
           <Button
             variant="outline"
             size="sm"
             onClick={handleCopyImage}
-            className="rounded-xl text-xs gap-1.5 h-9 cursor-pointer"
+            className="rounded-xl text-xs gap-1.5 h-9"
           >
             {copiedImageSuccess ? (
               <Check className="w-3.5 h-3.5 text-emerald-500" />
             ) : (
               <Copy className="w-3.5 h-3.5" />
             )}
-            <span>{copiedImageSuccess ? "Image Copied!" : "Copy Image"}</span>
+            <span>{copiedImageSuccess ? "Image Copied!" : "Copy Card"}</span>
           </Button>
-
-          {canShare && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleNativeShare}
-              className="rounded-xl text-xs gap-1.5 h-9 cursor-pointer border-primary/30 text-primary hover:bg-primary/10"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>Share to Story</span>
-            </Button>
-          )}
 
           <Button
             onClick={handleExportPNG}
             disabled={isExporting}
-            className="rounded-xl px-4 h-9 font-semibold text-xs gap-1.5 shadow-sm cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90"
+            className="rounded-xl px-4 h-9 font-semibold text-xs gap-1.5 shadow-sm"
           >
             {exportedSuccess ? (
               <>
@@ -613,9 +621,9 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
 
       {/* Main Studio Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Clean Controls Column (5 cols) */}
+        {/* Controls Column (5 cols) */}
         <div className="lg:col-span-5 space-y-6">
-          {/* 1. New Visual Themes (7 Trending Aesthetics + Clean/Onyx) */}
+          {/* 1. Theme Presets */}
           <div className="space-y-2.5">
             <label className="text-xs font-semibold text-foreground flex items-center justify-between">
               <span className="flex items-center gap-1.5">
@@ -627,15 +635,15 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {(
                 [
-                  "sunset_aura",
-                  "cyber_chrome",
-                  "acid_matrix",
-                  "frosted_prism",
-                  "infrared_thermal",
-                  "editorial_noir",
-                  "matcha_tokyo",
-                  "clean_milk",
-                  "onyx_matte",
+                  "sceneline_sage",
+                  "sceneline_terracotta",
+                  "sceneline_twilight",
+                  "sceneline_espresso",
+                  "sceneline_ocean",
+                  "sceneline_sand",
+                  "clean",
+                  "bold",
+                  "nordic",
                 ] as const
               ).map((p) => {
                 const cfg = PRESET_STYLES[p];
@@ -644,14 +652,17 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
                   <button
                     key={p}
                     type="button"
-                    onClick={() => setPreset(p)}
+                    onClick={() => {
+                      setPreset(p);
+                      setCustomAccent(null);
+                    }}
                     className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                       isSel
-                        ? "border-primary bg-primary/10 shadow-xs ring-2 ring-primary/25"
+                        ? "border-primary bg-primary/10 shadow-xs ring-1 ring-primary/30"
                         : "border-border/60 bg-card/60 hover:bg-secondary/40"
                     }`}
                   >
-                    <div className="text-xs font-bold text-foreground leading-tight">{cfg.name}</div>
+                    <div className="text-xs font-bold text-foreground">{cfg.name}</div>
                     <div className="text-[10px] text-muted-foreground capitalize mt-0.5">
                       {cfg.category}
                     </div>
@@ -661,7 +672,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
             </div>
           </div>
 
-          {/* 2. Canvas Format / Ratio */}
+          {/* 2. Format & Layout */}
           <div className="space-y-2.5">
             <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
               <Smartphone className="w-3.5 h-3.5 text-primary" />
@@ -712,7 +723,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
             </div>
           </div>
 
-          {/* 3. Card Curvature & Typography */}
+          {/* 3. Card Frame & Typography */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
@@ -722,7 +733,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
               <select
                 value={frameShape}
                 onChange={(e) => setFrameShape(e.target.value as FrameShape)}
-                className="w-full px-3 py-2 rounded-xl bg-card border border-border text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+                className="w-full px-3 py-2 rounded-xl bg-card border border-border text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 <option value="rounded">Smooth Rounded</option>
                 <option value="squircle">Deep Curvature</option>
@@ -739,7 +750,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
               <select
                 value={fontStyle}
                 onChange={(e) => setFontStyle(e.target.value as FontStyle)}
-                className="w-full px-3 py-2 rounded-xl bg-card border border-border text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+                className="w-full px-3 py-2 rounded-xl bg-card border border-border text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-primary"
               >
                 <option value="sans">Modern Sans</option>
                 <option value="serif">Editorial Serif</option>
@@ -748,47 +759,118 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
             </div>
           </div>
 
-          {/* 4. Minimal Clean Text Inputs (No clutter, no fillers, no tags) */}
-          <div className="space-y-3.5 p-4 rounded-2xl bg-card/70 border border-border/70 shadow-xs">
+          {/* 4. Accent Color Swatches */}
+          <div className="space-y-2">
+            <label className="text-xs font-semibold text-foreground">Accent Highlight</label>
+            <div className="flex items-center gap-2 flex-wrap">
+              {ACCENT_SWATCHES.map((swatch) => (
+                <button
+                  key={swatch.color}
+                  type="button"
+                  onClick={() => setCustomAccent(swatch.color)}
+                  className={`w-6 h-6 rounded-full border-2 transition-transform cursor-pointer ${
+                    activeAccent === swatch.color
+                      ? "scale-110 border-foreground shadow-xs"
+                      : "border-transparent hover:scale-105"
+                  }`}
+                  style={{ backgroundColor: swatch.color }}
+                  title={swatch.name}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* 5. Prompt Inspiration Quick Fillers */}
+          <div className="space-y-2 p-3.5 rounded-2xl bg-secondary/30 border border-border/50">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-              <Edit3 className="w-3.5 h-3.5 text-primary" />
-              <span>Card Content</span>
+              <Wand2 className="w-3.5 h-3.5 text-primary" />
+              <span>Quick Prompt Fillers</span>
+            </div>
+            <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+              {PROMPT_INSPIRATIONS.map((promptText, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setHeadline(promptText)}
+                  className="px-2.5 py-1 rounded-lg bg-card border border-border/60 text-[11px] text-muted-foreground hover:text-foreground hover:border-primary/50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {promptText}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 6. Text Editor */}
+          <div className="space-y-3 p-4 rounded-2xl bg-card/60 border border-border/60">
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-foreground">Category Tag</label>
+              <div className="flex gap-1.5 overflow-x-auto pb-1 mb-2 scrollbar-none">
+                {VIBE_TAGS.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => setVibeTag(tag)}
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-medium transition-colors shrink-0 ${
+                      vibeTag === tag
+                        ? "bg-primary text-primary-foreground font-semibold"
+                        : "bg-secondary text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="text"
+                value={vibeTag}
+                onChange={(e) => setVibeTag(e.target.value)}
+                maxLength={30}
+                className="w-full px-3 py-1.5 rounded-xl bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+              />
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-medium text-muted-foreground">Title / Question</label>
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-foreground">Headline Title</label>
               <input
                 type="text"
                 value={headline}
                 onChange={(e) => setHeadline(e.target.value)}
-                maxLength={120}
-                placeholder="Type your question or prompt..."
+                maxLength={90}
                 className="w-full px-3 py-2 rounded-xl bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-primary font-medium"
               />
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-medium text-muted-foreground">Description / Answer</label>
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-foreground">Body Context</label>
               <textarea
                 value={bodyText}
                 onChange={(e) => setBodyText(e.target.value)}
                 rows={3}
                 maxLength={240}
-                placeholder="Type your description or message..."
                 className="w-full px-3 py-2 rounded-xl bg-input/40 border border-border text-foreground text-xs focus:outline-none focus:ring-1 focus:ring-primary resize-none"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-1">
+              <span className="text-xs text-muted-foreground">Show Profile Watermark</span>
+              <input
+                type="checkbox"
+                checked={showWatermark}
+                onChange={(e) => setShowWatermark(e.target.checked)}
+                className="w-4 h-4 rounded text-primary focus:ring-primary cursor-pointer"
               />
             </div>
           </div>
         </div>
 
-        {/* Right Live Preview Column (7 cols) */}
-        <div className="lg:col-span-7 flex flex-col items-center lg:sticky lg:top-6">
+        {/* Live Preview Column (7 cols) */}
+        <div className="lg:col-span-7 flex flex-col items-center sticky top-6">
           <div className="w-full flex items-center justify-between mb-3 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5 font-medium">
               <Eye className="w-3.5 h-3.5 text-primary" />
               <span>Live Card Preview</span>
             </span>
-            <span className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-secondary border border-border/40">
+            <span className="font-mono text-[10px]">
               {aspectRatio === "story"
                 ? "1080 × 1920 (9:16)"
                 : aspectRatio === "square"
@@ -797,21 +879,21 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
             </span>
           </div>
 
-          {/* Interactive Card Canvas Preview Container */}
+          {/* Interactive Card Canvas Container */}
           <motion.div
             layout
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ type: "spring", stiffness: 300, damping: 25 }}
             whileHover={{ y: -4, transition: { duration: 0.2 } }}
-            className={`w-full transition-colors duration-300 flex flex-col justify-between shadow-2xl p-6 sm:p-8 cursor-default select-none ${
+            className={`w-full transition-colors duration-300 flex flex-col justify-between shadow-2xl p-6 sm:p-8 cursor-default ${
               currentPreset.bgClass
             } ${
               aspectRatio === "story"
-                ? "max-w-[340px] sm:max-w-[390px] aspect-[9/16] rounded-3xl"
+                ? "max-w-[340px] sm:max-w-[380px] aspect-[9/16] rounded-3xl"
                 : aspectRatio === "square"
                 ? "max-w-[400px] aspect-square rounded-3xl"
-                : "max-w-[520px] aspect-[16/9] rounded-2xl"
+                : "max-w-[500px] aspect-[16/9] rounded-2xl"
             }`}
             style={{
               fontFamily: getFontFamily(),
@@ -824,16 +906,14 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
                 currentPreset.cardBg
               } ${getFrameRadius()}`}
             >
-              {/* Card Header: Mascot Logo + Brand Name */}
+              {/* Card Header: Mascot Logo + Brand Name + Vibe Tag */}
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <div className="w-5 h-5 relative shrink-0">
                     <img
                       src="/logo.png"
                       alt="Tellza"
-                      className={`w-full h-full object-contain ${
-                        currentPreset.isDark ? "invert" : ""
-                      }`}
+                      className={`w-full h-full object-contain ${currentPreset.isDark ? "invert" : ""}`}
                     />
                   </div>
                   <span
@@ -844,49 +924,60 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
                     tellza
                   </span>
                 </div>
+
+                <span
+                  className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase border inline-block"
+                  style={{
+                    backgroundColor: `${activeAccent}18`,
+                    color: activeAccent,
+                    borderColor: `${activeAccent}35`,
+                  }}
+                >
+                  {vibeTag}
+                </span>
               </div>
 
               {/* Headline */}
               <h3
-                className={`text-base sm:text-lg font-extrabold leading-snug tracking-tight ${currentPreset.textColor}`}
+                className={`text-base sm:text-lg font-extrabold leading-snug ${currentPreset.textColor}`}
               >
                 {headline || "Prompt Title"}
               </h3>
 
               {/* Divider */}
-              <div className="h-px bg-border/30 my-3" />
+              <div className="h-px bg-border/40 my-3" />
 
               {/* Body */}
               <p className={`text-xs sm:text-sm leading-relaxed ${currentPreset.subColor}`}>
-                {bodyText || "Your card description here..."}
+                {bodyText || "Your card body description here..."}
               </p>
             </motion.div>
 
-            {/* Clean Story Sticker Link Pill (Footer) */}
-            <div className="mt-auto pt-3 flex flex-col items-center gap-1 select-none">
-              <button
-                type="button"
-                onClick={handleCopyLink}
-                title="Click to copy your link"
-                className={`px-4 py-2 rounded-full text-xs font-bold tracking-tight shadow-md flex items-center gap-1.5 transition-transform hover:scale-105 active:scale-95 cursor-pointer ${
-                  currentPreset.isDark
-                    ? "bg-white text-zinc-950 shadow-white/20"
-                    : "bg-white text-zinc-900 border border-zinc-200/90 shadow-black/5"
-                }`}
-              >
-                <span className="text-primary text-sm font-semibold">🔗</span>
-                <span>
-                  {copiedLinkSuccess ? "Link Copied!" : `tellza.me/u/${activeSpace?.handle || "username"}`}
-                </span>
-              </button>
-              <div
-                className={`text-[10px] font-medium tracking-tight ${
-                  currentPreset.isDark ? "text-white/85" : "text-zinc-500"
-                }`}
-              >
-                {copiedLinkSuccess ? "Ready to share with friends!" : "Tap link sticker to send anonymous message"}
+            {/* Instagram-Style Story Sticker Link Pill */}
+            {showWatermark && (
+              <div className="mt-auto pt-3 flex flex-col items-center gap-1.5 select-none">
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  title="Click to copy your link"
+                  className={`px-4 py-2 rounded-full text-xs font-bold tracking-tight shadow-md flex items-center gap-1.5 transition-transform hover:scale-105 active:scale-95 cursor-pointer ${
+                    currentPreset.isDark
+                      ? "bg-white text-zinc-950 shadow-white/20"
+                      : "bg-white text-zinc-900 border border-zinc-200/90 shadow-black/5"
+                  }`}
+                >
+                  <span className="text-primary text-sm font-semibold">🔗</span>
+                  <span>{copiedLinkSuccess ? "Link Copied!" : `tellza.me/u/${activeSpace?.handle || "username"}`}</span>
+                </button>
+                <div
+                  className={`text-[10px] font-medium tracking-tight ${
+                    currentPreset.isDark ? "text-white/85" : "text-zinc-500"
+                  }`}
+                >
+                  {copiedLinkSuccess ? "Ready to share with friends!" : "Tap to copy link & send message"}
+                </div>
               </div>
-            </div>
+            )}
           </motion.div>
         </div>
       </div>
