@@ -24,6 +24,11 @@ import {
   Menu,
   X,
   Sparkles,
+  BarChart3,
+  Radio,
+  Layers,
+  HeartPulse,
+  Award,
 } from "lucide-react";
 
 interface NavItem {
@@ -36,19 +41,42 @@ interface NavItem {
 
 const NAV_ITEMS: { category: string; items: NavItem[] }[] = [
   {
-    category: "TELEMETRY & USERS",
+    category: "INTELLIGENCE & GROWTH",
     items: [
       {
         name: "Overview",
         href: ADMIN_ROUTE_PATH,
         icon: LayoutDashboard,
-        description: "Live stats & metrics",
+        description: "Command center & summary",
+      },
+      {
+        name: "Live Traffic & Analytics",
+        href: `${ADMIN_ROUTE_PATH}/analytics`,
+        icon: BarChart3,
+        description: "Bio referrals & client devices",
       },
       {
         name: "Users & Spaces",
         href: `${ADMIN_ROUTE_PATH}/spaces`,
         icon: Users,
-        description: "Registered handles & spaces",
+        description: "Registered handles & inboxes",
+      },
+      {
+        name: "Creator Badges",
+        href: `${ADMIN_ROUTE_PATH}/verification`,
+        icon: Award,
+        description: "Identity verification & badges",
+      },
+    ],
+  },
+  {
+    category: "ENGAGEMENT & DROPS",
+    items: [
+      {
+        name: "Story Drops & AMAs",
+        href: `${ADMIN_ROUTE_PATH}/drops`,
+        icon: Layers,
+        description: "Live prompts & polls monitor",
       },
       {
         name: "Public Q&A",
@@ -56,10 +84,16 @@ const NAV_ITEMS: { category: string; items: NavItem[] }[] = [
         icon: MessageSquareQuote,
         description: "Answer cards moderation",
       },
+      {
+        name: "Global Broadcasts",
+        href: `${ADMIN_ROUTE_PATH}/broadcasts`,
+        icon: Radio,
+        description: "Site-wide announcement banners",
+      },
     ],
   },
   {
-    category: "SAFETY & TRUST",
+    category: "SAFETY & INFRASTRUCTURE",
     items: [
       {
         name: "Abuse Reports",
@@ -69,16 +103,22 @@ const NAV_ITEMS: { category: string; items: NavItem[] }[] = [
         description: "Triage & decrypted evidence",
       },
       {
-        name: "Anti-Spam & Rules",
+        name: "Anti-Spam & Firewall",
         href: `${ADMIN_ROUTE_PATH}/security`,
         icon: Sliders,
         description: "IP blocks & rate limits",
       },
       {
+        name: "System Health",
+        href: `${ADMIN_ROUTE_PATH}/health`,
+        icon: HeartPulse,
+        description: "DB pooler, Redis & latency",
+      },
+      {
         name: "Audit Trail",
         href: `${ADMIN_ROUTE_PATH}/audit`,
         icon: History,
-        description: "Action history & logs",
+        description: "Forensic action history",
       },
     ],
   },

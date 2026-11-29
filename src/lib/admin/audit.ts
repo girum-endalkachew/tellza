@@ -22,8 +22,13 @@ export interface LogAuditParams {
     | "PRUNE_EXPIRED_CONVERSATIONS"
     | "UPDATE_SYSTEM_CONTROLS"
     | "ACTIVATE_BROADCAST"
-    | "DEACTIVATE_BROADCAST";
-  targetType: "space" | "answer" | "report" | "ip" | "system";
+    | "DEACTIVATE_BROADCAST"
+    | "DELETE_DROP"
+    | "GRANT_BADGE"
+    | "REVOKE_BADGE"
+    | `DROP_${string}`
+    | (string & {});
+  targetType: "space" | "answer" | "report" | "ip" | "system" | "drop" | "creator_badge" | (string & {});
   targetId: string;
   actor?: string;
   reason?: string;
