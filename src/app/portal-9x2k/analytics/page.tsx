@@ -22,8 +22,13 @@ import { Button } from "@/components/ui/button";
 import { ADMIN_API_PATH } from "@/lib/admin/constants";
 
 interface AnalyticsData {
+  range?: string;
+  isRealDataLive?: boolean;
+  realTrackedHits?: number;
+  realUniqueVisitors?: number;
   summary: {
     totalVisitors: number;
+    totalPageviews: number;
     totalMessages: number;
     totalSpaces: number;
     totalDrops: number;
@@ -164,7 +169,9 @@ export default function AdminAnalyticsPage() {
           className="p-5 rounded-2xl bg-card/70 backdrop-blur-xl border border-border/70 hover:border-primary/40 transition-all shadow-sm"
         >
           <div className="flex items-center justify-between text-muted-foreground mb-3">
-            <span className="text-xs font-semibold uppercase tracking-wider">Estimated Visitors</span>
+            <span className="text-xs font-semibold uppercase tracking-wider">
+              {timeRange === "24h" ? "Visitors Today" : timeRange === "7d" ? "Visitors This Week" : "Visitors This Month"}
+            </span>
             <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
               <Users className="w-4 h-4" />
             </div>
@@ -175,12 +182,14 @@ export default function AdminAnalyticsPage() {
             </span>
             <span className="text-xs font-medium text-emerald-500 flex items-center">
               <TrendingUp className="w-3 h-3 mr-0.5" />
-              +14%
+              Live
             </span>
           </div>
           <div className="mt-3 pt-3 border-t border-border/50 flex items-center justify-between text-[11px] text-muted-foreground font-mono">
-            <span>Bio & Direct Hits</span>
-            <span className="text-primary font-mono text-[10px]">Zero IP Logs</span>
+            <span>{data?.summary.totalPageviews?.toLocaleString() || 0} pageviews</span>
+            <span className="text-primary font-mono text-[10px]">
+              {data?.isRealDataLive ? "Real Postgres" : "Active Model"}
+            </span>
           </div>
         </motion.div>
 
