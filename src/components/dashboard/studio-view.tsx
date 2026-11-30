@@ -22,6 +22,12 @@ import {
   MessageCircle,
   HelpCircle,
   CheckCircle2,
+  Image as ImageIcon,
+  Upload,
+  X,
+  SlidersHorizontal,
+  Sun,
+  Moon,
 } from "lucide-react";
 
 export type Preset =
@@ -33,7 +39,12 @@ export type Preset =
   | "sceneline_sand"
   | "clean"
   | "bold"
-  | "nordic";
+  | "nordic"
+  | "frosted_glass"
+  | "obsidian_glass"
+  | "aurora_prism"
+  | "sunset_glow"
+  | "cyber_neon";
 
 export type AspectRatio = "story" | "square" | "landscape";
 export type FontStyle = "sans" | "serif" | "mono";
@@ -202,7 +213,129 @@ export const PRESET_STYLES: Record<Preset, PresetConfig> = {
     canvasSubText: "#52525b",
     isDark: false,
   },
+  frosted_glass: {
+    name: "Frosted Glass",
+    category: "Glass & Aura",
+    bgClass: "bg-gradient-to-br from-[#e0e7ff] via-[#f8fafc] to-[#cbd5e1]",
+    cardBg: "bg-white/60 backdrop-blur-2xl border-white/80 shadow-2xl shadow-indigo-500/10",
+    textColor: "text-zinc-900",
+    subColor: "text-zinc-600",
+    accentColor: "#4f46e5",
+    badgeBg: "bg-indigo-500/15 text-indigo-700 border-indigo-500/25",
+    canvasBg: "#f1f5f9",
+    canvasGradient: ["#e0e7ff", "#f8fafc", "#cbd5e1"],
+    canvasCardBg: "rgba(255, 255, 255, 0.68)",
+    canvasCardBorder: "rgba(255, 255, 255, 0.9)",
+    canvasText: "#0f172a",
+    canvasSubText: "#475569",
+    isDark: false,
+  },
+  obsidian_glass: {
+    name: "Obsidian Glass",
+    category: "Glass & Aura",
+    bgClass: "bg-gradient-to-br from-[#090a0f] via-[#12131a] to-[#1a1b26]",
+    cardBg: "bg-white/[0.08] backdrop-blur-2xl border-white/20 shadow-2xl shadow-black/80",
+    textColor: "text-white",
+    subColor: "text-zinc-400",
+    accentColor: "#38bdf8",
+    badgeBg: "bg-sky-500/15 text-sky-400 border-sky-500/25",
+    canvasBg: "#0f1017",
+    canvasGradient: ["#090a0f", "#12131a", "#1a1b26"],
+    canvasCardBg: "rgba(255, 255, 255, 0.08)",
+    canvasCardBorder: "rgba(255, 255, 255, 0.18)",
+    canvasText: "#ffffff",
+    canvasSubText: "#94a3b8",
+    isDark: true,
+  },
+  aurora_prism: {
+    name: "Aurora Prism",
+    category: "Glass & Aura",
+    bgClass: "bg-gradient-to-tr from-[#0f172a] via-[#1e1b4b] to-[#042f2e]",
+    cardBg: "bg-white/[0.12] backdrop-blur-2xl border-cyan-400/35 shadow-2xl shadow-teal-500/20",
+    textColor: "text-white",
+    subColor: "text-emerald-200/90",
+    accentColor: "#2dd4bf",
+    badgeBg: "bg-teal-500/20 text-teal-300 border-teal-500/30",
+    canvasBg: "#0f172a",
+    canvasGradient: ["#0f172a", "#1e1b4b", "#042f2e"],
+    canvasCardBg: "rgba(255, 255, 255, 0.14)",
+    canvasCardBorder: "rgba(45, 212, 191, 0.4)",
+    canvasText: "#ffffff",
+    canvasSubText: "#a7f3d0",
+    isDark: true,
+  },
+  sunset_glow: {
+    name: "Sunset Glow",
+    category: "Glass & Aura",
+    bgClass: "bg-gradient-to-tr from-[#31102b] via-[#4c1d3d] to-[#7c2d12]",
+    cardBg: "bg-white/[0.12] backdrop-blur-2xl border-amber-300/35 shadow-2xl shadow-orange-500/20",
+    textColor: "text-white",
+    subColor: "text-orange-200/90",
+    accentColor: "#fb923c",
+    badgeBg: "bg-orange-500/20 text-orange-300 border-orange-500/30",
+    canvasBg: "#31102b",
+    canvasGradient: ["#31102b", "#4c1d3d", "#7c2d12"],
+    canvasCardBg: "rgba(255, 255, 255, 0.14)",
+    canvasCardBorder: "rgba(251, 146, 60, 0.4)",
+    canvasText: "#ffffff",
+    canvasSubText: "#fed7aa",
+    isDark: true,
+  },
+  cyber_neon: {
+    name: "Cyber Neon",
+    category: "Glass & Aura",
+    bgClass: "bg-gradient-to-br from-[#0d0221] via-[#150734] to-[#0f051d]",
+    cardBg: "bg-purple-950/45 backdrop-blur-2xl border-fuchsia-500/40 shadow-2xl shadow-fuchsia-500/25",
+    textColor: "text-white",
+    subColor: "text-fuchsia-200/80",
+    accentColor: "#e879f9",
+    badgeBg: "bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/30",
+    canvasBg: "#0d0221",
+    canvasGradient: ["#0d0221", "#150734", "#0f051d"],
+    canvasCardBg: "rgba(35, 12, 60, 0.55)",
+    canvasCardBorder: "rgba(232, 121, 249, 0.45)",
+    canvasText: "#ffffff",
+    canvasSubText: "#f0abfc",
+    isDark: true,
+  },
 };
+
+export const PRESET_SWATCHES: Record<Preset, string> = {
+  sceneline_sage: "#254636",
+  sceneline_terracotta: "#ab5321",
+  sceneline_twilight: "#3e3b52",
+  sceneline_espresso: "#2b1f1a",
+  sceneline_ocean: "#173038",
+  sceneline_sand: "#91714b",
+  clean: "#ffffff",
+  bold: "#0f1115",
+  nordic: "#eae8e4",
+  frosted_glass: "linear-gradient(135deg, #e0e7ff 0%, #cbd5e1 100%)",
+  obsidian_glass: "linear-gradient(135deg, #090a0f 0%, #1a1b26 100%)",
+  aurora_prism: "linear-gradient(135deg, #2dd4bf 0%, #818cf8 50%, #042f2e 100%)",
+  sunset_glow: "linear-gradient(135deg, #fb923c 0%, #7c2d12 100%)",
+  cyber_neon: "linear-gradient(135deg, #e879f9 0%, #0d0221 100%)",
+};
+
+export const ALL_PRESETS: Preset[] = [
+  // 5 New Glass & Aura styles
+  "frosted_glass",
+  "obsidian_glass",
+  "aurora_prism",
+  "sunset_glow",
+  "cyber_neon",
+  // 6 Refined styles (Existing)
+  "sceneline_sage",
+  "sceneline_terracotta",
+  "sceneline_twilight",
+  "sceneline_espresso",
+  "sceneline_ocean",
+  "sceneline_sand",
+  // 3 Minimal styles (Existing)
+  "clean",
+  "bold",
+  "nordic",
+];
 
 const PROMPT_INSPIRATIONS = [
   "Send me anonymous confessions",
@@ -260,6 +393,16 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
   const [fontStyle, setFontStyle] = useState<FontStyle>("sans");
   const [frameShape, setFrameShape] = useState<FrameShape>("rounded");
 
+  // Custom photo background & themes extension state
+  const [bgMode, setBgMode] = useState<"preset" | "photo">("preset");
+  const [presetCategory, setPresetCategory] = useState<"All" | "Glass & Aura" | "Refined" | "Minimal">("All");
+  const [customBgImage, setCustomBgImage] = useState<string | null>(null);
+  const [bgBlur, setBgBlur] = useState<number>(12);
+  const [bgDim, setBgDim] = useState<number>(40);
+  const [bgGlassDark, setBgGlassDark] = useState<boolean>(true);
+  const bgImageElementRef = useRef<HTMLImageElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
   const [headline, setHeadline] = useState(
     initialHeadline || "Send me anonymous confessions"
   );
@@ -280,8 +423,35 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     if (initialBody) setBodyText(initialBody);
   }, [initialHeadline, initialBody]);
 
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const dataUrl = event.target?.result as string;
+      setCustomBgImage(dataUrl);
+      const img = new Image();
+      img.onload = () => {
+        bgImageElementRef.current = img;
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemovePhoto = () => {
+    setCustomBgImage(null);
+    bgImageElementRef.current = null;
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
   const currentPreset = PRESET_STYLES[preset];
   const activeAccent = customAccent || currentPreset.accentColor;
+  const isDarkCard = bgMode === "photo" && customBgImage ? bgGlassDark : currentPreset.isDark;
 
   const getFontFamily = () => {
     switch (fontStyle) {
@@ -319,17 +489,62 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas context not available");
 
-    // Draw Background
-    if (currentPreset.canvasGradient) {
+    const isDarkTheme = bgMode === "photo" && bgImageElementRef.current ? bgGlassDark : currentPreset.isDark;
+    const cardBgColor = bgMode === "photo" && bgImageElementRef.current
+      ? (bgGlassDark ? "rgba(10, 10, 15, 0.65)" : "rgba(255, 255, 255, 0.72)")
+      : currentPreset.canvasCardBg;
+    const cardBorderColor = bgMode === "photo" && bgImageElementRef.current
+      ? (bgGlassDark ? "rgba(255, 255, 255, 0.22)" : "rgba(255, 255, 255, 0.85)")
+      : currentPreset.canvasCardBorder;
+    const textColor = bgMode === "photo" && bgImageElementRef.current
+      ? (bgGlassDark ? "#ffffff" : "#09090b")
+      : currentPreset.canvasText;
+    const subTextColor = bgMode === "photo" && bgImageElementRef.current
+      ? (bgGlassDark ? "#cbd5e1" : "#475569")
+      : currentPreset.canvasSubText;
+
+    // Draw Background (Photo or Preset)
+    if (bgMode === "photo" && bgImageElementRef.current) {
+      const img = bgImageElementRef.current;
+      const imgRatio = img.width / img.height;
+      const canvasRatio = width / height;
+      let sx = 0, sy = 0, sWidth = img.width, sHeight = img.height;
+      if (imgRatio > canvasRatio) {
+        sHeight = img.height;
+        sWidth = img.height * canvasRatio;
+        sx = (img.width - sWidth) / 2;
+        sy = 0;
+      } else {
+        sWidth = img.width;
+        sHeight = img.width / canvasRatio;
+        sx = 0;
+        sy = (img.height - sHeight) / 2;
+      }
+
+      ctx.save();
+      const canvasBlur = bgBlur * (width / 380);
+      if (canvasBlur > 0) {
+        ctx.filter = `blur(${canvasBlur.toFixed(1)}px)`;
+      }
+      const bleed = Math.max(canvasBlur * 2, 40);
+      ctx.drawImage(img, sx, sy, sWidth, sHeight, -bleed, -bleed, width + bleed * 2, height + bleed * 2);
+      ctx.restore();
+
+      if (bgDim > 0) {
+        ctx.fillStyle = `rgba(0, 0, 0, ${(bgDim / 100).toFixed(2)})`;
+        ctx.fillRect(0, 0, width, height);
+      }
+    } else if (currentPreset.canvasGradient) {
       const grad = ctx.createLinearGradient(0, 0, width, height);
       grad.addColorStop(0, currentPreset.canvasGradient[0]);
       grad.addColorStop(0.5, currentPreset.canvasGradient[1]);
       grad.addColorStop(1, currentPreset.canvasGradient[2]);
       ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
     } else {
       ctx.fillStyle = currentPreset.canvasBg;
+      ctx.fillRect(0, 0, width, height);
     }
-    ctx.fillRect(0, 0, width, height);
 
     // Card dimensions
     let cardWidth = 880;
@@ -346,7 +561,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     if (frameShape === "brutalist") {
       ctx.fillStyle = "#000000";
       ctx.fillRect(cardX + 16, cardY + 16, cardWidth, cardHeight);
-      ctx.fillStyle = currentPreset.canvasCardBg;
+      ctx.fillStyle = cardBgColor;
       ctx.fillRect(cardX, cardY, cardWidth, cardHeight);
       ctx.strokeStyle = "#000000";
       ctx.lineWidth = 6;
@@ -356,14 +571,14 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
       ctx.shadowBlur = 50;
       ctx.shadowOffsetY = 24;
 
-      ctx.fillStyle = currentPreset.canvasCardBg;
+      ctx.fillStyle = cardBgColor;
       ctx.beginPath();
       const radius = frameShape === "squircle" ? 64 : 40;
       ctx.roundRect(cardX, cardY, cardWidth, cardHeight, radius);
       ctx.fill();
 
       // Border outline
-      ctx.strokeStyle = currentPreset.canvasCardBorder;
+      ctx.strokeStyle = cardBorderColor;
       ctx.lineWidth = 2;
       ctx.stroke();
     }
@@ -376,7 +591,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     const headerY = cardY + (aspectRatio === "landscape" ? 45 : 75);
     if (logoImgRef.current && logoImgRef.current.complete) {
       try {
-        if (currentPreset.isDark) {
+        if (isDarkTheme) {
           const off = document.createElement("canvas");
           off.width = 92;
           off.height = 92;
@@ -396,7 +611,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
       } catch {}
     }
     ctx.font = `900 34px ${getFontFamily()}`;
-    ctx.fillStyle = currentPreset.isDark ? "#ffffff" : "#09090b";
+    ctx.fillStyle = isDarkTheme ? "#ffffff" : "#09090b";
     ctx.textAlign = "left";
     ctx.fillText("tellza", innerX + 56, headerY + 34);
 
@@ -412,7 +627,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     // Headline
     const headlineFontSize = aspectRatio === "landscape" ? 42 : 54;
     ctx.font = `bold ${headlineFontSize}px ${getFontFamily()}`;
-    ctx.fillStyle = currentPreset.canvasText;
+    ctx.fillStyle = textColor;
 
     const words = (headline || "Ask Me Anything").split(" ");
     let line = "";
@@ -432,7 +647,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     curY += aspectRatio === "landscape" ? 35 : 55;
 
     // Divider Line
-    ctx.strokeStyle = currentPreset.isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)";
+    ctx.strokeStyle = isDarkTheme ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(innerX, curY);
@@ -444,7 +659,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     // Body text
     const bodyFontSize = aspectRatio === "landscape" ? 30 : 38;
     ctx.font = `${bodyFontSize}px ${getFontFamily()}`;
-    ctx.fillStyle = currentPreset.canvasSubText;
+    ctx.fillStyle = subTextColor;
 
     const bodyWords = (bodyText || "").split(" ");
     let bLine = "";
@@ -470,7 +685,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
 
       ctx.save();
       // On dark cards, draw bright luminous white sticker pill
-      ctx.shadowColor = currentPreset.isDark ? "rgba(255, 255, 255, 0.25)" : "rgba(0, 0, 0, 0.12)";
+      ctx.shadowColor = isDarkTheme ? "rgba(255, 255, 255, 0.25)" : "rgba(0, 0, 0, 0.12)";
       ctx.shadowBlur = 32;
       ctx.shadowOffsetY = 10;
       ctx.fillStyle = "#ffffff";
@@ -478,7 +693,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
       ctx.roundRect(stickerX, stickerY, stickerWidth, stickerHeight, 44);
       ctx.fill();
 
-      if (!currentPreset.isDark) {
+      if (!isDarkTheme) {
         ctx.strokeStyle = "#e2e8f0";
         ctx.lineWidth = 3;
         ctx.stroke();
@@ -494,7 +709,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
 
       // Subtitle below sticker
       ctx.font = `600 22px ${getFontFamily()}`;
-      ctx.fillStyle = currentPreset.isDark ? "rgba(255, 255, 255, 0.85)" : "rgba(15, 23, 42, 0.65)";
+      ctx.fillStyle = isDarkTheme ? "rgba(255, 255, 255, 0.85)" : "rgba(15, 23, 42, 0.65)";
       ctx.fillText("Tap to send anonymous message", width / 2, stickerY + 124);
     }
 
@@ -511,7 +726,8 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `tellza-${preset}-${aspectRatio}-${Date.now()}.png`;
+        const themeSlug = bgMode === "photo" && customBgImage ? "photo" : preset;
+        a.download = `tellza-${themeSlug}-${aspectRatio}-${Date.now()}.png`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -623,53 +839,239 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Controls Column (5 cols) */}
         <div className="lg:col-span-5 space-y-6">
-          {/* 1. Theme Presets */}
-          <div className="space-y-2.5">
-            <label className="text-xs font-semibold text-foreground flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
+          {/* 1. Theme Presets & Custom Background */}
+          <div className="space-y-3">
+            {/* Mode Switcher: Themes vs Custom Photo */}
+            <div className="flex p-1 bg-secondary/50 rounded-xl border border-border/60">
+              <button
+                type="button"
+                onClick={() => setBgMode("preset")}
+                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  bgMode === "preset"
+                    ? "bg-card text-foreground shadow-xs border border-border/60"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
                 <Palette className="w-3.5 h-3.5 text-primary" />
-                <span>Visual Theme</span>
-              </span>
-              <span className="text-[10px] text-muted-foreground uppercase">{currentPreset.category}</span>
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {(
-                [
-                  "sceneline_sage",
-                  "sceneline_terracotta",
-                  "sceneline_twilight",
-                  "sceneline_espresso",
-                  "sceneline_ocean",
-                  "sceneline_sand",
-                  "clean",
-                  "bold",
-                  "nordic",
-                ] as const
-              ).map((p) => {
-                const cfg = PRESET_STYLES[p];
-                const isSel = preset === p;
-                return (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => {
-                      setPreset(p);
-                      setCustomAccent(null);
-                    }}
-                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                      isSel
-                        ? "border-primary bg-primary/10 shadow-xs ring-1 ring-primary/30"
-                        : "border-border/60 bg-card/60 hover:bg-secondary/40"
-                    }`}
-                  >
-                    <div className="text-xs font-bold text-foreground">{cfg.name}</div>
-                    <div className="text-[10px] text-muted-foreground capitalize mt-0.5">
-                      {cfg.category}
-                    </div>
-                  </button>
-                );
-              })}
+                <span>Themes ({ALL_PRESETS.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setBgMode("photo")}
+                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  bgMode === "photo"
+                    ? "bg-card text-foreground shadow-xs border border-border/60"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <ImageIcon className="w-3.5 h-3.5 text-primary" />
+                <span>Custom Photo {customBgImage ? "• Active" : ""}</span>
+              </button>
             </div>
+
+            {bgMode === "preset" ? (
+              <div className="space-y-2.5">
+                {/* Category Filter Pills */}
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-medium text-muted-foreground">Filter category</span>
+                  <div className="flex gap-1 overflow-x-auto scrollbar-none">
+                    {(["All", "Glass & Aura", "Refined", "Minimal"] as const).map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setPresetCategory(cat)}
+                        className={`px-2 py-0.5 rounded-lg text-[10px] font-medium transition-colors shrink-0 cursor-pointer ${
+                          presetCategory === cat
+                            ? "bg-primary text-primary-foreground font-semibold"
+                            : "bg-secondary/60 text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Preset Themes Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[300px] overflow-y-auto pr-1">
+                  {ALL_PRESETS.filter(
+                    (p) => presetCategory === "All" || PRESET_STYLES[p].category === presetCategory
+                  ).map((p) => {
+                    const cfg = PRESET_STYLES[p];
+                    const isSel = preset === p;
+                    const swatch = PRESET_SWATCHES[p];
+                    return (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => {
+                          setPreset(p);
+                          setCustomAccent(null);
+                        }}
+                        className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                          isSel
+                            ? "border-primary bg-primary/10 shadow-xs ring-1 ring-primary/30"
+                            : "border-border/60 bg-card/60 hover:bg-secondary/40"
+                        }`}
+                      >
+                        <div
+                          className="w-5 h-5 rounded-full shrink-0 border border-white/20 shadow-xs"
+                          style={{
+                            background: swatch,
+                          }}
+                        />
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-foreground truncate">{cfg.name}</div>
+                          <div className="text-[10px] text-muted-foreground capitalize truncate">
+                            {cfg.category}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3.5 p-3.5 rounded-2xl bg-card/60 border border-border/60">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoUpload}
+                  className="hidden"
+                />
+
+                {!customBgImage ? (
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="w-full p-6 border-2 border-dashed border-border/80 hover:border-primary/60 rounded-xl flex flex-col items-center justify-center gap-2 bg-secondary/20 hover:bg-secondary/40 transition-all cursor-pointer group"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
+                      <Upload className="w-5 h-5" />
+                    </div>
+                    <div className="text-xs font-semibold text-foreground">Upload Background Photo</div>
+                    <div className="text-[10px] text-muted-foreground">Select an image from your device</div>
+                  </button>
+                ) : (
+                  <div className="space-y-3">
+                    {/* Active Image Thumbnail Bar */}
+                    <div className="flex items-center gap-3 p-2.5 rounded-xl bg-secondary/30 border border-border/50">
+                      <div className="w-11 h-11 rounded-lg overflow-hidden shrink-0 border border-border/60 relative">
+                        <img
+                          src={customBgImage}
+                          alt="Custom Background"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-xs font-semibold text-foreground truncate">Custom Photo Active</div>
+                        <div className="text-[10px] text-muted-foreground">Adjust backdrop blur & dimming below</div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="h-7 px-2 text-[11px] rounded-lg cursor-pointer"
+                        >
+                          Replace
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleRemovePhoto}
+                          className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive rounded-lg cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* Blur Slider */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-foreground flex items-center gap-1">
+                          <SlidersHorizontal className="w-3 h-3 text-primary" />
+                          <span>Backdrop Blur</span>
+                        </span>
+                        <span className="text-[11px] text-muted-foreground font-mono">{bgBlur}px</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0"
+                        max="24"
+                        step="1"
+                        value={bgBlur}
+                        onChange={(e) => setBgBlur(Number(e.target.value))}
+                        className="w-full accent-primary h-1.5 bg-secondary rounded-lg cursor-pointer"
+                      />
+                      <div className="flex justify-between text-[9px] text-muted-foreground">
+                        <span>Sharp (0px)</span>
+                        <span>Soft (8px)</span>
+                        <span>Bokeh (16px)</span>
+                        <span>Dreamy (24px)</span>
+                      </div>
+                    </div>
+
+                    {/* Dimming Slider */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-foreground">Darken / Dimming</span>
+                        <span className="text-[11px] text-muted-foreground font-mono">{bgDim}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="10"
+                        max="80"
+                        step="5"
+                        value={bgDim}
+                        onChange={(e) => setBgDim(Number(e.target.value))}
+                        className="w-full accent-primary h-1.5 bg-secondary rounded-lg cursor-pointer"
+                      />
+                      <div className="flex justify-between text-[9px] text-muted-foreground">
+                        <span>Light (10%)</span>
+                        <span>Balanced (40%)</span>
+                        <span>Deep (80%)</span>
+                      </div>
+                    </div>
+
+                    {/* Glass Card Tone */}
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-foreground">Card Tone</label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setBgGlassDark(true)}
+                          className={`p-2 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                            bgGlassDark
+                              ? "border-primary bg-primary/10 text-foreground font-semibold"
+                              : "border-border/60 bg-card/60 text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          <Moon className="w-3.5 h-3.5 text-sky-400" />
+                          <span>Dark Glass</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setBgGlassDark(false)}
+                          className={`p-2 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                            !bgGlassDark
+                              ? "border-primary bg-primary/10 text-foreground font-semibold"
+                              : "border-border/60 bg-card/60 text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          <Sun className="w-3.5 h-3.5 text-amber-500" />
+                          <span>Light Glass</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* 2. Format & Layout */}
@@ -886,8 +1288,10 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
             animate={{ opacity: 1, scale: 1 }}
             transition={{ type: "spring", stiffness: 300, damping: 25 }}
             whileHover={{ y: -4, transition: { duration: 0.2 } }}
-            className={`w-full transition-colors duration-300 flex flex-col justify-between shadow-2xl p-6 sm:p-8 cursor-default ${
-              currentPreset.bgClass
+            className={`w-full transition-colors duration-300 flex flex-col justify-between shadow-2xl p-6 sm:p-8 cursor-default relative overflow-hidden ${
+              bgMode === "photo" && customBgImage
+                ? "bg-zinc-950"
+                : currentPreset.bgClass
             } ${
               aspectRatio === "story"
                 ? "max-w-[340px] sm:max-w-[380px] aspect-[9/16] rounded-3xl"
@@ -899,11 +1303,37 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
               fontFamily: getFontFamily(),
             }}
           >
+            {/* Custom Background Photo Layer */}
+            {bgMode === "photo" && customBgImage && (
+              <>
+                <img
+                  src={customBgImage}
+                  alt="Custom background preview"
+                  className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none transition-all duration-200"
+                  style={{
+                    filter: `blur(${bgBlur}px)`,
+                    transform: "scale(1.18)",
+                  }}
+                />
+                <div
+                  className="absolute inset-0 select-none pointer-events-none transition-opacity duration-200"
+                  style={{
+                    backgroundColor: "#000000",
+                    opacity: bgDim / 100,
+                  }}
+                />
+              </>
+            )}
+
             {/* Inner Styled Card */}
             <motion.div
               layout
-              className={`p-6 transition-all duration-200 border my-auto ${
-                currentPreset.cardBg
+              className={`p-6 transition-all duration-200 border my-auto relative z-10 ${
+                bgMode === "photo" && customBgImage
+                  ? bgGlassDark
+                    ? "bg-black/55 backdrop-blur-2xl border-white/20 shadow-2xl shadow-black/80 text-white"
+                    : "bg-white/70 backdrop-blur-2xl border-white/80 shadow-2xl shadow-black/20 text-zinc-900"
+                  : currentPreset.cardBg
               } ${getFrameRadius()}`}
             >
               {/* Card Header: Mascot Logo + Brand Name + Vibe Tag */}
@@ -913,12 +1343,12 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
                     <img
                       src="/logo.png"
                       alt="Tellza"
-                      className={`w-full h-full object-contain ${currentPreset.isDark ? "invert" : ""}`}
+                      className={`w-full h-full object-contain ${isDarkCard ? "invert" : ""}`}
                     />
                   </div>
                   <span
                     className={`text-xs font-black tracking-tight ${
-                      currentPreset.isDark ? "text-white" : "text-zinc-900"
+                      isDarkCard ? "text-white" : "text-zinc-900"
                     }`}
                   >
                     tellza
@@ -939,7 +1369,13 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
 
               {/* Headline */}
               <h3
-                className={`text-base sm:text-lg font-extrabold leading-snug ${currentPreset.textColor}`}
+                className={`text-base sm:text-lg font-extrabold leading-snug ${
+                  bgMode === "photo" && customBgImage
+                    ? isDarkCard
+                      ? "text-white"
+                      : "text-zinc-900"
+                    : currentPreset.textColor
+                }`}
               >
                 {headline || "Prompt Title"}
               </h3>
@@ -948,20 +1384,28 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
               <div className="h-px bg-border/40 my-3" />
 
               {/* Body */}
-              <p className={`text-xs sm:text-sm leading-relaxed ${currentPreset.subColor}`}>
+              <p
+                className={`text-xs sm:text-sm leading-relaxed ${
+                  bgMode === "photo" && customBgImage
+                    ? isDarkCard
+                      ? "text-zinc-300"
+                      : "text-zinc-600"
+                    : currentPreset.subColor
+                }`}
+              >
                 {bodyText || "Your card body description here..."}
               </p>
             </motion.div>
 
             {/* Instagram-Style Story Sticker Link Pill */}
             {showWatermark && (
-              <div className="mt-auto pt-3 flex flex-col items-center gap-1.5 select-none">
+              <div className="mt-auto pt-3 flex flex-col items-center gap-1.5 select-none relative z-10">
                 <button
                   type="button"
                   onClick={handleCopyLink}
                   title="Click to copy your link"
                   className={`px-4 py-2 rounded-full text-xs font-bold tracking-tight shadow-md flex items-center gap-1.5 transition-transform hover:scale-105 active:scale-95 cursor-pointer ${
-                    currentPreset.isDark
+                    isDarkCard
                       ? "bg-white text-zinc-950 shadow-white/20"
                       : "bg-white text-zinc-900 border border-zinc-200/90 shadow-black/5"
                   }`}
@@ -971,7 +1415,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
                 </button>
                 <div
                   className={`text-[10px] font-medium tracking-tight ${
-                    currentPreset.isDark ? "text-white/85" : "text-zinc-500"
+                    isDarkCard ? "text-white/85" : "text-zinc-500"
                   }`}
                 >
                   {copiedLinkSuccess ? "Ready to share with friends!" : "Tap to copy link & send message"}
