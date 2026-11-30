@@ -57,9 +57,16 @@ export function SettingsView() {
       fetch(`/api/u/${activeSpace.handle}`)
         .then((r) => r.json())
         .then((data) => {
-          if (data?.profile) {
-            setDisplayName(data.profile.displayName || activeSpace.displayName);
-            setBio(data.profile.bio || "");
+          if (data) {
+            const profileDisplayName = data.displayName || data.profile?.displayName;
+            const profileBio = data.bio !== undefined ? data.bio : data.profile?.bio;
+            if (profileDisplayName) setDisplayName(profileDisplayName);
+            if (profileBio !== undefined) setBio(profileBio);
+            if (data.isPaused !== undefined) {
+              setIsPaused(data.isPaused);
+            } else if (data.acceptsMessages !== undefined) {
+              setIsPaused(!data.acceptsMessages);
+            }
           }
         })
         .catch(() => {});
@@ -150,6 +157,7 @@ export function SettingsView() {
         timestamp: Date.now(),
         details: {
           isPaused,
+          acceptsMessages: !isPaused,
           allowPrivateReplies,
         },
       };

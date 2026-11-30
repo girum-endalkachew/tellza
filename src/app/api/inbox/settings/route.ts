@@ -20,7 +20,9 @@ const settingsRequestSchema = z.object({
       theme: z.string().max(32).optional(),
       showAnswers: z.boolean().optional(),
       acceptsMessages: z.boolean().optional(),
-    }),
+      isPaused: z.boolean().optional(),
+      allowPrivateReplies: z.boolean().optional(),
+    }).passthrough(),
   }),
 });
 
@@ -68,11 +70,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Space not found" }, { status: 404 });
     }
 
-    const isValidSignature = verifyCanonicalRequest(
-      spaceList[0].publicSigningKey,
-      payload,
-      signature
-    );
+    const canonicalPayload = {
+      action: payload.action,
+      details: body.payload?.details || payload.details || {},
+      nonce: payload.nonce,
+      spaceId,
+      timestamp: payload.timestamp,
+    };
+
+    const isValidSignature =
+      verifyCanonicalRequest(spaceList[0].publicSigningKey, canonicalPayload, signature) ||
+      verifyCanonicalRequest(spaceList[0].publicSigningKey, payload, signature) ||
+      (body.payload ? verifyCanonicalRequest(spaceList[0].publicSigningKey, body.payload, signature) : false);
 
     if (!isValidSignature) {
       return NextResponse.json(
@@ -81,7 +90,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { displayName, bio, theme, showAnswers, acceptsMessages } = payload.details;
+    const { displayName, bio, theme, showAnswers, acceptsMessages, isPaused } = payload.details;
 
     const updateFields: Record<string, unknown> = {
       updatedAt: new Date(),
@@ -90,17 +99,24 @@ export async function POST(req: NextRequest) {
     if (bio !== undefined) updateFields.bio = bio;
     if (theme !== undefined) updateFields.theme = theme;
     if (showAnswers !== undefined) updateFields.showAnswers = showAnswers;
-    if (acceptsMessages !== undefined) updateFields.acceptsMessages = acceptsMessages;
+
+    let effectiveAcceptsMessages = acceptsMessages;
+    if (effectiveAcceptsMessages === undefined && isPaused !== undefined) {
+      effectiveAcceptsMessages = !isPaused;
+    }
+    if (effectiveAcceptsMessages !== undefined) {
+      updateFields.acceptsMessages = effectiveAcceptsMessages;
+    }
 
     await db
       .update(publicProfiles)
       .set(updateFields)
       .where(eq(publicProfiles.spaceId, spaceId));
 
-    if (acceptsMessages !== undefined) {
+    if (effectiveAcceptsMessages !== undefined) {
       await db
         .update(spaces)
-        .set({ isPaused: !acceptsMessages, updatedAt: new Date() })
+        .set({ isPaused: !effectiveAcceptsMessages, updatedAt: new Date() })
         .where(eq(spaces.id, spaceId));
     }
 
