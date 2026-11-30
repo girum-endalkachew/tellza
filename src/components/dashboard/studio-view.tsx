@@ -39,12 +39,7 @@ export type Preset =
   | "sceneline_sand"
   | "clean"
   | "bold"
-  | "nordic"
-  | "frosted_glass"
-  | "obsidian_glass"
-  | "aurora_prism"
-  | "sunset_glow"
-  | "cyber_neon";
+  | "nordic";
 
 export type AspectRatio = "story" | "square" | "landscape";
 export type FontStyle = "sans" | "serif" | "mono";
@@ -213,91 +208,6 @@ export const PRESET_STYLES: Record<Preset, PresetConfig> = {
     canvasSubText: "#52525b",
     isDark: false,
   },
-  frosted_glass: {
-    name: "Frosted Glass",
-    category: "Glass & Aura",
-    bgClass: "bg-gradient-to-br from-[#e0e7ff] via-[#f8fafc] to-[#cbd5e1]",
-    cardBg: "bg-white/60 backdrop-blur-2xl border-white/80 shadow-2xl shadow-indigo-500/10",
-    textColor: "text-zinc-900",
-    subColor: "text-zinc-600",
-    accentColor: "#4f46e5",
-    badgeBg: "bg-indigo-500/15 text-indigo-700 border-indigo-500/25",
-    canvasBg: "#f1f5f9",
-    canvasGradient: ["#e0e7ff", "#f8fafc", "#cbd5e1"],
-    canvasCardBg: "rgba(255, 255, 255, 0.68)",
-    canvasCardBorder: "rgba(255, 255, 255, 0.9)",
-    canvasText: "#0f172a",
-    canvasSubText: "#475569",
-    isDark: false,
-  },
-  obsidian_glass: {
-    name: "Obsidian Glass",
-    category: "Glass & Aura",
-    bgClass: "bg-gradient-to-br from-[#090a0f] via-[#12131a] to-[#1a1b26]",
-    cardBg: "bg-white/[0.08] backdrop-blur-2xl border-white/20 shadow-2xl shadow-black/80",
-    textColor: "text-white",
-    subColor: "text-zinc-400",
-    accentColor: "#38bdf8",
-    badgeBg: "bg-sky-500/15 text-sky-400 border-sky-500/25",
-    canvasBg: "#0f1017",
-    canvasGradient: ["#090a0f", "#12131a", "#1a1b26"],
-    canvasCardBg: "rgba(255, 255, 255, 0.08)",
-    canvasCardBorder: "rgba(255, 255, 255, 0.18)",
-    canvasText: "#ffffff",
-    canvasSubText: "#94a3b8",
-    isDark: true,
-  },
-  aurora_prism: {
-    name: "Aurora Prism",
-    category: "Glass & Aura",
-    bgClass: "bg-gradient-to-tr from-[#0f172a] via-[#1e1b4b] to-[#042f2e]",
-    cardBg: "bg-white/[0.12] backdrop-blur-2xl border-cyan-400/35 shadow-2xl shadow-teal-500/20",
-    textColor: "text-white",
-    subColor: "text-emerald-200/90",
-    accentColor: "#2dd4bf",
-    badgeBg: "bg-teal-500/20 text-teal-300 border-teal-500/30",
-    canvasBg: "#0f172a",
-    canvasGradient: ["#0f172a", "#1e1b4b", "#042f2e"],
-    canvasCardBg: "rgba(255, 255, 255, 0.14)",
-    canvasCardBorder: "rgba(45, 212, 191, 0.4)",
-    canvasText: "#ffffff",
-    canvasSubText: "#a7f3d0",
-    isDark: true,
-  },
-  sunset_glow: {
-    name: "Sunset Glow",
-    category: "Glass & Aura",
-    bgClass: "bg-gradient-to-tr from-[#31102b] via-[#4c1d3d] to-[#7c2d12]",
-    cardBg: "bg-white/[0.12] backdrop-blur-2xl border-amber-300/35 shadow-2xl shadow-orange-500/20",
-    textColor: "text-white",
-    subColor: "text-orange-200/90",
-    accentColor: "#fb923c",
-    badgeBg: "bg-orange-500/20 text-orange-300 border-orange-500/30",
-    canvasBg: "#31102b",
-    canvasGradient: ["#31102b", "#4c1d3d", "#7c2d12"],
-    canvasCardBg: "rgba(255, 255, 255, 0.14)",
-    canvasCardBorder: "rgba(251, 146, 60, 0.4)",
-    canvasText: "#ffffff",
-    canvasSubText: "#fed7aa",
-    isDark: true,
-  },
-  cyber_neon: {
-    name: "Cyber Neon",
-    category: "Glass & Aura",
-    bgClass: "bg-gradient-to-br from-[#0d0221] via-[#150734] to-[#0f051d]",
-    cardBg: "bg-purple-950/45 backdrop-blur-2xl border-fuchsia-500/40 shadow-2xl shadow-fuchsia-500/25",
-    textColor: "text-white",
-    subColor: "text-fuchsia-200/80",
-    accentColor: "#e879f9",
-    badgeBg: "bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/30",
-    canvasBg: "#0d0221",
-    canvasGradient: ["#0d0221", "#150734", "#0f051d"],
-    canvasCardBg: "rgba(35, 12, 60, 0.55)",
-    canvasCardBorder: "rgba(232, 121, 249, 0.45)",
-    canvasText: "#ffffff",
-    canvasSubText: "#f0abfc",
-    isDark: true,
-  },
 };
 
 export const PRESET_SWATCHES: Record<Preset, string> = {
@@ -310,20 +220,9 @@ export const PRESET_SWATCHES: Record<Preset, string> = {
   clean: "#ffffff",
   bold: "#0f1115",
   nordic: "#eae8e4",
-  frosted_glass: "linear-gradient(135deg, #e0e7ff 0%, #cbd5e1 100%)",
-  obsidian_glass: "linear-gradient(135deg, #090a0f 0%, #1a1b26 100%)",
-  aurora_prism: "linear-gradient(135deg, #2dd4bf 0%, #818cf8 50%, #042f2e 100%)",
-  sunset_glow: "linear-gradient(135deg, #fb923c 0%, #7c2d12 100%)",
-  cyber_neon: "linear-gradient(135deg, #e879f9 0%, #0d0221 100%)",
 };
 
 export const ALL_PRESETS: Preset[] = [
-  // 5 New Glass & Aura styles
-  "frosted_glass",
-  "obsidian_glass",
-  "aurora_prism",
-  "sunset_glow",
-  "cyber_neon",
   // 6 Refined styles (Existing)
   "sceneline_sage",
   "sceneline_terracotta",
@@ -395,7 +294,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
 
   // Custom photo background & themes extension state
   const [bgMode, setBgMode] = useState<"preset" | "photo">("preset");
-  const [presetCategory, setPresetCategory] = useState<"All" | "Glass & Aura" | "Refined" | "Minimal">("All");
+  const [presetCategory, setPresetCategory] = useState<"All" | "Refined" | "Minimal">("All");
   const [customBgImage, setCustomBgImage] = useState<string | null>(null);
   const [bgBlur, setBgBlur] = useState<number>(12);
   const [bgDim, setBgDim] = useState<number>(40);
@@ -875,7 +774,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-medium text-muted-foreground">Filter category</span>
                   <div className="flex gap-1 overflow-x-auto scrollbar-none">
-                    {(["All", "Glass & Aura", "Refined", "Minimal"] as const).map((cat) => (
+                    {(["All", "Refined", "Minimal"] as const).map((cat) => (
                       <button
                         key={cat}
                         type="button"
