@@ -25,7 +25,6 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { LinkKitModal } from "@/components/signature/link-kit-modal";
 import { AnswerCardModal } from "@/components/signature/answer-card-modal";
-import { ProductTour } from "@/components/onboarding/product-tour";
 import { TellzaLogo } from "@/components/tellza-logo";
 import { DropsView } from "@/components/dashboard/drops-view";
 import { SubRoomsView } from "@/components/dashboard/sub-rooms-view";
@@ -519,7 +518,6 @@ function InboxDashboardContent({
 
   // Link Kit & Answer Publishing Modals
   const [showLinkKit, setShowLinkKit] = useState(false);
-  const [showTour, setShowTour] = useState(false);
   const [publishingMessage, setPublishingMessage] = useState<InboxMessageItem | null>(null);
 
   // Vault Unlock State (if device locked)
@@ -607,31 +605,6 @@ function InboxDashboardContent({
       switchSpace(spaceId);
     }
   }, [currentIdentity, activeSpace?.spaceId, spaceId, switchSpace]);
-
-  // Product Tour trigger: after handle creation or manual replay
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const tourParam = searchParams.get("tour") === "true";
-    const tourPending = localStorage.getItem(`tellza_tour_pending_${spaceId}`) === "true";
-    const tourCompleted = localStorage.getItem(`tellza_tour_completed_${spaceId}`) === "true";
-
-    if (tourParam || (tourPending && !tourCompleted)) {
-      setShowTour(true);
-    }
-  }, [searchParams, spaceId]);
-
-  const handleCloseTour = useCallback(() => {
-    setShowTour(false);
-    if (typeof window !== "undefined") {
-      localStorage.setItem(`tellza_tour_completed_${spaceId}`, "true");
-      localStorage.removeItem(`tellza_tour_pending_${spaceId}`);
-    }
-    const newUrl = new URL(window.location.href);
-    if (newUrl.searchParams.has("tour")) {
-      newUrl.searchParams.delete("tour");
-      window.history.replaceState(null, "", newUrl.toString());
-    }
-  }, [spaceId]);
 
   // Real-time tracking refs & alert toast state
   const previousMessageIdsRef = useRef<Set<string>>(new Set());
@@ -1056,7 +1029,7 @@ function InboxDashboardContent({
 
   // Keyboard shortcuts for Inbox Card mode
   useEffect(() => {
-    if (inboxDisplayMode !== "cards" || filteredMessages.length === 0 || showTour || showLinkKit || publishingMessage) {
+    if (inboxDisplayMode !== "cards" || filteredMessages.length === 0 || showLinkKit || publishingMessage) {
       return;
     }
     const onKeyDown = (e: KeyboardEvent) => {
@@ -1111,7 +1084,7 @@ function InboxDashboardContent({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [inboxDisplayMode, filteredMessages, cardIndex, showTour, showLinkKit, publishingMessage, showToast]);
+  }, [inboxDisplayMode, filteredMessages, cardIndex, showLinkKit, publishingMessage, showToast]);
 
   // View state: Space Loading or attempting recovery
   if (status === "loading" || isResolvingSpace) {
@@ -2805,19 +2778,6 @@ function InboxDashboardContent({
           </div>
         )}
       </AnimatePresence>
-
-      {/* Interactive Onboarding Product Tour */}
-      {currentIdentity && (
-        <ProductTour
-          isOpen={showTour}
-          onOpen={() => setShowTour(true)}
-          onClose={handleCloseTour}
-          spaceId={currentIdentity.spaceId}
-          handle={currentIdentity.handle}
-          displayName={currentIdentity.displayName}
-          onNavigateTab={(tab) => switchTab(tab as NavTab)}
-        />
-      )}
 
       {/* Lightweight Toast Notification with Undo */}
       <AnimatePresence>
