@@ -29,7 +29,13 @@ import { ProductTour } from "@/components/onboarding/product-tour";
 import { TellzaLogo } from "@/components/tellza-logo";
 import { DropsView } from "@/components/dashboard/drops-view";
 import { SubRoomsView } from "@/components/dashboard/sub-rooms-view";
-import { StudioView } from "@/components/dashboard/studio-view";
+import {
+  StudioView,
+  ALL_PRESETS,
+  PRESET_STYLES,
+  PRESET_SWATCHES,
+  type Preset,
+} from "@/components/dashboard/studio-view";
 import { AnalyticsView } from "@/components/dashboard/analytics-view";
 import { SettingsView } from "@/components/dashboard/settings-view";
 import {
@@ -64,6 +70,7 @@ import {
   Check,
   X,
   Copy,
+  Image as ImageIcon,
 } from "lucide-react";
 
 interface InboxMessageItem {
@@ -149,41 +156,178 @@ function InboxDashboardContent({
   const [copiedCardId, setCopiedCardId] = useState<string | null>(null);
   const [isCopyingCard, setIsCopyingCard] = useState(false);
 
+  // Quick Style Popover on Inbox Card (remembered in localStorage)
+  const [showQuickStyle, setShowQuickStyle] = useState(false);
+  const [quickPreset, setQuickPreset] = useState<"default" | Preset>("default");
+  const [quickFormat, setQuickFormat] = useState<"square" | "story">("square");
+  const [quickShowWatermark, setQuickShowWatermark] = useState(true);
+  const [quickPhoto, setQuickPhoto] = useState<string | null>(null);
+  const quickPhotoImgRef = useRef<HTMLImageElement | null>(null);
+  const quickFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const saved = localStorage.getItem(`tellza_inbox_quick_style_${spaceId}`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.preset === "default" || (parsed.preset && parsed.preset in PRESET_STYLES)) {
+          setQuickPreset(parsed.preset);
+        }
+        if (parsed.format === "square" || parsed.format === "story") {
+          setQuickFormat(parsed.format);
+        }
+        if (typeof parsed.showWatermark === "boolean") {
+          setQuickShowWatermark(parsed.showWatermark);
+        }
+      }
+    } catch {}
+  }, [spaceId]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      localStorage.setItem(
+        `tellza_inbox_quick_style_${spaceId}`,
+        JSON.stringify({
+          preset: quickPreset,
+          format: quickFormat,
+          showWatermark: quickShowWatermark,
+        })
+      );
+    } catch {}
+  }, [spaceId, quickPreset, quickFormat, quickShowWatermark]);
+
+  const handleQuickPhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const dataUrl = ev.target?.result as string;
+      setQuickPhoto(dataUrl);
+      const img = new Image();
+      img.onload = () => {
+        quickPhotoImgRef.current = img;
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleClearQuickPhoto = () => {
+    setQuickPhoto(null);
+    quickPhotoImgRef.current = null;
+    if (quickFileInputRef.current) {
+      quickFileInputRef.current.value = "";
+    }
+  };
+
   const handleCopySimpleCard = async (msg: InboxMessageItem) => {
     if (isCopyingCard) return;
     setIsCopyingCard(true);
     try {
       const width = 1080;
-      const height = 1080;
+      const height = quickFormat === "story" ? 1920 : 1080;
       const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("Canvas context unavailable");
 
-      const isDark =
+      const systemDark =
         typeof document !== "undefined" &&
         document.documentElement.classList.contains("dark");
+      const activePresetCfg =
+        quickPreset !== "default" ? PRESET_STYLES[quickPreset] : null;
+      const hasPhoto = Boolean(quickPhoto && quickPhotoImgRef.current);
+
+      const isDark = hasPhoto
+        ? true
+        : activePresetCfg
+          ? activePresetCfg.isDark
+          : systemDark;
+
+      const cardBgColor = hasPhoto
+        ? "rgba(10, 10, 15, 0.72)"
+        : activePresetCfg
+          ? activePresetCfg.canvasCardBg
+          : isDark
+            ? "#14151b"
+            : "#ffffff";
+
+      const cardBorderColor = hasPhoto
+        ? "rgba(255, 255, 255, 0.2)"
+        : activePresetCfg
+          ? activePresetCfg.canvasCardBorder
+          : isDark
+            ? "rgba(255, 255, 255, 0.12)"
+            : "rgba(0, 0, 0, 0.08)";
+
+      const textColor = hasPhoto
+        ? "#ffffff"
+        : activePresetCfg
+          ? activePresetCfg.canvasText
+          : isDark
+            ? "#fafafa"
+            : "#09090b";
+
+      const subColor = hasPhoto
+        ? "#cbd5e1"
+        : activePresetCfg
+          ? activePresetCfg.canvasSubText
+          : isDark
+            ? "#a1a1aa"
+            : "#71717a";
 
       // Background
-      ctx.fillStyle = isDark ? "#0b0c10" : "#f4f4f5";
-      ctx.fillRect(0, 0, width, height);
+      if (hasPhoto && quickPhotoImgRef.current) {
+        const img = quickPhotoImgRef.current;
+        const imgRatio = img.width / img.height;
+        const canvasRatio = width / height;
+        let sx = 0, sy = 0, sWidth = img.width, sHeight = img.height;
+        if (imgRatio > canvasRatio) {
+          sHeight = img.height;
+          sWidth = img.height * canvasRatio;
+          sx = (img.width - sWidth) / 2;
+        } else {
+          sWidth = img.width;
+          sHeight = img.width / canvasRatio;
+          sy = (img.height - sHeight) / 2;
+        }
+        ctx.save();
+        ctx.filter = "blur(24px)";
+        const bleed = 48;
+        ctx.drawImage(img, sx, sy, sWidth, sHeight, -bleed, -bleed, width + bleed * 2, height + bleed * 2);
+        ctx.restore();
+        ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+        ctx.fillRect(0, 0, width, height);
+      } else if (activePresetCfg?.canvasGradient) {
+        const grad = ctx.createLinearGradient(0, 0, width, height);
+        grad.addColorStop(0, activePresetCfg.canvasGradient[0]);
+        grad.addColorStop(0.5, activePresetCfg.canvasGradient[1]);
+        grad.addColorStop(1, activePresetCfg.canvasGradient[2]);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+      } else {
+        ctx.fillStyle = activePresetCfg ? activePresetCfg.canvasBg : isDark ? "#0b0c10" : "#f4f4f5";
+        ctx.fillRect(0, 0, width, height);
+      }
 
       // Card container
       const cardX = 90;
-      const cardY = 140;
       const cardWidth = width - 180;
-      const cardHeight = height - 320;
+      const cardHeight = quickFormat === "story" ? 1140 : height - 320;
+      const cardY = (height - cardHeight) / 2 - (quickShowWatermark ? 40 : 0);
 
       ctx.save();
-      ctx.shadowColor = isDark ? "rgba(0, 0, 0, 0.55)" : "rgba(0, 0, 0, 0.08)";
+      ctx.shadowColor = isDark ? "rgba(0, 0, 0, 0.5)" : "rgba(0, 0, 0, 0.08)";
       ctx.shadowBlur = 48;
       ctx.shadowOffsetY = 20;
-      ctx.fillStyle = isDark ? "#14151b" : "#ffffff";
+      ctx.fillStyle = cardBgColor;
       ctx.beginPath();
       ctx.roundRect(cardX, cardY, cardWidth, cardHeight, 44);
       ctx.fill();
-      ctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.08)";
+      ctx.strokeStyle = cardBorderColor;
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.restore();
@@ -227,12 +371,12 @@ function InboxDashboardContent({
 
       const tagLabel = msg.drop?.title || "Anonymous Ask";
       ctx.font = `600 22px ${fontSans}`;
-      ctx.fillStyle = isDark ? "#a1a1aa" : "#71717a";
+      ctx.fillStyle = subColor;
       ctx.textAlign = "right";
       ctx.fillText(tagLabel, cardX + cardWidth - 64, headerY + 30);
 
       // Subtle divider
-      ctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.06)";
+      ctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.1)" : "rgba(0, 0, 0, 0.06)";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(headerX, headerY + 72);
@@ -246,7 +390,7 @@ function InboxDashboardContent({
       const lineHeight = fontSize * 1.35;
 
       ctx.font = `700 ${fontSize}px ${fontSans}`;
-      ctx.fillStyle = isDark ? "#fafafa" : "#09090b";
+      ctx.fillStyle = textColor;
       ctx.textAlign = "center";
 
       const words = text.split(/\s+/);
@@ -263,7 +407,7 @@ function InboxDashboardContent({
       }
       if (currentLine) lines.push(currentLine);
 
-      const maxLines = 8;
+      const maxLines = quickFormat === "story" ? 11 : 8;
       const visibleLines = lines.slice(0, maxLines);
       if (lines.length > maxLines) {
         visibleLines[maxLines - 1] = visibleLines[maxLines - 1].replace(/\s+\S*$/, "") + '..."';
@@ -280,21 +424,23 @@ function InboxDashboardContent({
       }
 
       // Bottom Handle Pill
-      const handleText = currentIdentity?.handle ? `tellza.me/u/${currentIdentity.handle}` : "tellza.me";
-      ctx.font = `700 26px ${fontSans}`;
-      const pillWidth = Math.min(cardWidth, Math.max(320, ctx.measureText(handleText).width + 80));
-      const pillHeight = 68;
-      const pillX = (width - pillWidth) / 2;
-      const pillY = cardY + cardHeight + 48;
+      if (quickShowWatermark) {
+        const handleText = currentIdentity?.handle ? `tellza.me/u/${currentIdentity.handle}` : "tellza.me";
+        ctx.font = `700 26px ${fontSans}`;
+        const pillWidth = Math.min(cardWidth, Math.max(320, ctx.measureText(handleText).width + 80));
+        const pillHeight = 68;
+        const pillX = (width - pillWidth) / 2;
+        const pillY = cardY + cardHeight + 48;
 
-      ctx.fillStyle = isDark ? "#ffffff" : "#09090b";
-      ctx.beginPath();
-      ctx.roundRect(pillX, pillY, pillWidth, pillHeight, 34);
-      ctx.fill();
+        ctx.fillStyle = isDark ? "#ffffff" : "#09090b";
+        ctx.beginPath();
+        ctx.roundRect(pillX, pillY, pillWidth, pillHeight, 34);
+        ctx.fill();
 
-      ctx.fillStyle = isDark ? "#09090b" : "#ffffff";
-      ctx.textAlign = "center";
-      ctx.fillText(handleText, width / 2, pillY + 43);
+        ctx.fillStyle = isDark ? "#09090b" : "#ffffff";
+        ctx.textAlign = "center";
+        ctx.fillText(handleText, width / 2, pillY + 43);
+      }
 
       canvas.toBlob(async (blob) => {
         if (!blob) return;
@@ -1373,26 +1519,64 @@ function InboxDashboardContent({
                         </div>
 
                         {/* Swipeable Motion Card */}
+                        {(() => {
+                          const quickCfg =
+                            quickPreset !== "default" ? PRESET_STYLES[quickPreset] : null;
+                          const hasCustomBg = Boolean(quickPhoto || quickCfg);
+                          const cardTextClass = quickPhoto
+                            ? "text-white"
+                            : quickCfg
+                              ? quickCfg.textColor
+                              : "text-foreground";
+                          const cardSubClass = quickPhoto
+                            ? "text-white/80"
+                            : quickCfg
+                              ? quickCfg.subColor
+                              : "text-muted-foreground";
+                          const cardContainerClass = quickPhoto
+                            ? "bg-zinc-950 border-white/20"
+                            : quickCfg
+                              ? `${quickCfg.bgClass} ${quickCfg.isDark ? "border-white/15" : "border-black/10"}`
+                              : "bg-card border-border/80";
+
+                          return (
                         <motion.div
                           key={current.id}
                           initial={{ opacity: 0, scale: 0.95, y: 10 }}
                           animate={{ opacity: 1, scale: 1, y: 0 }}
                           exit={{ opacity: 0, scale: 0.95, y: -10 }}
                           transition={{ duration: 0.2 }}
-                          className="w-full rounded-2xl sm:rounded-3xl bg-card border border-border/80 p-5 sm:p-8 shadow-xl relative overflow-hidden flex flex-col justify-between min-h-[260px] sm:min-h-[300px]"
+                          className={`w-full rounded-2xl sm:rounded-3xl border p-5 sm:p-8 shadow-xl relative flex flex-col justify-between min-h-[260px] sm:min-h-[300px] transition-colors duration-200 ${cardContainerClass}`}
                         >
-                          {/* Ambient glow accent */}
-                          <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-2xl pointer-events-none" />
+                          {/* Background layer for photo or ambient glow */}
+                          <div className="absolute inset-0 rounded-2xl sm:rounded-3xl overflow-hidden pointer-events-none">
+                            {quickPhoto ? (
+                              <>
+                                <img
+                                  src={quickPhoto}
+                                  alt="Card background"
+                                  className="w-full h-full object-cover scale-110 blur-md"
+                                />
+                                <div className="absolute inset-0 bg-black/45" />
+                              </>
+                            ) : (
+                              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-2xl" />
+                            )}
+                          </div>
 
                           {/* Card Top Row */}
-                          <div className="flex items-center justify-between pb-4 border-b border-border/40">
+                          <div
+                            className={`relative z-10 flex items-center justify-between pb-4 border-b ${
+                              hasCustomBg ? "border-white/15" : "border-border/40"
+                            }`}
+                          >
                             <div className="flex items-center gap-2">
                               <TellzaLogo size={28} />
-                              <span className="text-xs font-bold text-foreground tracking-tight">
+                              <span className={`text-xs font-bold tracking-tight ${cardTextClass}`}>
                                 Anonymous Ask
                               </span>
                               {current.conversation?.hasReply && (
-                                <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-medium border border-emerald-500/20 flex items-center gap-1">
+                                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-medium border border-emerald-500/25 flex items-center gap-1">
                                   <Check className="w-3 h-3" /> Replied
                                 </span>
                               )}
@@ -1408,8 +1592,8 @@ function InboxDashboardContent({
                               }
                               className={`p-2 rounded-full cursor-pointer transition-colors ${
                                 current.state.isStarred
-                                  ? "text-amber-500 bg-amber-500/10"
-                                  : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
+                                  ? "text-amber-400 bg-amber-500/15"
+                                  : `${cardSubClass} hover:bg-white/10`
                               }`}
                               title={current.state.isStarred ? "Starred" : "Star message"}
                             >
@@ -1422,14 +1606,150 @@ function InboxDashboardContent({
                           </div>
 
                           {/* Message Content Body */}
-                          <div className="py-6 sm:py-8 flex-1 flex items-center justify-center text-center">
-                            <p className="text-lg sm:text-2xl font-bold tracking-tight text-foreground leading-relaxed select-text">
+                          <div className="relative z-10 py-6 sm:py-8 flex-1 flex items-center justify-center text-center">
+                            <p
+                              className={`text-lg sm:text-2xl font-bold tracking-tight leading-relaxed select-text ${cardTextClass}`}
+                            >
                               &ldquo;{current.decryptedText || current.decryptionError}&rdquo;
                             </p>
                           </div>
 
                           {/* Quick Navigation and Story Bridge Controls */}
-                          <div className="pt-4 border-t border-border/40 flex items-center justify-between gap-2">
+                          <div
+                            className={`relative z-20 pt-4 border-t flex items-center justify-between gap-2 ${
+                              hasCustomBg ? "border-white/15" : "border-border/40"
+                            }`}
+                          >
+                            {/* Quick Style Floating Popover */}
+                            <AnimatePresence>
+                              {showQuickStyle && (
+                                <motion.div
+                                  initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                                  exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                                  transition={{ duration: 0.15 }}
+                                  className="absolute bottom-14 right-0 left-0 sm:left-auto sm:w-72 p-3.5 rounded-2xl bg-popover/95 backdrop-blur-xl border border-border shadow-2xl z-30 space-y-3 text-left"
+                                >
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
+                                      <Palette className="w-3.5 h-3.5 text-primary" />
+                                      Quick Card Style
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => setShowQuickStyle(false)}
+                                      className="p-1 rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer"
+                                    >
+                                      <X className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+
+                                  {/* Theme Dots + Photo Upload */}
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setQuickPreset("default");
+                                        handleClearQuickPhoto();
+                                      }}
+                                      title="Default Inbox Theme"
+                                      className={`w-6 h-6 rounded-full border-2 flex items-center justify-center text-[9px] font-bold cursor-pointer transition-transform ${
+                                        quickPreset === "default" && !quickPhoto
+                                          ? "border-primary scale-110 bg-secondary text-foreground"
+                                          : "border-border bg-card text-muted-foreground hover:scale-105"
+                                      }`}
+                                    >
+                                      Auto
+                                    </button>
+                                    {ALL_PRESETS.map((p) => (
+                                      <button
+                                        key={p}
+                                        type="button"
+                                        onClick={() => {
+                                          setQuickPreset(p);
+                                          handleClearQuickPhoto();
+                                        }}
+                                        title={PRESET_STYLES[p].name}
+                                        className={`w-6 h-6 rounded-full border-2 cursor-pointer transition-transform ${
+                                          quickPreset === p && !quickPhoto
+                                            ? "border-primary scale-110 ring-2 ring-primary/30"
+                                            : "border-white/20 hover:scale-105"
+                                        }`}
+                                        style={{ background: PRESET_SWATCHES[p] }}
+                                      />
+                                    ))}
+                                    <input
+                                      ref={quickFileInputRef}
+                                      type="file"
+                                      accept="image/*"
+                                      onChange={handleQuickPhotoUpload}
+                                      className="hidden"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => quickFileInputRef.current?.click()}
+                                      title="Upload background photo"
+                                      className={`w-6 h-6 rounded-full border-2 flex items-center justify-center cursor-pointer transition-transform ${
+                                        quickPhoto
+                                          ? "border-primary scale-110 bg-primary/15 text-primary"
+                                          : "border-border bg-secondary/70 text-muted-foreground hover:text-foreground hover:scale-105"
+                                      }`}
+                                    >
+                                      <ImageIcon className="w-3 h-3" />
+                                    </button>
+                                    {quickPhoto && (
+                                      <button
+                                        type="button"
+                                        onClick={handleClearQuickPhoto}
+                                        title="Remove photo"
+                                        className="w-5 h-5 rounded-full bg-destructive/15 text-destructive flex items-center justify-center hover:bg-destructive/25 cursor-pointer"
+                                      >
+                                        <X className="w-3 h-3" />
+                                      </button>
+                                    )}
+                                  </div>
+
+                                  {/* Format & Watermark Row */}
+                                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/50">
+                                    <div className="flex items-center gap-1 bg-secondary/60 p-0.5 rounded-lg">
+                                      <button
+                                        type="button"
+                                        onClick={() => setQuickFormat("square")}
+                                        className={`px-2 py-1 rounded-md text-[10px] font-semibold cursor-pointer transition-colors ${
+                                          quickFormat === "square"
+                                            ? "bg-card text-foreground shadow-2xs"
+                                            : "text-muted-foreground hover:text-foreground"
+                                        }`}
+                                      >
+                                        1:1
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setQuickFormat("story")}
+                                        className={`px-2 py-1 rounded-md text-[10px] font-semibold cursor-pointer transition-colors ${
+                                          quickFormat === "story"
+                                            ? "bg-card text-foreground shadow-2xs"
+                                            : "text-muted-foreground hover:text-foreground"
+                                        }`}
+                                      >
+                                        9:16
+                                      </button>
+                                    </div>
+
+                                    <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer select-none">
+                                      <input
+                                        type="checkbox"
+                                        checked={quickShowWatermark}
+                                        onChange={(e) => setQuickShowWatermark(e.target.checked)}
+                                        className="w-3.5 h-3.5 rounded accent-primary cursor-pointer"
+                                      />
+                                      <span>Show link</span>
+                                    </label>
+                                  </div>
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+
                             <button
                               type="button"
                               onClick={() => {
@@ -1438,7 +1758,7 @@ function InboxDashboardContent({
                                 setCardIndex(nextIdx);
                                 setIsReplyingOnCard(false);
                               }}
-                              className="p-2.5 rounded-full border border-border text-muted-foreground hover:text-foreground hover:bg-secondary/60 cursor-pointer transition-colors"
+                              className="p-2.5 rounded-full border border-border bg-background/70 backdrop-blur-xs text-muted-foreground hover:text-foreground hover:bg-secondary/80 cursor-pointer transition-colors"
                               title="Previous Card"
                             >
                               <ChevronLeft className="w-4 h-4" />
@@ -1464,12 +1784,29 @@ function InboxDashboardContent({
                                 <Button
                                   variant="outline"
                                   onClick={() => setIsReplyingOnCard(!isReplyingOnCard)}
-                                  className="rounded-full px-3 sm:px-3.5 h-9 text-xs font-semibold gap-1.5 cursor-pointer"
+                                  className="rounded-full px-3 sm:px-3.5 h-9 text-xs font-semibold gap-1.5 bg-background/80 backdrop-blur-xs cursor-pointer"
                                 >
                                   <Reply className="w-3.5 h-3.5" />
                                   <span>Reply</span>
                                 </Button>
                               )}
+
+                              {/* Quick Customize Popover Toggle */}
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                onClick={() => setShowQuickStyle((prev) => !prev)}
+                                title="Quick customize card style"
+                                aria-label="Quick customize card style"
+                                className={`rounded-full w-9 h-9 shrink-0 bg-background/80 backdrop-blur-xs cursor-pointer transition-colors ${
+                                  showQuickStyle || quickPreset !== "default" || quickPhoto
+                                    ? "border-primary/60 text-primary bg-primary/10"
+                                    : ""
+                                }`}
+                              >
+                                <Palette className="w-3.5 h-3.5" />
+                              </Button>
 
                               {/* Instant Copy Simple Card Image Button */}
                               <Button
@@ -1480,9 +1817,9 @@ function InboxDashboardContent({
                                 onClick={() => handleCopySimpleCard(current)}
                                 title={copiedCardId === current.id ? "Card image copied!" : "Copy simple card image"}
                                 aria-label="Copy simple card image"
-                                className={`rounded-full w-9 h-9 shrink-0 cursor-pointer transition-colors ${
+                                className={`rounded-full w-9 h-9 shrink-0 bg-background/80 backdrop-blur-xs cursor-pointer transition-colors ${
                                   copiedCardId === current.id
-                                    ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-500"
+                                    ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-500"
                                     : ""
                                 }`}
                               >
@@ -1505,13 +1842,15 @@ function InboxDashboardContent({
                                 setCardIndex(nextIdx);
                                 setIsReplyingOnCard(false);
                               }}
-                              className="p-2.5 rounded-full border border-border text-muted-foreground hover:text-foreground hover:bg-secondary/60 cursor-pointer transition-colors"
+                              className="p-2.5 rounded-full border border-border bg-background/70 backdrop-blur-xs text-muted-foreground hover:text-foreground hover:bg-secondary/80 cursor-pointer transition-colors"
                               title="Next Card"
                             >
                               <ChevronRight className="w-4 h-4" />
                             </button>
                           </div>
                         </motion.div>
+                          );
+                        })()}
 
                         {/* Inline Reply Drawer on Card */}
                         {isReplyingOnCard && current.conversation && (
