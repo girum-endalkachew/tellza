@@ -494,14 +494,32 @@ function PublicSpaceContent({
             </div>
 
             {/* Royal Blue Submit Button */}
-            <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }}>
+            <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.97 }}>
               <Button
                 type="submit"
                 disabled={!space.acceptsMessages || !messageText.trim() || isSubmitting}
-                className="w-full py-3 sm:py-3.5 h-auto rounded-2xl bg-[#2b66ff] hover:bg-[#2055dc] text-white font-semibold text-xs sm:text-sm shadow-md shadow-blue-500/15 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shrink-0"
+                className="w-full py-3 sm:py-3.5 h-auto rounded-2xl bg-[#2b66ff] hover:bg-[#2055dc] text-white font-semibold text-xs sm:text-sm shadow-md shadow-blue-500/15 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shrink-0 overflow-hidden"
               >
                 {isSubmitting ? (
-                  <span>Sending secretly...</span>
+                  <span className="inline-flex items-center gap-2">
+                    <motion.span
+                      animate={{ x: [0, 16], y: [0, -14], opacity: [1, 0] }}
+                      transition={{ duration: 0.55, repeat: Infinity }}
+                      className="inline-flex"
+                    >
+                      <Send className="w-4 h-4 -rotate-45" />
+                    </motion.span>
+                    <span>Sending secretly...</span>
+                  </span>
+                ) : sentSuccessBanner ? (
+                  <motion.span
+                    initial={{ scale: 0.85, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    className="inline-flex items-center gap-2"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-emerald-300" />
+                    <span>Delivered!</span>
+                  </motion.span>
                 ) : (
                   <>
                     <Send className="w-4 h-4 -rotate-45" />

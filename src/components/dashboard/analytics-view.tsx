@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { motion } from "motion/react";
 import { useVault } from "@/lib/vault/vault-context";
 import { signCanonicalRequest } from "@/lib/crypto/keys";
 import {
@@ -257,14 +258,19 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {cards.map((c) => {
+          {cards.map((c, idx) => {
             const IconComponent = c.icon;
             return (
-              <button
+              <motion.button
                 key={c.title}
                 type="button"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22, delay: idx * 0.04 }}
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => onNavigateTab?.(c.targetTab)}
-                className="p-5 rounded-2xl bg-card/60 border border-border/60 space-y-3 backdrop-blur-xs hover:border-primary/50 hover:bg-card/90 transition-all text-left cursor-pointer"
+                className="p-5 rounded-2xl bg-card/60 border border-border/60 space-y-3 backdrop-blur-xs hover:border-primary/50 hover:bg-card/90 transition-colors text-left cursor-pointer"
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-muted-foreground">{c.title}</span>
@@ -280,7 +286,7 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
                     {c.description}
                   </p>
                 </div>
-              </button>
+              </motion.button>
             );
           })}
         </div>
@@ -304,15 +310,17 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
             {/* Circular Gauge / Bar */}
             <div className="space-y-2">
               <div className="w-full bg-secondary rounded-full h-3 overflow-hidden">
-                <div
-                  className="bg-primary h-3 rounded-full transition-all duration-500"
-                  style={{
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{
                     width: `${
                       stats.totalMessages > 0
                         ? Math.min(100, Math.round((stats.repliedMessages / stats.totalMessages) * 100))
                         : 0
                     }%`,
                   }}
+                  transition={{ duration: 0.6, ease: "easeOut" }}
+                  className="bg-primary h-3 rounded-full"
                 />
               </div>
               <div className="flex justify-between text-[11px] text-muted-foreground font-mono">
@@ -347,9 +355,11 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
 
                 return (
                   <div key={day} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
-                    <div
-                      className="w-full max-w-[36px] bg-primary/20 hover:bg-primary transition-all rounded-md"
-                      style={{ height: `${heightPercent}%` }}
+                    <motion.div
+                      initial={{ height: "0%" }}
+                      animate={{ height: `${heightPercent}%` }}
+                      transition={{ duration: 0.45, delay: idx * 0.05, ease: "easeOut" }}
+                      className="w-full max-w-[36px] bg-primary/25 hover:bg-primary transition-colors rounded-md"
                     />
                     <span className="text-[10px] font-mono text-muted-foreground">{day}</span>
                   </div>

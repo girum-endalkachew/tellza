@@ -149,6 +149,7 @@ function InboxDashboardContent({
   // View mode: Story Cards vs Classic List
   const [inboxDisplayMode, setInboxDisplayMode] = useState<"cards" | "list">("cards");
   const [cardIndex, setCardIndex] = useState(0);
+  const [cardDirection, setCardDirection] = useState<1 | -1>(1);
   const [isReplyingOnCard, setIsReplyingOnCard] = useState(false);
   const [cardReplyText, setCardReplyText] = useState("");
   const [isSendingCardReply, setIsSendingCardReply] = useState(false);
@@ -1078,11 +1079,13 @@ function InboxDashboardContent({
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
         if (!currentMsg.state.isRead) handleUpdateMessageState(currentMsg.id, "MARK_READ");
+        setCardDirection(1);
         setCardIndex(safeIdx + 1 < filteredMessages.length ? safeIdx + 1 : 0);
         setIsReplyingOnCard(false);
         setShowQuickStyle(false);
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
+        setCardDirection(-1);
         setCardIndex(safeIdx > 0 ? safeIdx - 1 : filteredMessages.length - 1);
         setIsReplyingOnCard(false);
         setShowQuickStyle(false);
@@ -1501,45 +1504,39 @@ function InboxDashboardContent({
                     {activeNav} Cards
                   </h2>
                   <div className="flex items-center gap-1 text-[11px] shrink-0">
-                    <button
-                      onClick={() => {
-                        setSubFilter("all");
-                        setCardIndex(0);
-                      }}
-                      className={`px-2.5 py-1 rounded-full cursor-pointer transition-all ${
-                        subFilter === "all"
-                          ? "bg-primary text-primary-foreground font-semibold"
-                          : "text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      All ({messagesList.filter((m) => !m.state.isArchived).length})
-                    </button>
-                    <button
-                      onClick={() => {
-                        setSubFilter("unread");
-                        setCardIndex(0);
-                      }}
-                      className={`px-2.5 py-1 rounded-full cursor-pointer transition-all ${
-                        subFilter === "unread"
-                          ? "bg-primary text-primary-foreground font-semibold"
-                          : "text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      Unread ({unreadCount})
-                    </button>
-                    <button
-                      onClick={() => {
-                        setSubFilter("starred");
-                        setCardIndex(0);
-                      }}
-                      className={`px-2.5 py-1 rounded-full cursor-pointer transition-all ${
-                        subFilter === "starred"
-                          ? "bg-primary text-primary-foreground font-semibold"
-                          : "text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      Starred ({starredCount})
-                    </button>
+                    {(
+                      [
+                        { id: "all" as const, label: `All (${messagesList.filter((m) => !m.state.isArchived).length})` },
+                        { id: "unread" as const, label: `Unread (${unreadCount})` },
+                        { id: "starred" as const, label: `Starred (${starredCount})` },
+                      ]
+                    ).map((tab) => {
+                      const active = subFilter === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => {
+                            setSubFilter(tab.id);
+                            setCardIndex(0);
+                          }}
+                          className={`relative px-2.5 py-1 rounded-full cursor-pointer transition-colors ${
+                            active
+                              ? "text-primary-foreground font-semibold"
+                              : "text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="inboxCardFilterPill"
+                              transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                              className="absolute inset-0 rounded-full bg-primary -z-10"
+                            />
+                          )}
+                          <span className="relative z-10">{tab.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -1644,12 +1641,21 @@ function InboxDashboardContent({
                               : "bg-card border-border/80";
 
                           return (
+                        <div className="relative w-full">
+                          {filteredMessages.length > 1 && (
+                            <div
+                              aria-hidden="true"
+                              className="absolute inset-0 translate-y-2.5 scale-[0.96] rounded-2xl sm:rounded-3xl border border-border/50 bg-card/50 pointer-events-none"
+                            />
+                          )}
+                          <AnimatePresence mode="popLayout" custom={cardDirection}>
                         <motion.div
                           key={current.id}
-                          initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                          animate={{ opacity: 1, scale: 1, y: 0 }}
-                          exit={{ opacity: 0, scale: 0.95, y: -10 }}
-                          transition={{ duration: 0.2 }}
+                          custom={cardDirection}
+                          initial={{ opacity: 0, x: cardDirection * 48, scale: 0.97 }}
+                          animate={{ opacity: 1, x: 0, scale: 1 }}
+                          exit={{ opacity: 0, x: cardDirection * -48, scale: 0.97 }}
+                          transition={{ type: "spring", stiffness: 360, damping: 30 }}
                           onTouchStart={(e) => {
                             touchStartXRef.current = e.touches[0]?.clientX ?? null;
                           }}
@@ -1662,8 +1668,10 @@ function InboxDashboardContent({
                             if (Math.abs(delta) < 55) return;
                             if (delta < 0) {
                               if (!current.state.isRead) handleUpdateMessageState(current.id, "MARK_READ");
+                              setCardDirection(1);
                               setCardIndex(safeIndex + 1 < filteredMessages.length ? safeIndex + 1 : 0);
                             } else {
+                              setCardDirection(-1);
                               setCardIndex(safeIndex > 0 ? safeIndex - 1 : filteredMessages.length - 1);
                             }
                             setIsReplyingOnCard(false);
@@ -1711,8 +1719,9 @@ function InboxDashboardContent({
                             </div>
 
                             <div className="flex items-center gap-0.5">
-                              <button
+                              <motion.button
                                 type="button"
+                                whileTap={{ scale: 0.85 }}
                                 onClick={() => {
                                   const nextStar = !current.state.isStarred;
                                   handleUpdateMessageState(
@@ -1729,12 +1738,20 @@ function InboxDashboardContent({
                                 title={current.state.isStarred ? "Starred (S)" : "Star message (S)"}
                                 aria-label="Star message"
                               >
-                                <Star
-                                  className={`w-4 h-4 ${
-                                    current.state.isStarred ? "fill-current" : ""
-                                  }`}
-                                />
-                              </button>
+                                <motion.div
+                                  animate={{
+                                    scale: current.state.isStarred ? [1, 1.35, 1] : 1,
+                                    rotate: current.state.isStarred ? [0, -12, 0] : 0,
+                                  }}
+                                  transition={{ duration: 0.3 }}
+                                >
+                                  <Star
+                                    className={`w-4 h-4 ${
+                                      current.state.isStarred ? "fill-current" : ""
+                                    }`}
+                                  />
+                                </motion.div>
+                              </motion.button>
 
                               <button
                                 type="button"
@@ -1924,12 +1941,14 @@ function InboxDashboardContent({
                             <button
                               type="button"
                               onClick={() => {
+                                setCardDirection(-1);
                                 const nextIdx =
                                   safeIndex > 0 ? safeIndex - 1 : filteredMessages.length - 1;
                                 setCardIndex(nextIdx);
                                 setIsReplyingOnCard(false);
+                                setShowQuickStyle(false);
                               }}
-                              className="p-2.5 rounded-full border border-border bg-background/70 backdrop-blur-xs text-muted-foreground hover:text-foreground hover:bg-secondary/80 cursor-pointer transition-colors"
+                              className="p-2.5 rounded-full border border-border bg-background/70 backdrop-blur-xs text-muted-foreground hover:text-foreground hover:bg-secondary/80 cursor-pointer transition-colors active:scale-95"
                               title="Previous Card"
                             >
                               <ChevronLeft className="w-4 h-4" />
@@ -2008,18 +2027,22 @@ function InboxDashboardContent({
                                 if (!current.state.isRead) {
                                   handleUpdateMessageState(current.id, "MARK_READ");
                                 }
+                                setCardDirection(1);
                                 const nextIdx =
                                   safeIndex + 1 < filteredMessages.length ? safeIndex + 1 : 0;
                                 setCardIndex(nextIdx);
                                 setIsReplyingOnCard(false);
+                                setShowQuickStyle(false);
                               }}
-                              className="p-2.5 rounded-full border border-border bg-background/70 backdrop-blur-xs text-muted-foreground hover:text-foreground hover:bg-secondary/80 cursor-pointer transition-colors"
+                              className="p-2.5 rounded-full border border-border bg-background/70 backdrop-blur-xs text-muted-foreground hover:text-foreground hover:bg-secondary/80 cursor-pointer transition-colors active:scale-95"
                               title="Next Card"
                             >
                               <ChevronRight className="w-4 h-4" />
                             </button>
                           </div>
                         </motion.div>
+                          </AnimatePresence>
+                        </div>
                           );
                         })()}
 
@@ -2540,40 +2563,50 @@ function InboxDashboardContent({
         </main>
         </>
         )
-      ) : activeNav === "rooms" ? (
-        <SubRoomsView
-          onFilterInboxRoom={(id) => {
-            setDropFilter(id);
-            switchTab("inbox");
-          }}
-          onOpenStudio={(headline, body) => {
-            setStudioInitial({ headline, body });
-            switchTab("studio");
-          }}
-        />
-      ) : activeNav === "drops" ? (
-        <DropsView
-          onFilterInboxDrop={(id) => {
-            setDropFilter(id);
-            switchTab("inbox");
-          }}
-          onOpenStudio={(headline, body) => {
-            setStudioInitial({ headline, body });
-            switchTab("studio");
-          }}
-        />
-      ) : activeNav === "studio" ? (
-        <StudioView
-          initialHeadline={studioInitial.headline}
-          initialBody={studioInitial.body}
-        />
-      ) : activeNav === "analytics" ? (
-        <AnalyticsView
-          onNavigateTab={(tab) => switchTab(tab as NavTab)}
-        />
-      ) : activeNav === "settings" ? (
-        <SettingsView />
-      ) : null}
+      ) : (
+        <motion.div
+          key={activeNav}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.16 }}
+          className="flex-1 flex flex-col min-w-0 overflow-hidden"
+        >
+          {activeNav === "rooms" ? (
+            <SubRoomsView
+              onFilterInboxRoom={(id) => {
+                setDropFilter(id);
+                switchTab("inbox");
+              }}
+              onOpenStudio={(headline, body) => {
+                setStudioInitial({ headline, body });
+                switchTab("studio");
+              }}
+            />
+          ) : activeNav === "drops" ? (
+            <DropsView
+              onFilterInboxDrop={(id) => {
+                setDropFilter(id);
+                switchTab("inbox");
+              }}
+              onOpenStudio={(headline, body) => {
+                setStudioInitial({ headline, body });
+                switchTab("studio");
+              }}
+            />
+          ) : activeNav === "studio" ? (
+            <StudioView
+              initialHeadline={studioInitial.headline}
+              initialBody={studioInitial.body}
+            />
+          ) : activeNav === "analytics" ? (
+            <AnalyticsView
+              onNavigateTab={(tab) => switchTab(tab as NavTab)}
+            />
+          ) : activeNav === "settings" ? (
+            <SettingsView />
+          ) : null}
+        </motion.div>
+      )}
       </div>
 
       {/* Mobile Bottom Navigation Dock: Persistent, no reloads */}
