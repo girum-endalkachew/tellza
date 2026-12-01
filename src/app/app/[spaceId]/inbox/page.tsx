@@ -63,6 +63,7 @@ import {
   MessageCircle,
   Check,
   X,
+  Copy,
 } from "lucide-react";
 
 interface InboxMessageItem {
@@ -145,6 +146,188 @@ function InboxDashboardContent({
   const [cardReplyText, setCardReplyText] = useState("");
   const [isSendingCardReply, setIsSendingCardReply] = useState(false);
   const [cardReplySuccess, setCardReplySuccess] = useState<string | null>(null);
+  const [copiedCardId, setCopiedCardId] = useState<string | null>(null);
+  const [isCopyingCard, setIsCopyingCard] = useState(false);
+
+  const handleCopySimpleCard = async (msg: InboxMessageItem) => {
+    if (isCopyingCard) return;
+    setIsCopyingCard(true);
+    try {
+      const width = 1080;
+      const height = 1080;
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas context unavailable");
+
+      const isDark =
+        typeof document !== "undefined" &&
+        document.documentElement.classList.contains("dark");
+
+      // Background
+      ctx.fillStyle = isDark ? "#0b0c10" : "#f4f4f5";
+      ctx.fillRect(0, 0, width, height);
+
+      // Card container
+      const cardX = 90;
+      const cardY = 140;
+      const cardWidth = width - 180;
+      const cardHeight = height - 320;
+
+      ctx.save();
+      ctx.shadowColor = isDark ? "rgba(0, 0, 0, 0.55)" : "rgba(0, 0, 0, 0.08)";
+      ctx.shadowBlur = 48;
+      ctx.shadowOffsetY = 20;
+      ctx.fillStyle = isDark ? "#14151b" : "#ffffff";
+      ctx.beginPath();
+      ctx.roundRect(cardX, cardY, cardWidth, cardHeight, 44);
+      ctx.fill();
+      ctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.08)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+
+      // Header: Logo + tellza + prompt title
+      const headerX = cardX + 64;
+      const headerY = cardY + 60;
+
+      await new Promise<void>((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          try {
+            if (isDark) {
+              const off = document.createElement("canvas");
+              off.width = 88;
+              off.height = 88;
+              const octx = off.getContext("2d");
+              if (octx) {
+                octx.drawImage(img, 0, 0, 88, 88);
+                octx.globalCompositeOperation = "source-in";
+                octx.fillStyle = "#ffffff";
+                octx.fillRect(0, 0, 88, 88);
+                ctx.drawImage(off, headerX, headerY, 44, 44);
+              }
+            } else {
+              ctx.drawImage(img, headerX, headerY, 44, 44);
+            }
+          } catch {}
+          resolve();
+        };
+        img.onerror = () => resolve();
+        img.src = "/logo.png";
+      });
+
+      const fontSans = "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.font = `800 30px ${fontSans}`;
+      ctx.fillStyle = isDark ? "#ffffff" : "#09090b";
+      ctx.textAlign = "left";
+      ctx.fillText("tellza", headerX + 56, headerY + 32);
+
+      const tagLabel = msg.drop?.title || "Anonymous Ask";
+      ctx.font = `600 22px ${fontSans}`;
+      ctx.fillStyle = isDark ? "#a1a1aa" : "#71717a";
+      ctx.textAlign = "right";
+      ctx.fillText(tagLabel, cardX + cardWidth - 64, headerY + 30);
+
+      // Subtle divider
+      ctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.06)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(headerX, headerY + 72);
+      ctx.lineTo(cardX + cardWidth - 64, headerY + 72);
+      ctx.stroke();
+
+      // Centered Message Quote
+      const text = `"${msg.decryptedText || msg.decryptionError || ""}"`;
+      const maxTextWidth = cardWidth - 140;
+      const fontSize = text.length > 160 ? 38 : text.length > 80 ? 46 : 56;
+      const lineHeight = fontSize * 1.35;
+
+      ctx.font = `700 ${fontSize}px ${fontSans}`;
+      ctx.fillStyle = isDark ? "#fafafa" : "#09090b";
+      ctx.textAlign = "center";
+
+      const words = text.split(/\s+/);
+      const lines: string[] = [];
+      let currentLine = "";
+      for (const word of words) {
+        const test = currentLine ? `${currentLine} ${word}` : word;
+        if (ctx.measureText(test).width > maxTextWidth && currentLine) {
+          lines.push(currentLine);
+          currentLine = word;
+        } else {
+          currentLine = test;
+        }
+      }
+      if (currentLine) lines.push(currentLine);
+
+      const maxLines = 8;
+      const visibleLines = lines.slice(0, maxLines);
+      if (lines.length > maxLines) {
+        visibleLines[maxLines - 1] = visibleLines[maxLines - 1].replace(/\s+\S*$/, "") + '..."';
+      }
+
+      const contentTop = headerY + 90;
+      const contentBottom = cardY + cardHeight - 48;
+      const blockHeight = visibleLines.length * lineHeight;
+      let textY = contentTop + (contentBottom - contentTop - blockHeight) / 2 + fontSize * 0.85;
+
+      for (const line of visibleLines) {
+        ctx.fillText(line, width / 2, textY);
+        textY += lineHeight;
+      }
+
+      // Bottom Handle Pill
+      const handleText = currentIdentity?.handle ? `tellza.me/u/${currentIdentity.handle}` : "tellza.me";
+      ctx.font = `700 26px ${fontSans}`;
+      const pillWidth = Math.min(cardWidth, Math.max(320, ctx.measureText(handleText).width + 80));
+      const pillHeight = 68;
+      const pillX = (width - pillWidth) / 2;
+      const pillY = cardY + cardHeight + 48;
+
+      ctx.fillStyle = isDark ? "#ffffff" : "#09090b";
+      ctx.beginPath();
+      ctx.roundRect(pillX, pillY, pillWidth, pillHeight, 34);
+      ctx.fill();
+
+      ctx.fillStyle = isDark ? "#09090b" : "#ffffff";
+      ctx.textAlign = "center";
+      ctx.fillText(handleText, width / 2, pillY + 43);
+
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        let copied = false;
+        try {
+          if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+            copied = true;
+          }
+        } catch {
+          copied = false;
+        }
+
+        if (!copied) {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `tellza-card-${Date.now()}.png`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }
+
+        setCopiedCardId(msg.id);
+        setTimeout(() => setCopiedCardId((prev) => (prev === msg.id ? null : prev)), 2000);
+      }, "image/png");
+    } catch (err) {
+      console.error("Copy simple card error:", err);
+    } finally {
+      setIsCopyingCard(false);
+    }
+  };
 
   // Selected message for Reading Pane (desktop) / Detail View (mobile)
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
@@ -1261,7 +1444,7 @@ function InboxDashboardContent({
                               <ChevronLeft className="w-4 h-4" />
                             </button>
 
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-1.5 sm:gap-2">
                               {/* Share to Story / Studio Button */}
                               <Button
                                 onClick={() => {
@@ -1271,7 +1454,7 @@ function InboxDashboardContent({
                                   });
                                   switchTab("studio");
                                 }}
-                                className="rounded-full px-4 h-9 text-xs font-semibold gap-1.5 shadow-2xs bg-white text-zinc-900 border border-zinc-200 hover:bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-100 dark:border-zinc-800 cursor-pointer transition-colors"
+                                className="rounded-full px-3 sm:px-4 h-9 text-xs font-semibold gap-1.5 shadow-2xs bg-white text-zinc-900 border border-zinc-200 hover:bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-100 dark:border-zinc-800 cursor-pointer transition-colors"
                               >
                                 <span>Share to Story</span>
                               </Button>
@@ -1281,12 +1464,34 @@ function InboxDashboardContent({
                                 <Button
                                   variant="outline"
                                   onClick={() => setIsReplyingOnCard(!isReplyingOnCard)}
-                                  className="rounded-full px-3.5 h-9 text-xs font-semibold gap-1.5 cursor-pointer"
+                                  className="rounded-full px-3 sm:px-3.5 h-9 text-xs font-semibold gap-1.5 cursor-pointer"
                                 >
                                   <Reply className="w-3.5 h-3.5" />
                                   <span>Reply</span>
                                 </Button>
                               )}
+
+                              {/* Instant Copy Simple Card Image Button */}
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                disabled={isCopyingCard}
+                                onClick={() => handleCopySimpleCard(current)}
+                                title={copiedCardId === current.id ? "Card image copied!" : "Copy simple card image"}
+                                aria-label="Copy simple card image"
+                                className={`rounded-full w-9 h-9 shrink-0 cursor-pointer transition-colors ${
+                                  copiedCardId === current.id
+                                    ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-500"
+                                    : ""
+                                }`}
+                              >
+                                {copiedCardId === current.id ? (
+                                  <Check className="w-3.5 h-3.5" />
+                                ) : (
+                                  <Copy className="w-3.5 h-3.5" />
+                                )}
+                              </Button>
                             </div>
 
                             <button
