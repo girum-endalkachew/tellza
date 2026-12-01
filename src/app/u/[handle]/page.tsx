@@ -87,6 +87,7 @@ function PublicSpaceContent({
   const [isPollingReplies, setIsPollingReplies] = useState(false);
   const [showOutboxModal, setShowOutboxModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const sentCardRef = React.useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     async function loadProfile() {
@@ -365,20 +366,46 @@ function PublicSpaceContent({
           className="lg:col-span-7 flex flex-col justify-between surface-card rounded-3xl p-5 sm:p-6 border border-border/80 shadow-xl backdrop-blur-xl overflow-hidden"
         >
           {sentSuccessBanner && (
-            <div className="mb-3 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2 shrink-0">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>
-                {selectedDropId
-                  ? "Response delivered securely to Drop!"
-                  : `Message delivered securely! ${requestReply ? "Your private reply will appear right on the right card." : ""}`}
-              </span>
+            <div className="mb-3 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>
+                  {selectedDropId
+                    ? "Response delivered securely to Drop!"
+                    : `Message delivered securely! ${requestReply ? "Your private reply will appear in Sent Messages." : ""}`}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => sentCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                className="lg:hidden px-2.5 py-1 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 font-semibold text-[11px] shrink-0 cursor-pointer"
+              >
+                View ↓
+              </button>
+            </div>
+          )}
+
+          {!space.acceptsMessages && (
+            <div className="mb-3 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-400 text-xs flex items-center gap-2 shrink-0">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{space.displayName} has paused new messages for now.</span>
             </div>
           )}
 
           {submitError && (
-            <div className="mb-3 p-3 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-center gap-2 shrink-0">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{submitError}</span>
+            <div className="mb-3 p-3 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{submitError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={(e) => handleSendMessage(e as unknown as React.FormEvent)}
+                disabled={isSubmitting || !messageText.trim()}
+                className="px-2.5 py-1 rounded-lg bg-destructive/15 hover:bg-destructive/25 font-semibold text-[11px] shrink-0 cursor-pointer"
+              >
+                Retry
+              </button>
             </div>
           )}
 
@@ -410,7 +437,17 @@ function PublicSpaceContent({
             <div className="space-y-1 flex-1 flex flex-col min-h-0">
               <div className="flex items-center justify-between text-xs shrink-0">
                 <span className="font-semibold text-foreground">Your message</span>
-                <span className="font-mono text-[11px] text-muted-foreground">{messageText.length} / 1000</span>
+                <span
+                  className={`font-mono text-[11px] ${
+                    messageText.length >= 960
+                      ? "text-destructive font-semibold"
+                      : messageText.length >= 850
+                        ? "text-amber-500 font-semibold"
+                        : "text-muted-foreground"
+                  }`}
+                >
+                  {messageText.length} / 1000
+                </span>
               </div>
               <textarea
                 required
@@ -421,11 +458,17 @@ function PublicSpaceContent({
                   selectedDrop
                     ? `Reply to "${selectedDrop.title}" anonymously...`
                     : space.acceptsMessages
-                    ? "What do you want to say? Say it. Stay unknown..."
+                    ? "What do you want to say? Say it. Stay unknown... (Ctrl+Enter to send)"
                     : "This space is currently not accepting new messages."
                 }
                 value={messageText}
                 onChange={(e) => setMessageText(e.target.value)}
+                onKeyDown={(e) => {
+                  if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && messageText.trim() && space.acceptsMessages && !isSubmitting) {
+                    e.preventDefault();
+                    handleSendMessage(e as unknown as React.FormEvent);
+                  }
+                }}
                 className="w-full flex-1 min-h-[95px] sm:min-h-[110px] max-h-[170px] p-3 sm:p-3.5 rounded-2xl bg-input/40 border border-border text-foreground placeholder:text-muted-foreground text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none transition-all leading-relaxed"
               />
             </div>
@@ -472,6 +515,7 @@ function PublicSpaceContent({
 
         {/* RIGHT CARD: Live Sent Messages & Conversation Card (5 cols) */}
         <motion.div
+          ref={sentCardRef}
           initial={{ opacity: 0, x: 15 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.35, delay: 0.1 }}
@@ -484,6 +528,11 @@ function PublicSpaceContent({
             onRefresh={handleRefreshReplies}
             className="flex-1"
           />
+          {sentMessages.length > 0 && (
+            <p className="mt-2 pt-2 border-t border-border/40 text-[10px] text-muted-foreground text-center">
+              Tip: Copy a Secret Backup Link to check replies from any device.
+            </p>
+          )}
         </motion.div>
       </main>
 

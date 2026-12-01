@@ -156,6 +156,21 @@ function InboxDashboardContent({
   const [copiedCardId, setCopiedCardId] = useState<string | null>(null);
   const [isCopyingCard, setIsCopyingCard] = useState(false);
 
+  // Toast feedback with optional Undo
+  const [toastState, setToastState] = useState<{
+    message: string;
+    undoAction?: () => void;
+  } | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showToast = useCallback((message: string, undoAction?: () => void) => {
+    setToastState({ message, undoAction });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setToastState(null);
+    }, 3500);
+  }, []);
+
   // Quick Style Popover on Inbox Card (remembered in localStorage)
   const [showQuickStyle, setShowQuickStyle] = useState(false);
   const [quickPreset, setQuickPreset] = useState<"default" | Preset>("default");
@@ -164,6 +179,8 @@ function InboxDashboardContent({
   const [quickPhoto, setQuickPhoto] = useState<string | null>(null);
   const quickPhotoImgRef = useRef<HTMLImageElement | null>(null);
   const quickFileInputRef = useRef<HTMLInputElement | null>(null);
+  const quickStyleRef = useRef<HTMLDivElement | null>(null);
+  const touchStartXRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -463,6 +480,9 @@ function InboxDashboardContent({
           a.click();
           document.body.removeChild(a);
           URL.revokeObjectURL(url);
+          showToast("Saved PNG (clipboard blocked)");
+        } else {
+          showToast("Card image copied!");
         }
 
         setCopiedCardId(msg.id);
@@ -474,6 +494,18 @@ function InboxDashboardContent({
       setIsCopyingCard(false);
     }
   };
+
+  // Close Quick Style popover on outside click
+  useEffect(() => {
+    if (!showQuickStyle) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (quickStyleRef.current && !quickStyleRef.current.contains(e.target as Node)) {
+        setShowQuickStyle(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [showQuickStyle]);
 
   // Selected message for Reading Pane (desktop) / Detail View (mobile)
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
@@ -1021,6 +1053,63 @@ function InboxDashboardContent({
     return () => updateTabBadge(0, "Tellza — Say it. Stay unknown.");
   }, [unreadCount]);
 
+  // Keyboard shortcuts for Inbox Card mode
+  useEffect(() => {
+    if (inboxDisplayMode !== "cards" || filteredMessages.length === 0 || showTour || showLinkKit || publishingMessage) {
+      return;
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+        if (e.key === "Escape") {
+          setIsReplyingOnCard(false);
+          setShowQuickStyle(false);
+        }
+        return;
+      }
+
+      const safeIdx = Math.min(cardIndex, filteredMessages.length - 1);
+      const currentMsg = filteredMessages[safeIdx];
+      if (!currentMsg) return;
+
+      if (e.key === "Escape") {
+        setShowQuickStyle(false);
+        setIsReplyingOnCard(false);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        if (!currentMsg.state.isRead) handleUpdateMessageState(currentMsg.id, "MARK_READ");
+        setCardIndex(safeIdx + 1 < filteredMessages.length ? safeIdx + 1 : 0);
+        setIsReplyingOnCard(false);
+        setShowQuickStyle(false);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setCardIndex(safeIdx > 0 ? safeIdx - 1 : filteredMessages.length - 1);
+        setIsReplyingOnCard(false);
+        setShowQuickStyle(false);
+      } else if (e.key.toLowerCase() === "r" && currentMsg.conversation) {
+        e.preventDefault();
+        setIsReplyingOnCard((prev) => !prev);
+      } else if (e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        const nextStar = !currentMsg.state.isStarred;
+        handleUpdateMessageState(currentMsg.id, nextStar ? "STAR" : "UNSTAR");
+        showToast(nextStar ? "Starred message" : "Removed star");
+      } else if (e.key.toLowerCase() === "c") {
+        e.preventDefault();
+        handleCopySimpleCard(currentMsg);
+      } else if (e.key.toLowerCase() === "e") {
+        e.preventDefault();
+        const isArch = currentMsg.state.isArchived;
+        handleUpdateMessageState(currentMsg.id, isArch ? "RESTORE" : "ARCHIVE");
+        showToast(isArch ? "Restored to Inbox" : "Archived message", () => {
+          handleUpdateMessageState(currentMsg.id, isArch ? "ARCHIVE" : "RESTORE");
+        });
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [inboxDisplayMode, filteredMessages, cardIndex, showTour, showLinkKit, publishingMessage, showToast]);
+
   // View state: Space Loading or attempting recovery
   if (status === "loading" || isResolvingSpace) {
     return (
@@ -1546,6 +1635,25 @@ function InboxDashboardContent({
                           animate={{ opacity: 1, scale: 1, y: 0 }}
                           exit={{ opacity: 0, scale: 0.95, y: -10 }}
                           transition={{ duration: 0.2 }}
+                          onTouchStart={(e) => {
+                            touchStartXRef.current = e.touches[0]?.clientX ?? null;
+                          }}
+                          onTouchEnd={(e) => {
+                            const startX = touchStartXRef.current;
+                            const endX = e.changedTouches[0]?.clientX;
+                            touchStartXRef.current = null;
+                            if (startX === null || endX === undefined) return;
+                            const delta = endX - startX;
+                            if (Math.abs(delta) < 55) return;
+                            if (delta < 0) {
+                              if (!current.state.isRead) handleUpdateMessageState(current.id, "MARK_READ");
+                              setCardIndex(safeIndex + 1 < filteredMessages.length ? safeIndex + 1 : 0);
+                            } else {
+                              setCardIndex(safeIndex > 0 ? safeIndex - 1 : filteredMessages.length - 1);
+                            }
+                            setIsReplyingOnCard(false);
+                            setShowQuickStyle(false);
+                          }}
                           className={`w-full rounded-2xl sm:rounded-3xl border p-5 sm:p-8 shadow-xl relative flex flex-col justify-between min-h-[260px] sm:min-h-[300px] transition-colors duration-200 ${cardContainerClass}`}
                         >
                           {/* Background layer for photo or ambient glow */}
@@ -1570,11 +1678,16 @@ function InboxDashboardContent({
                               hasCustomBg ? "border-white/15" : "border-border/40"
                             }`}
                           >
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-wrap">
                               <TellzaLogo size={28} />
                               <span className={`text-xs font-bold tracking-tight ${cardTextClass}`}>
                                 Anonymous Ask
                               </span>
+                              {!current.state.isRead && (
+                                <span className="px-1.5 py-0.5 rounded-full bg-primary/15 text-primary text-[9px] font-bold uppercase tracking-wider border border-primary/25">
+                                  New
+                                </span>
+                              )}
                               {current.conversation?.hasReply && (
                                 <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-medium border border-emerald-500/25 flex items-center gap-1">
                                   <Check className="w-3 h-3" /> Replied
@@ -1582,27 +1695,69 @@ function InboxDashboardContent({
                               )}
                             </div>
 
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleUpdateMessageState(
-                                  current.id,
-                                  current.state.isStarred ? "UNSTAR" : "STAR"
-                                )
-                              }
-                              className={`p-2 rounded-full cursor-pointer transition-colors ${
-                                current.state.isStarred
-                                  ? "text-amber-400 bg-amber-500/15"
-                                  : `${cardSubClass} hover:bg-white/10`
-                              }`}
-                              title={current.state.isStarred ? "Starred" : "Star message"}
-                            >
-                              <Star
-                                className={`w-4 h-4 ${
-                                  current.state.isStarred ? "fill-current" : ""
+                            <div className="flex items-center gap-0.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const nextStar = !current.state.isStarred;
+                                  handleUpdateMessageState(
+                                    current.id,
+                                    nextStar ? "STAR" : "UNSTAR"
+                                  );
+                                  showToast(nextStar ? "Starred message" : "Removed star");
+                                }}
+                                className={`p-2 rounded-full cursor-pointer transition-colors ${
+                                  current.state.isStarred
+                                    ? "text-amber-400 bg-amber-500/15"
+                                    : `${cardSubClass} hover:bg-white/10`
                                 }`}
-                              />
-                            </button>
+                                title={current.state.isStarred ? "Starred (S)" : "Star message (S)"}
+                                aria-label="Star message"
+                              >
+                                <Star
+                                  className={`w-4 h-4 ${
+                                    current.state.isStarred ? "fill-current" : ""
+                                  }`}
+                                />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const isArch = current.state.isArchived;
+                                  handleUpdateMessageState(
+                                    current.id,
+                                    isArch ? "RESTORE" : "ARCHIVE"
+                                  );
+                                  showToast(
+                                    isArch ? "Restored to Inbox" : "Archived message",
+                                    () =>
+                                      handleUpdateMessageState(
+                                        current.id,
+                                        isArch ? "ARCHIVE" : "RESTORE"
+                                      )
+                                  );
+                                }}
+                                className={`p-2 rounded-full cursor-pointer transition-colors ${cardSubClass} hover:bg-white/10`}
+                                title={current.state.isArchived ? "Restore to Inbox (E)" : "Archive (E)"}
+                                aria-label="Archive message"
+                              >
+                                <Archive className="w-4 h-4" />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  handleUpdateMessageState(current.id, "DELETE");
+                                  showToast("Message deleted");
+                                }}
+                                className={`p-2 rounded-full cursor-pointer transition-colors ${cardSubClass} hover:text-destructive hover:bg-destructive/10`}
+                                title="Delete message"
+                                aria-label="Delete message"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
                           </div>
 
                           {/* Message Content Body */}
@@ -1616,6 +1771,7 @@ function InboxDashboardContent({
 
                           {/* Quick Navigation and Story Bridge Controls */}
                           <div
+                            ref={quickStyleRef}
                             className={`relative z-20 pt-4 border-t flex items-center justify-between gap-2 ${
                               hasCustomBg ? "border-white/15" : "border-border/40"
                             }`}
@@ -2599,6 +2755,33 @@ function InboxDashboardContent({
           onNavigateTab={(tab) => switchTab(tab as NavTab)}
         />
       )}
+
+      {/* Lightweight Toast Notification with Undo */}
+      <AnimatePresence>
+        {toastState && (
+          <motion.div
+            initial={{ opacity: 0, y: 16, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.96 }}
+            transition={{ duration: 0.16 }}
+            className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-2xl border border-white/10 dark:border-black/10 flex items-center gap-3 text-xs font-medium"
+          >
+            <span>{toastState.message}</span>
+            {toastState.undoAction && (
+              <button
+                type="button"
+                onClick={() => {
+                  toastState.undoAction?.();
+                  setToastState(null);
+                }}
+                className="font-bold text-primary hover:underline cursor-pointer"
+              >
+                Undo
+              </button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

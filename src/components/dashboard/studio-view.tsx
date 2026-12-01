@@ -28,6 +28,7 @@ import {
   SlidersHorizontal,
   Sun,
   Moon,
+  RotateCcw,
 } from "lucide-react";
 
 export type Preset =
@@ -316,21 +317,27 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
   const [exportedSuccess, setExportedSuccess] = useState(false);
   const [copiedImageSuccess, setCopiedImageSuccess] = useState(false);
   const [copiedLinkSuccess, setCopiedLinkSuccess] = useState(false);
+  const [isDraggingPhoto, setIsDraggingPhoto] = useState(false);
+  const [canNativeShare, setCanNativeShare] = useState(false);
+
+  useEffect(() => {
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      setCanNativeShare(true);
+    }
+  }, []);
 
   useEffect(() => {
     if (initialHeadline) setHeadline(initialHeadline);
     if (initialBody) setBodyText(initialBody);
   }, [initialHeadline, initialBody]);
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith("image/")) return;
-
+  const processPhotoFile = (file: File) => {
+    if (!file || !file.type.startsWith("image/")) return;
     const reader = new FileReader();
     reader.onload = (event) => {
       const dataUrl = event.target?.result as string;
       setCustomBgImage(dataUrl);
+      setBgMode("photo");
       const img = new Image();
       img.onload = () => {
         bgImageElementRef.current = img;
@@ -340,12 +347,57 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     reader.readAsDataURL(file);
   };
 
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of Array.from(items)) {
+        if (item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) {
+            processPhotoFile(file);
+            break;
+          }
+        }
+      }
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, []);
+
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) processPhotoFile(file);
+  };
+
+  const handlePhotoDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDraggingPhoto(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) processPhotoFile(file);
+  };
+
   const handleRemovePhoto = () => {
     setCustomBgImage(null);
     bgImageElementRef.current = null;
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
+  };
+
+  const handleResetStudio = () => {
+    setPreset("sceneline_sage");
+    setBgMode("preset");
+    setPresetCategory("All");
+    handleRemovePhoto();
+    setBgBlur(12);
+    setBgDim(40);
+    setBgGlassDark(true);
+    setAspectRatio("story");
+    setFontStyle("sans");
+    setFrameShape("rounded");
+    setCustomAccent(null);
+    setShowWatermark(true);
   };
 
   const currentPreset = PRESET_STYLES[preset];
@@ -521,10 +573,18 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     ctx.fillText(vibeTag.toUpperCase(), cardX + cardWidth - 70, headerY + 34);
     ctx.textAlign = "left"; // reset alignment
 
-    let curY = headerY + (aspectRatio === "landscape" ? 75 : 95);
+    let curY = headerY + (aspectRatio === "landscape" ? 70 : 95);
 
-    // Headline
-    const headlineFontSize = aspectRatio === "landscape" ? 42 : 54;
+    // Headline (auto-scale for long text / landscape)
+    const headlineLen = (headline || "").length;
+    const headlineFontSize =
+      aspectRatio === "landscape"
+        ? headlineLen > 55
+          ? 32
+          : 38
+        : headlineLen > 60
+          ? 44
+          : 54;
     ctx.font = `bold ${headlineFontSize}px ${getFontFamily()}`;
     ctx.fillStyle = textColor;
 
@@ -536,14 +596,14 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
       if (metrics.width > cardWidth - 140 && line !== "") {
         ctx.fillText(line, innerX, curY);
         line = word + " ";
-        curY += headlineFontSize + 14;
+        curY += headlineFontSize + 12;
       } else {
         line = testLine;
       }
     }
     ctx.fillText(line, innerX, curY);
 
-    curY += aspectRatio === "landscape" ? 35 : 55;
+    curY += aspectRatio === "landscape" ? 30 : 55;
 
     // Divider Line
     ctx.strokeStyle = isDarkTheme ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)";
@@ -553,10 +613,18 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     ctx.lineTo(cardX + cardWidth - 70, curY);
     ctx.stroke();
 
-    curY += aspectRatio === "landscape" ? 45 : 65;
+    curY += aspectRatio === "landscape" ? 40 : 65;
 
-    // Body text
-    const bodyFontSize = aspectRatio === "landscape" ? 30 : 38;
+    // Body text (auto-scale for long text / landscape)
+    const bodyLen = (bodyText || "").length;
+    const bodyFontSize =
+      aspectRatio === "landscape"
+        ? bodyLen > 120
+          ? 24
+          : 28
+        : bodyLen > 150
+          ? 32
+          : 38;
     ctx.font = `${bodyFontSize}px ${getFontFamily()}`;
     ctx.fillStyle = subTextColor;
 
@@ -568,7 +636,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
       if (metrics.width > cardWidth - 140 && bLine !== "") {
         ctx.fillText(bLine, innerX, curY);
         bLine = word + " ";
-        curY += bodyFontSize + 16;
+        curY += bodyFontSize + 14;
       } else {
         bLine = testLine;
       }
@@ -670,6 +738,27 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     setTimeout(() => setCopiedLinkSuccess(false), 2000);
   };
 
+  const handleNativeShare = async () => {
+    try {
+      const canvas = renderToCanvas();
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        const file = new File([blob], `tellza-card-${Date.now()}.png`, { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: "Tellza Story Card",
+            text: activeSpace ? `Ask me anything: tellza.me/u/${activeSpace.handle}` : undefined,
+          });
+        } else {
+          handleExportPNG();
+        }
+      }, "image/png");
+    } catch {
+      // User cancelled or unsupported
+    }
+  };
+
   return (
     <div className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 space-y-6 max-w-6xl w-full mx-auto font-sans">
       {/* Top Header */}
@@ -687,24 +776,35 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
 
         <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
           <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleResetStudio}
+            title="Reset Studio defaults"
+            className="rounded-xl text-xs gap-1.5 h-9 text-muted-foreground hover:text-foreground cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Reset</span>
+          </Button>
+
+          <Button
             variant="outline"
             size="sm"
             onClick={handleCopyLink}
-            className="rounded-xl text-xs gap-1.5 h-9"
+            className="rounded-xl text-xs gap-1.5 h-9 cursor-pointer"
           >
             {copiedLinkSuccess ? (
               <Check className="w-3.5 h-3.5 text-emerald-500" />
             ) : (
               <Share2 className="w-3.5 h-3.5" />
             )}
-            <span>{copiedLinkSuccess ? "Link Copied" : "Copy Profile Link"}</span>
+            <span>{copiedLinkSuccess ? "Link Copied" : "Copy Link"}</span>
           </Button>
 
           <Button
             variant="outline"
             size="sm"
             onClick={handleCopyImage}
-            className="rounded-xl text-xs gap-1.5 h-9"
+            className="rounded-xl text-xs gap-1.5 h-9 cursor-pointer"
           >
             {copiedImageSuccess ? (
               <Check className="w-3.5 h-3.5 text-emerald-500" />
@@ -714,10 +814,22 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
             <span>{copiedImageSuccess ? "Image Copied!" : "Copy Card"}</span>
           </Button>
 
+          {canNativeShare && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleNativeShare}
+              className="rounded-xl text-xs gap-1.5 h-9 sm:hidden cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>Share</span>
+            </Button>
+          )}
+
           <Button
             onClick={handleExportPNG}
             disabled={isExporting}
-            className="rounded-xl px-4 h-9 font-semibold text-xs gap-1.5 shadow-sm"
+            className="rounded-xl px-4 h-9 font-semibold text-xs gap-1.5 shadow-sm cursor-pointer"
           >
             {exportedSuccess ? (
               <>
@@ -841,17 +953,34 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
                 />
 
                 {!customBgImage ? (
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="w-full p-6 border-2 border-dashed border-border/80 hover:border-primary/60 rounded-xl flex flex-col items-center justify-center gap-2 bg-secondary/20 hover:bg-secondary/40 transition-all cursor-pointer group"
+                  <div
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDraggingPhoto(true);
+                    }}
+                    onDragLeave={() => setIsDraggingPhoto(false)}
+                    onDrop={handlePhotoDrop}
                   >
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <Upload className="w-5 h-5" />
-                    </div>
-                    <div className="text-xs font-semibold text-foreground">Upload Background Photo</div>
-                    <div className="text-[10px] text-muted-foreground">Select an image from your device</div>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className={`w-full p-6 border-2 border-dashed rounded-xl flex flex-col items-center justify-center gap-2 transition-all cursor-pointer group ${
+                        isDraggingPhoto
+                          ? "border-primary bg-primary/10"
+                          : "border-border/80 hover:border-primary/60 bg-secondary/20 hover:bg-secondary/40"
+                      }`}
+                    >
+                      <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <Upload className="w-5 h-5" />
+                      </div>
+                      <div className="text-xs font-semibold text-foreground">
+                        {isDraggingPhoto ? "Drop image here" : "Upload Background Photo"}
+                      </div>
+                      <div className="text-[10px] text-muted-foreground">
+                        Click, drag &amp; drop, or paste image (Ctrl+V)
+                      </div>
+                    </button>
+                  </div>
                 ) : (
                   <div className="space-y-3">
                     {/* Active Image Thumbnail Bar */}

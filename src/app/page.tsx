@@ -47,10 +47,29 @@ export default function HomePage() {
   // Create form state
   const [displayName, setDisplayName] = useState("");
   const [handle, setHandle] = useState("");
+  const [handleStatus, setHandleStatus] = useState<"idle" | "checking" | "available" | "taken">("idle");
   const [vaultPassphrase, setVaultPassphrase] = useState("");
   const [showPassphraseInput, setShowPassphraseInput] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    const clean = handle.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+    if (viewMode !== "create_flow" || clean.length < 3) {
+      setHandleStatus("idle");
+      return;
+    }
+    setHandleStatus("checking");
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/u/${encodeURIComponent(clean)}`);
+        setHandleStatus(res.status === 404 ? "available" : res.ok ? "taken" : "idle");
+      } catch {
+        setHandleStatus("idle");
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [handle, viewMode]);
 
   // Unlock state
   const [unlockPass, setUnlockPass] = useState("");
@@ -391,9 +410,20 @@ export default function HomePage() {
                       className="w-full px-3.5 py-2.5 bg-transparent text-foreground placeholder:text-muted-foreground font-mono text-xs focus:outline-none"
                     />
                   </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Your unique public link for receiving messages.
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] text-muted-foreground">
+                      Your unique public link for receiving messages.
+                    </p>
+                    {handleStatus === "checking" && (
+                      <span className="text-[11px] text-muted-foreground font-mono shrink-0">Checking...</span>
+                    )}
+                    {handleStatus === "available" && (
+                      <span className="text-[11px] text-emerald-500 font-medium shrink-0">✓ Available</span>
+                    )}
+                    {handleStatus === "taken" && (
+                      <span className="text-[11px] text-destructive font-medium shrink-0">Already taken</span>
+                    )}
+                  </div>
                 </div>
 
                 {/* Optional local password protection */}
@@ -422,7 +452,7 @@ export default function HomePage() {
                         className="w-full px-3 py-2 rounded-md bg-background border border-border text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-ring"
                       />
                       <p className="text-[10px] text-muted-foreground leading-normal">
-                        Locks your space on this device. You will need this password to unlock.
+                        Locks your space on this device. Save it safely — Tellza is zero-knowledge and cannot reset forgotten passwords.
                       </p>
                     </div>
                   )}
@@ -430,7 +460,7 @@ export default function HomePage() {
 
                 <Button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || handleStatus === "taken"}
                   size="lg"
                   className="w-full h-11 text-sm font-medium rounded-xl cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 transition-all flex items-center justify-center gap-2 mt-4"
                 >
