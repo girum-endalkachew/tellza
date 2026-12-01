@@ -134,6 +134,7 @@ export function DropsView({ onFilterInboxDrop, onOpenStudio }: DropsViewProps) {
   const [detailDrop, setDetailDrop] = useState<DropItem | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
 
   // Load drops list
   const loadDrops = async () => {
@@ -442,14 +443,34 @@ export function DropsView({ onFilterInboxDrop, onOpenStudio }: DropsViewProps) {
                     </div>
 
                     <div className="flex items-center justify-between pt-2 border-t border-border/40 gap-2">
-                      <button
-                        type="button"
-                        onClick={(e) => copyDropLink(drop.slug, drop.id, e)}
-                        className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-secondary/60 transition-colors cursor-pointer"
-                      >
-                        {copiedId === drop.id ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                        <span>{copiedId === drop.id ? "Copied" : "Copy Link"}</span>
-                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={(e) => copyDropLink(drop.slug, drop.id, e)}
+                          className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-secondary/60 transition-colors cursor-pointer"
+                        >
+                          {copiedId === drop.id ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                          <span>{copiedId === drop.id ? "Copied" : "Copy Link"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            const url = `${window.location.origin}/u/${activeSpace?.handle}/drops/${drop.slug}`;
+                            if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+                              try {
+                                await navigator.share({ title: drop.title, text: drop.prompt || undefined, url });
+                                return;
+                              } catch {}
+                            }
+                            copyDropLink(drop.slug, drop.id, e);
+                          }}
+                          title="Share Drop"
+                          className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors cursor-pointer"
+                        >
+                          <Share2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
 
                       <div className="flex items-center gap-1.5">
                         {onFilterInboxDrop && drop.responseCount > 0 && (
@@ -758,16 +779,41 @@ export function DropsView({ onFilterInboxDrop, onOpenStudio }: DropsViewProps) {
                     ) : null}
 
                     {detailDrop.status !== "closed" && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleDropAction({ status: "closed" })}
-                        disabled={actionLoading}
-                        className="text-xs rounded-full gap-1 text-destructive"
-                      >
-                        <XCircle className="w-3.5 h-3.5" />
-                        <span>Close</span>
-                      </Button>
+                      confirmClose ? (
+                        <div className="flex items-center gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => {
+                              setConfirmClose(false);
+                              handleDropAction({ status: "closed" });
+                            }}
+                            disabled={actionLoading}
+                            className="text-xs rounded-full h-8 cursor-pointer"
+                          >
+                            Confirm Close
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setConfirmClose(false)}
+                            className="text-xs rounded-full h-8 cursor-pointer"
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setConfirmClose(true)}
+                          disabled={actionLoading}
+                          className="text-xs rounded-full gap-1 text-destructive cursor-pointer"
+                        >
+                          <XCircle className="w-3.5 h-3.5" />
+                          <span>Close</span>
+                        </Button>
+                      )
                     )}
                   </div>
                 </div>

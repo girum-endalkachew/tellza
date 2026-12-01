@@ -1315,9 +1315,24 @@ function InboxDashboardContent({
                 </span>
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
               </div>
-              <p className="text-[11px] font-mono text-muted-foreground truncate">
-                tellza.me/u/{currentIdentity.handle}
-              </p>
+              <div className="flex items-center justify-between gap-1.5">
+                <p className="text-[11px] font-mono text-muted-foreground truncate">
+                  tellza.me/u/{currentIdentity.handle}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const url = `${window.location.origin}/u/${currentIdentity.handle}`;
+                    navigator.clipboard.writeText(url);
+                    showToast("Public link copied!");
+                  }}
+                  title="Copy public link"
+                  aria-label="Copy public link"
+                  className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors cursor-pointer shrink-0"
+                >
+                  <Copy className="w-3 h-3" />
+                </button>
+              </div>
             </motion.div>
 
             {/* Navigation Links */}
@@ -2562,7 +2577,7 @@ function InboxDashboardContent({
       </div>
 
       {/* Mobile Bottom Navigation Dock: Persistent, no reloads */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 border-t border-border/60 bg-card/95 backdrop-blur-md px-2 py-1.5 flex items-center justify-around z-30 select-none">
+      <div className="md:hidden fixed bottom-0 left-0 right-0 border-t border-border/60 bg-card/95 backdrop-blur-md px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-around overflow-x-auto scrollbar-none z-30 select-none">
         {[
           { id: "inbox" as const, label: "Inbox", icon: Inbox, count: unreadCount },
           { id: "rooms" as const, label: "Rooms", icon: DoorOpen },

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Copy,
@@ -157,6 +157,15 @@ export function LinkKitModal({ handle, displayName, isOpen, onClose }: LinkKitMo
   const [activeTab, setActiveTab] = useState<"link" | "qr" | "story">("story");
   const [selectedTheme, setSelectedTheme] = useState<StoryTheme>("aurora");
   const [selectedPrompt, setSelectedPrompt] = useState(PROMPT_PRESETS[0]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -365,8 +374,14 @@ export function LinkKitModal({ handle, displayName, isOpen, onClose }: LinkKitMo
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-card border border-border/80 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150 my-8">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-card border border-border/80 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150 my-8"
+      >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border/50 pb-3.5">
           <div className="flex items-center gap-2.5">
@@ -620,7 +635,7 @@ export function LinkKitModal({ handle, displayName, isOpen, onClose }: LinkKitMo
           <div className="space-y-4 text-center py-2">
             <div className="w-48 h-48 mx-auto bg-white p-4 rounded-2xl border border-border flex flex-col items-center justify-center shadow-md">
               <img
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=${encodeURIComponent(
                   publicUrl
                 )}&color=060812&bgcolor=FFFFFF`}
                 alt="Scan Tellza Link"
@@ -630,6 +645,31 @@ export function LinkKitModal({ handle, displayName, isOpen, onClose }: LinkKitMo
             <p className="text-xs text-muted-foreground">
               Scan to send an anonymous message to <strong className="text-foreground">@{handle}</strong>
             </p>
+            <Button
+              variant="outline"
+              onClick={async () => {
+                try {
+                  const res = await fetch(
+                    `https://api.qrserver.com/v1/create-qr-code/?size=512x512&data=${encodeURIComponent(
+                      publicUrl
+                    )}&color=060812&bgcolor=FFFFFF`
+                  );
+                  const blob = await res.blob();
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `tellza-qr-${handle}.png`;
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  URL.revokeObjectURL(url);
+                } catch {}
+              }}
+              className="rounded-xl h-9 px-4 text-xs font-semibold gap-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Download QR PNG</span>
+            </Button>
           </div>
         )}
       </div>

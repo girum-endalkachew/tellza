@@ -14,6 +14,8 @@ import {
   TrendingUp,
   Radio,
   Layers,
+  RefreshCw,
+  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -25,6 +27,7 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
   const { activeSpace, status } = useVault();
   const isLocked = status === "locked";
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [stats, setStats] = useState({
     totalMessages: 0,
     unreadMessages: 0,
@@ -34,87 +37,84 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
     activeDrops: 0,
   });
 
-  useEffect(() => {
-    async function fetchStats() {
-      if (!activeSpace || isLocked) {
-        setLoading(false);
-        return;
-      }
-
-      try {
-        setLoading(true);
-        // Fetch challenge
-        const challengeRes = await fetch("/api/auth/challenge", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ spaceId: activeSpace.spaceId }),
-        });
-        const challengeData = await challengeRes.json();
-        if (!challengeRes.ok) return;
-
-        // Fetch inbox messages to calculate stats
-        const payload = {
-          spaceId: activeSpace.spaceId,
-          action: "READ_INBOX" as const,
-          nonce: challengeData.nonce,
-          timestamp: Date.now(),
-        };
-
-        const signature = signCanonicalRequest(
-          activeSpace.signing.privateKey,
-          payload
-        );
-
-        const res = await fetch("/api/inbox/messages", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            spaceId: activeSpace.spaceId,
-            signature,
-            payload,
-          }),
-        });
-
-        const data = await res.json();
-        if (res.ok && data.messages) {
-          const msgs = data.messages;
-          const total = msgs.length;
-          const unread = msgs.filter((m: { isRead?: boolean }) => !m.isRead).length;
-          const starred = msgs.filter((m: { isStarred?: boolean }) => m.isStarred).length;
-          const replied = msgs.filter((m: { reply?: unknown }) => Boolean(m.reply)).length;
-
-          // Fetch answers & drops count
-          let publishedCount = 0;
-          let dropsCount = 0;
-          try {
-            const profileRes = await fetch(`/api/u/${activeSpace.handle}`);
-            const profileData = await profileRes.json();
-            if (profileData?.answers) {
-              publishedCount = profileData.answers.length;
-            }
-            if (profileData?.activeDrops) {
-              dropsCount = profileData.activeDrops.length;
-            }
-          } catch {}
-
-          setStats({
-            totalMessages: total,
-            unreadMessages: unread,
-            starredMessages: starred,
-            repliedMessages: replied,
-            publishedAnswers: publishedCount,
-            activeDrops: dropsCount,
-          });
-        }
-      } catch (err) {
-        console.error("Failed to fetch analytics:", err);
-      } finally {
-        setLoading(false);
-      }
+  const fetchStats = React.useCallback(async () => {
+    if (!activeSpace || isLocked) {
+      setLoading(false);
+      return;
     }
 
-    fetchStats();
+    try {
+      setLoading(true);
+      setFetchError(null);
+      const challengeRes = await fetch("/api/auth/challenge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ spaceId: activeSpace.spaceId }),
+      });
+      const challengeData = await challengeRes.json();
+      if (!challengeRes.ok) throw new Error("Failed to verify space challenge");
+
+      const payload = {
+        spaceId: activeSpace.spaceId,
+        action: "READ_INBOX" as const,
+        nonce: challengeData.nonce,
+        timestamp: Date.now(),
+      };
+
+      const signature = signCanonicalRequest(
+        activeSpace.signing.privateKey,
+        payload
+      );
+
+      const res = await fetch("/api/inbox/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          spaceId: activeSpace.spaceId,
+          signature,
+          payload,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load analytics");
+
+      if (data.messages) {
+        const msgs = data.messages;
+        const total = msgs.length;
+        const unread = msgs.filter((m: { isRead?: boolean }) => !m.isRead).length;
+        const starred = msgs.filter((m: { isStarred?: boolean }) => m.isStarred).length;
+        const replied = msgs.filter((m: { reply?: unknown }) => Boolean(m.reply)).length;
+
+        let publishedCount = 0;
+        let dropsCount = 0;
+        try {
+          const profileRes = await fetch(`/api/u/${activeSpace.handle}`);
+          const profileData = await profileRes.json();
+          if (profileData?.answers) publishedCount = profileData.answers.length;
+          if (profileData?.activeDrops) dropsCount = profileData.activeDrops.length;
+        } catch {}
+
+        setStats({
+          totalMessages: total,
+          unreadMessages: unread,
+          starredMessages: starred,
+          repliedMessages: replied,
+          publishedAnswers: publishedCount,
+          activeDrops: dropsCount,
+        });
+      }
+    } catch (err) {
+      console.error("Failed to fetch analytics:", err);
+      setFetchError(err instanceof Error ? err.message : "Could not load insights");
+    } finally {
+      setLoading(false);
+    }
   }, [activeSpace, isLocked]);
+
+  useEffect(() => {
+    fetchStats();
+  }, [fetchStats]);
 
   if (!activeSpace) {
     return (
@@ -131,6 +131,7 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
       description: "Anonymous submissions received",
       icon: Mail,
       accent: "text-primary",
+      targetTab: "inbox",
     },
     {
       title: "Unread Messages",
@@ -138,6 +139,7 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
       description: "New unread messages in your inbox",
       icon: Lock,
       accent: "text-sky-400",
+      targetTab: "inbox",
     },
     {
       title: "Starred Notes",
@@ -145,6 +147,7 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
       description: "Saved in your priority inbox",
       icon: Star,
       accent: "text-amber-400",
+      targetTab: "inbox",
     },
     {
       title: "Direct Replies",
@@ -152,6 +155,7 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
       description: "Private responses delivered to askers",
       icon: MessageSquare,
       accent: "text-emerald-400",
+      targetTab: "inbox",
     },
     {
       title: "Active Drops",
@@ -159,6 +163,7 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
       description: "Live AMAs, polls, and feedback sessions",
       icon: Radio,
       accent: "text-fuchsia-400",
+      targetTab: "drops",
     },
     {
       title: "Public Answers",
@@ -166,6 +171,7 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
       description: "Q&A answers shared on your profile",
       icon: Sparkles,
       accent: "text-indigo-400",
+      targetTab: "inbox",
     },
   ];
 
@@ -186,14 +192,24 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={fetchStats}
+            disabled={loading}
+            className="text-xs gap-1.5 rounded-full cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            <span>Refresh</span>
+          </Button>
           {onNavigateTab && (
             <>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => onNavigateTab("drops")}
-                className="text-xs gap-1.5 rounded-full"
+                className="text-xs gap-1.5 rounded-full cursor-pointer"
               >
                 <Radio className="w-3.5 h-3.5 text-primary" />
                 <span>Drops</span>
@@ -202,7 +218,7 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
                 variant="outline"
                 size="sm"
                 onClick={() => onNavigateTab("studio")}
-                className="text-xs gap-1.5 rounded-full"
+                className="text-xs gap-1.5 rounded-full cursor-pointer"
               >
                 <Layers className="w-3.5 h-3.5 text-accent" />
                 <span>Studio</span>
@@ -211,6 +227,23 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
           )}
         </div>
       </div>
+
+      {fetchError && (
+        <div className="p-4 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{fetchError}</span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={fetchStats}
+            className="h-7 px-3 text-xs rounded-lg cursor-pointer"
+          >
+            Retry
+          </Button>
+        </div>
+      )}
 
       {/* Metrics Grid */}
       {loading ? (
@@ -227,9 +260,11 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
           {cards.map((c) => {
             const IconComponent = c.icon;
             return (
-              <div
+              <button
                 key={c.title}
-                className="p-5 rounded-2xl bg-card/60 border border-border/60 space-y-3 backdrop-blur-xs hover:border-primary/40 transition-colors"
+                type="button"
+                onClick={() => onNavigateTab?.(c.targetTab)}
+                className="p-5 rounded-2xl bg-card/60 border border-border/60 space-y-3 backdrop-blur-xs hover:border-primary/50 hover:bg-card/90 transition-all text-left cursor-pointer"
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-muted-foreground">{c.title}</span>
@@ -245,7 +280,7 @@ export function AnalyticsView({ onNavigateTab }: AnalyticsViewProps) {
                     {c.description}
                   </p>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>

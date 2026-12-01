@@ -21,6 +21,7 @@ import {
   ArrowRight,
   ShieldCheck,
   CheckCircle2,
+  Search,
 } from "lucide-react";
 
 interface SubRoomItem {
@@ -68,6 +69,8 @@ export function SubRoomsView({ onFilterInboxRoom, onOpenStudio }: SubRoomsViewPr
   const [rooms, setRooms] = useState<SubRoomItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "live" | "paused" | "closed">("all");
 
   // Modal / Create state
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -105,6 +108,30 @@ export function SubRoomsView({ onFilterInboxRoom, onOpenStudio }: SubRoomsViewPr
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
   };
+
+  const shareRoomLink = async (room: SubRoomItem) => {
+    const url = `${window.location.origin}/u/${activeSpace?.handle}/drops/${room.slug}`;
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: room.title, text: room.prompt || undefined, url });
+        return;
+      } catch {}
+    }
+    copyRoomLink(room.slug, room.id);
+  };
+
+  const filteredRooms = rooms.filter((r) => {
+    if (statusFilter !== "all" && r.status !== statusFilter) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      return (
+        r.title.toLowerCase().includes(q) ||
+        r.slug.toLowerCase().includes(q) ||
+        (r.prompt || "").toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
 
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -235,23 +262,79 @@ export function SubRoomsView({ onFilterInboxRoom, onOpenStudio }: SubRoomsViewPr
           <span className="text-xs text-muted-foreground">Loading Sub-Rooms...</span>
         </div>
       ) : rooms.length === 0 ? (
-        <div className="text-center py-16 space-y-3 p-6 rounded-2xl border border-dashed border-border">
+        <div className="text-center py-12 space-y-4 p-6 rounded-2xl border border-dashed border-border">
           <DoorClosed className="w-10 h-10 text-muted-foreground/50 mx-auto" />
-          <h3 className="text-base font-bold text-foreground">No Sub-Rooms created yet</h3>
-          <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-            Create dedicated sub-rooms like <span className="font-mono">/confessions</span> or <span className="font-mono">/ama</span> so your main inbox doesn&apos;t pile up.
-          </p>
+          <div className="space-y-1">
+            <h3 className="text-base font-bold text-foreground">No Sub-Rooms created yet</h3>
+            <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+              Create dedicated sub-rooms like <span className="font-mono">/confessions</span> or <span className="font-mono">/ama</span> so your main inbox doesn&apos;t pile up.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2 max-w-md mx-auto pt-1">
+            {PRESET_ROOMS.map((p) => (
+              <button
+                key={p.slug}
+                type="button"
+                onClick={() => {
+                  setNewTitle(p.title);
+                  setNewSlug(p.slug);
+                  setNewPrompt(p.prompt);
+                  setShowCreateModal(true);
+                }}
+                className="px-3 py-1.5 rounded-full bg-secondary/70 hover:bg-primary/15 hover:text-primary border border-border/60 text-xs font-medium transition-colors cursor-pointer"
+              >
+                + /{p.slug}
+              </button>
+            ))}
+          </div>
           <Button
             onClick={() => setShowCreateModal(true)}
-            className="rounded-full px-4 h-9 text-xs font-semibold gap-1.5"
+            className="rounded-full px-4 h-9 text-xs font-semibold gap-1.5 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Create First Sub-Room</span>
+            <span>Create Custom Sub-Room</span>
           </Button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {rooms.map((room, idx) => (
+        <div className="space-y-4">
+          {/* Search & Status Filter */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-center gap-1 bg-secondary/40 p-1 rounded-full border border-border/50 self-start">
+              {(["all", "live", "paused", "closed"] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`px-3 py-1 text-xs font-medium rounded-full capitalize transition-all cursor-pointer ${
+                    statusFilter === st
+                      ? "bg-background text-foreground shadow-xs font-semibold"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative w-full sm:w-64">
+              <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search sub-rooms..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-8 pr-3 py-1.5 rounded-full bg-card border border-border/60 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
+          </div>
+
+          {filteredRooms.length === 0 ? (
+            <div className="text-center py-10 rounded-2xl border border-dashed border-border text-xs text-muted-foreground">
+              No sub-rooms match your filter.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {filteredRooms.map((room, idx) => (
             <motion.div
               key={room.id}
               initial={{ opacity: 0, y: 15 }}
@@ -283,6 +366,14 @@ export function SubRoomsView({ onFilterInboxRoom, onOpenStudio }: SubRoomsViewPr
                     ) : (
                       <Copy className="w-3.5 h-3.5" />
                     )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => shareRoomLink(room)}
+                    title="Share Room"
+                    className="p-2 rounded-lg border border-border hover:bg-secondary text-muted-foreground hover:text-foreground cursor-pointer transition-colors active:scale-90"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
                   </button>
                   <a
                     href={`/u/${activeSpace?.handle}/drops/${room.slug}`}
@@ -331,6 +422,8 @@ export function SubRoomsView({ onFilterInboxRoom, onOpenStudio }: SubRoomsViewPr
               </div>
             </motion.div>
           ))}
+            </div>
+          )}
         </div>
       )}
 
