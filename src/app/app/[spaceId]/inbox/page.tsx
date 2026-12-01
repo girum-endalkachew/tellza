@@ -1624,6 +1624,11 @@ function InboxDashboardContent({
                           const quickCfg =
                             quickPreset !== "default" ? PRESET_STYLES[quickPreset] : null;
                           const hasCustomBg = Boolean(quickPhoto || quickCfg);
+                          const isCardDark = quickPhoto
+                            ? true
+                            : quickCfg
+                              ? quickCfg.isDark
+                              : false;
                           const cardTextClass = quickPhoto
                             ? "text-white"
                             : quickCfg
@@ -1639,6 +1644,16 @@ function InboxDashboardContent({
                             : quickCfg
                               ? `${quickCfg.bgClass} ${quickCfg.isDark ? "border-white/15" : "border-black/10"}`
                               : "bg-card border-border/80";
+                          const adaptiveBtnClass = hasCustomBg
+                            ? isCardDark
+                              ? "border-white/20 bg-white/12 text-white hover:bg-white/20"
+                              : "border-black/15 bg-black/[0.06] text-zinc-900 hover:bg-black/[0.12]"
+                            : "border-border bg-background/80 text-foreground hover:bg-secondary/80";
+                          const adaptivePrimaryBtnClass = hasCustomBg
+                            ? isCardDark
+                              ? "bg-white text-zinc-950 border border-white/30 hover:bg-zinc-100"
+                              : "bg-zinc-900 text-white border border-zinc-900 hover:bg-zinc-800"
+                            : "bg-white text-zinc-900 border border-zinc-200 hover:bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-100 dark:border-zinc-800";
 
                           return (
                         <div className="relative w-full">
@@ -1948,7 +1963,7 @@ function InboxDashboardContent({
                                 setIsReplyingOnCard(false);
                                 setShowQuickStyle(false);
                               }}
-                              className="p-2.5 rounded-full border border-border bg-background/70 backdrop-blur-xs text-muted-foreground hover:text-foreground hover:bg-secondary/80 cursor-pointer transition-colors active:scale-95"
+                              className={`p-2.5 rounded-full border backdrop-blur-xs cursor-pointer transition-colors active:scale-95 ${adaptiveBtnClass}`}
                               title="Previous Card"
                             >
                               <ChevronLeft className="w-4 h-4" />
@@ -1964,7 +1979,7 @@ function InboxDashboardContent({
                                   });
                                   switchTab("studio");
                                 }}
-                                className="rounded-full px-3 sm:px-4 h-9 text-xs font-semibold gap-1.5 shadow-2xs bg-white text-zinc-900 border border-zinc-200 hover:bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-100 dark:border-zinc-800 cursor-pointer transition-colors"
+                                className={`rounded-full px-3 sm:px-4 h-9 text-xs font-semibold gap-1.5 shadow-2xs cursor-pointer transition-colors ${adaptivePrimaryBtnClass}`}
                               >
                                 <span>Share to Story</span>
                               </Button>
@@ -1974,7 +1989,7 @@ function InboxDashboardContent({
                                 <Button
                                   variant="outline"
                                   onClick={() => setIsReplyingOnCard(!isReplyingOnCard)}
-                                  className="rounded-full px-3 sm:px-3.5 h-9 text-xs font-semibold gap-1.5 bg-background/80 backdrop-blur-xs cursor-pointer"
+                                  className={`rounded-full px-3 sm:px-3.5 h-9 text-xs font-semibold gap-1.5 backdrop-blur-xs cursor-pointer transition-colors ${adaptiveBtnClass}`}
                                 >
                                   <Reply className="w-3.5 h-3.5" />
                                   <span>Reply</span>
@@ -1989,10 +2004,10 @@ function InboxDashboardContent({
                                 onClick={() => setShowQuickStyle((prev) => !prev)}
                                 title="Quick customize card style"
                                 aria-label="Quick customize card style"
-                                className={`rounded-full w-9 h-9 shrink-0 bg-background/80 backdrop-blur-xs cursor-pointer transition-colors ${
-                                  showQuickStyle || quickPreset !== "default" || quickPhoto
-                                    ? "border-primary/60 text-primary bg-primary/10"
-                                    : ""
+                                className={`rounded-full w-9 h-9 shrink-0 backdrop-blur-xs cursor-pointer transition-colors ${
+                                  showQuickStyle
+                                    ? "border-primary/60 text-primary bg-primary/15"
+                                    : adaptiveBtnClass
                                 }`}
                               >
                                 <Palette className="w-3.5 h-3.5" />
@@ -2007,10 +2022,10 @@ function InboxDashboardContent({
                                 onClick={() => handleCopySimpleCard(current)}
                                 title={copiedCardId === current.id ? "Card image copied!" : "Copy simple card image"}
                                 aria-label="Copy simple card image"
-                                className={`rounded-full w-9 h-9 shrink-0 bg-background/80 backdrop-blur-xs cursor-pointer transition-colors ${
+                                className={`rounded-full w-9 h-9 shrink-0 backdrop-blur-xs cursor-pointer transition-colors ${
                                   copiedCardId === current.id
                                     ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-500"
-                                    : ""
+                                    : adaptiveBtnClass
                                 }`}
                               >
                                 {copiedCardId === current.id ? (
@@ -2034,7 +2049,7 @@ function InboxDashboardContent({
                                 setIsReplyingOnCard(false);
                                 setShowQuickStyle(false);
                               }}
-                              className="p-2.5 rounded-full border border-border bg-background/70 backdrop-blur-xs text-muted-foreground hover:text-foreground hover:bg-secondary/80 cursor-pointer transition-colors active:scale-95"
+                              className={`p-2.5 rounded-full border backdrop-blur-xs cursor-pointer transition-colors active:scale-95 ${adaptiveBtnClass}`}
                               title="Next Card"
                             >
                               <ChevronRight className="w-4 h-4" />
