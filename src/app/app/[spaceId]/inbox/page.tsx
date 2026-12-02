@@ -1575,7 +1575,7 @@ function InboxDashboardContent({
                     const current = filteredMessages[safeIndex];
 
                     return (
-                      <div className="w-full space-y-4">
+                      <div className="w-full max-w-[440px] mx-auto space-y-4">
                         {/* Progress Indicator */}
                         <div className="flex items-center justify-between text-xs font-mono text-muted-foreground px-1">
                           <span>
@@ -1669,7 +1669,7 @@ function InboxDashboardContent({
                             setIsReplyingOnCard(false);
                             setShowQuickStyle(false);
                           }}
-                          className={`w-full rounded-2xl sm:rounded-3xl border p-5 sm:p-8 shadow-xl relative flex flex-col justify-between min-h-[260px] sm:min-h-[300px] transition-colors duration-200 ${cardContainerClass}`}
+                          className={`w-full aspect-square rounded-2xl sm:rounded-3xl border p-5 sm:p-7 shadow-xl relative flex flex-col justify-between transition-colors duration-200 ${cardContainerClass}`}
                           style={{
                             background: !quickPhoto && quickCfg ? quickCfg.bgGradient : undefined,
                           }}
@@ -1790,7 +1790,7 @@ function InboxDashboardContent({
                           </div>
 
                           {/* Message Content Body */}
-                          <div className="relative z-10 py-6 sm:py-8 flex-1 flex items-center justify-center text-center">
+                          <div className="relative z-10 py-4 sm:py-6 flex-1 flex items-center justify-center text-center overflow-y-auto scrollbar-none">
                             <p
                               className={`text-lg sm:text-2xl font-bold tracking-tight leading-relaxed select-text ${cardTextClass}`}
                             >
