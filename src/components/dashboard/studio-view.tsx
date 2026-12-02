@@ -72,35 +72,70 @@ export interface PresetConfig {
 
 export function WaveOverlay() {
   return (
-    <svg
-      viewBox="0 0 400 500"
-      preserveAspectRatio="none"
+    <div
       aria-hidden="true"
-      className="absolute inset-0 w-full h-full pointer-events-none select-none"
+      className="absolute inset-0 w-full h-full pointer-events-none select-none overflow-hidden"
     >
-      <defs>
-        <filter id="tellza-wave-glow" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="5" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
+      <svg
+        viewBox="0 0 400 500"
+        preserveAspectRatio="none"
+        className="absolute inset-0 w-full h-full"
+      >
+        <defs>
+          <filter id="tellza-wave-outer" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="16" />
+          </filter>
+          <filter id="tellza-wave-mid" x="-25%" y="-25%" width="150%" height="150%">
+            <feGaussianBlur stdDeviation="7" />
+          </filter>
+          <filter id="tellza-wave-core" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="2.5" />
+          </filter>
+          <linearGradient id="tellza-wave-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="rgba(255,255,255,0.28)" />
+            <stop offset="45%" stopColor="rgba(255,255,255,0.85)" />
+            <stop offset="100%" stopColor="rgba(255,255,255,0.35)" />
+          </linearGradient>
+        </defs>
+        {/* Wide soft silk-fold aura */}
+        <path
+          d="M -20 340 C 110 315, 220 165, 420 135"
+          fill="none"
+          stroke="url(#tellza-wave-grad)"
+          strokeWidth="30"
+          filter="url(#tellza-wave-outer)"
+          opacity="0.55"
+        />
+        {/* Mid feathered ridge */}
+        <path
+          d="M -20 340 C 110 315, 220 165, 420 135"
+          fill="none"
+          stroke="url(#tellza-wave-grad)"
+          strokeWidth="12"
+          filter="url(#tellza-wave-mid)"
+          opacity="0.72"
+        />
+        {/* Soft inner sheen */}
+        <path
+          d="M -20 340 C 110 315, 220 165, 420 135"
+          fill="none"
+          stroke="url(#tellza-wave-grad)"
+          strokeWidth="4"
+          filter="url(#tellza-wave-core)"
+          opacity="0.85"
+        />
+      </svg>
+      {/* Subtle matte grain texture */}
+      <svg
+        className="absolute inset-0 w-full h-full opacity-[0.06] mix-blend-overlay"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <filter id="tellza-matte-grain">
+          <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch" />
         </filter>
-        <linearGradient id="tellza-wave-stroke" x1="0%" y1="100%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="rgba(255,255,255,0.25)" />
-          <stop offset="50%" stopColor="rgba(255,255,255,0.75)" />
-          <stop offset="100%" stopColor="rgba(255,255,255,0.3)" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M -20 340 C 110 315, 220 165, 420 135"
-        fill="none"
-        stroke="url(#tellza-wave-stroke)"
-        strokeWidth="3.5"
-        filter="url(#tellza-wave-glow)"
-        opacity="0.85"
-      />
-    </svg>
+        <rect width="100%" height="100%" filter="url(#tellza-matte-grain)" />
+      </svg>
+    </div>
   );
 }
 
@@ -109,22 +144,38 @@ export function drawGlowingWave(
   width: number,
   height: number
 ) {
+  const drawCurve = () => {
+    ctx.beginPath();
+    ctx.moveTo(-width * 0.05, height * 0.68);
+    ctx.bezierCurveTo(
+      width * 0.28,
+      height * 0.63,
+      width * 0.55,
+      height * 0.33,
+      width * 1.05,
+      height * 0.27
+    );
+    ctx.stroke();
+  };
+
   ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(-width * 0.05, height * 0.68);
-  ctx.bezierCurveTo(
-    width * 0.28,
-    height * 0.63,
-    width * 0.55,
-    height * 0.33,
-    width * 1.05,
-    height * 0.27
-  );
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.58)";
-  ctx.lineWidth = Math.max(4, width * 0.0045);
-  ctx.shadowColor = "rgba(255, 255, 255, 0.85)";
-  ctx.shadowBlur = Math.max(18, width * 0.022);
-  ctx.stroke();
+  // Layer 1: Wide diffused silk-fold aura
+  ctx.filter = `blur(${Math.round(width * 0.024)}px)`;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.36)";
+  ctx.lineWidth = Math.max(24, width * 0.042);
+  drawCurve();
+
+  // Layer 2: Mid feathered ridge
+  ctx.filter = `blur(${Math.round(width * 0.01)}px)`;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.52)";
+  ctx.lineWidth = Math.max(10, width * 0.016);
+  drawCurve();
+
+  // Layer 3: Soft inner sheen
+  ctx.filter = `blur(${Math.round(width * 0.0035)}px)`;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+  ctx.lineWidth = Math.max(4, width * 0.006);
+  drawCurve();
   ctx.restore();
 }
 
