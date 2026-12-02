@@ -1813,17 +1813,17 @@ function InboxDashboardContent({
                                   animate={{ opacity: 1, y: 0, scale: 1 }}
                                   exit={{ opacity: 0, y: 8, scale: 0.96 }}
                                   transition={{ duration: 0.15 }}
-                                  className="absolute bottom-14 right-0 left-0 sm:left-auto sm:w-72 p-3.5 rounded-2xl bg-popover/95 backdrop-blur-xl border border-border shadow-2xl z-30 space-y-3 text-left"
+                                  className="absolute bottom-14 right-0 left-0 sm:left-auto sm:w-72 p-3.5 rounded-2xl bg-zinc-950/35 backdrop-blur-2xl border border-white/25 ring-1 ring-white/10 text-white shadow-2xl z-30 space-y-3 text-left"
                                 >
                                   <div className="flex items-center justify-between">
-                                    <span className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
-                                      <Palette className="w-3.5 h-3.5 text-primary" />
+                                    <span className="text-[11px] font-bold text-white flex items-center gap-1.5">
+                                      <Palette className="w-3.5 h-3.5 text-white/90" />
                                       Quick Card Style
                                     </span>
                                     <button
                                       type="button"
                                       onClick={() => setShowQuickStyle(false)}
-                                      className="p-1 rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer"
+                                      className="p-1 rounded-full text-white/70 hover:text-white hover:bg-white/15 cursor-pointer transition-colors"
                                     >
                                       <X className="w-3.5 h-3.5" />
                                     </button>
@@ -1840,8 +1840,8 @@ function InboxDashboardContent({
                                       title="Default Inbox Theme"
                                       className={`w-6 h-6 rounded-full border-2 flex items-center justify-center text-[9px] font-bold cursor-pointer transition-transform ${
                                         quickPreset === "default" && !quickPhoto
-                                          ? "border-primary scale-110 bg-secondary text-foreground"
-                                          : "border-border bg-card text-muted-foreground hover:scale-105"
+                                          ? "border-white scale-110 bg-white/25 text-white"
+                                          : "border-white/25 bg-white/10 text-white/80 hover:scale-105"
                                       }`}
                                     >
                                       Auto
@@ -1857,8 +1857,8 @@ function InboxDashboardContent({
                                         title={PRESET_STYLES[p].name}
                                         className={`w-6 h-6 rounded-full border-2 cursor-pointer transition-transform ${
                                           quickPreset === p && !quickPhoto
-                                            ? "border-primary scale-110 ring-2 ring-primary/30"
-                                            : "border-white/20 hover:scale-105"
+                                            ? "border-white scale-110 ring-2 ring-white/40"
+                                            : "border-white/25 hover:scale-105"
                                         }`}
                                         style={{ background: PRESET_SWATCHES[p] }}
                                       />
@@ -1876,8 +1876,8 @@ function InboxDashboardContent({
                                       title="Upload background photo"
                                       className={`w-6 h-6 rounded-full border-2 flex items-center justify-center cursor-pointer transition-transform ${
                                         quickPhoto
-                                          ? "border-primary scale-110 bg-primary/15 text-primary"
-                                          : "border-border bg-secondary/70 text-muted-foreground hover:text-foreground hover:scale-105"
+                                          ? "border-white scale-110 bg-white/25 text-white"
+                                          : "border-white/25 bg-white/10 text-white/80 hover:text-white hover:scale-105"
                                       }`}
                                     >
                                       <ImageIcon className="w-3 h-3" />
@@ -1887,7 +1887,7 @@ function InboxDashboardContent({
                                         type="button"
                                         onClick={handleClearQuickPhoto}
                                         title="Remove photo"
-                                        className="w-5 h-5 rounded-full bg-destructive/15 text-destructive flex items-center justify-center hover:bg-destructive/25 cursor-pointer"
+                                        className="w-5 h-5 rounded-full bg-red-500/25 text-red-200 flex items-center justify-center hover:bg-red-500/40 cursor-pointer"
                                       >
                                         <X className="w-3 h-3" />
                                       </button>
@@ -1895,15 +1895,15 @@ function InboxDashboardContent({
                                   </div>
 
                                   {/* Format & Watermark Row */}
-                                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/50">
-                                    <div className="flex items-center gap-1 bg-secondary/60 p-0.5 rounded-lg">
+                                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/15">
+                                    <div className="flex items-center gap-1 bg-white/10 p-0.5 rounded-lg border border-white/15">
                                       <button
                                         type="button"
                                         onClick={() => setQuickFormat("square")}
                                         className={`px-2 py-1 rounded-md text-[10px] font-semibold cursor-pointer transition-colors ${
                                           quickFormat === "square"
-                                            ? "bg-card text-foreground shadow-2xs"
-                                            : "text-muted-foreground hover:text-foreground"
+                                            ? "bg-white/25 text-white shadow-2xs"
+                                            : "text-white/70 hover:text-white"
                                         }`}
                                       >
                                         1:1
@@ -1913,20 +1913,20 @@ function InboxDashboardContent({
                                         onClick={() => setQuickFormat("story")}
                                         className={`px-2 py-1 rounded-md text-[10px] font-semibold cursor-pointer transition-colors ${
                                           quickFormat === "story"
-                                            ? "bg-card text-foreground shadow-2xs"
-                                            : "text-muted-foreground hover:text-foreground"
+                                            ? "bg-white/25 text-white shadow-2xs"
+                                            : "text-white/70 hover:text-white"
                                         }`}
                                       >
                                         9:16
                                       </button>
                                     </div>
 
-                                    <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer select-none">
+                                    <label className="flex items-center gap-1.5 text-[11px] text-white/85 cursor-pointer select-none">
                                       <input
                                         type="checkbox"
                                         checked={quickShowWatermark}
                                         onChange={(e) => setQuickShowWatermark(e.target.checked)}
-                                        className="w-3.5 h-3.5 rounded accent-primary cursor-pointer"
+                                        className="w-3.5 h-3.5 rounded accent-white cursor-pointer"
                                       />
                                       <span>Show link</span>
                                     </label>
