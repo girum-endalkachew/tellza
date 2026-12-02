@@ -33,6 +33,8 @@ import {
   ALL_PRESETS,
   PRESET_STYLES,
   PRESET_SWATCHES,
+  WaveOverlay,
+  drawGlowingWave,
   type Preset,
 } from "@/components/dashboard/studio-view";
 import { AnalyticsView } from "@/components/dashboard/analytics-view";
@@ -321,10 +323,12 @@ function InboxDashboardContent({
       } else if (activePresetCfg?.canvasGradient) {
         const grad = ctx.createLinearGradient(0, 0, width, height);
         grad.addColorStop(0, activePresetCfg.canvasGradient[0]);
-        grad.addColorStop(0.5, activePresetCfg.canvasGradient[1]);
-        grad.addColorStop(1, activePresetCfg.canvasGradient[2]);
+        grad.addColorStop(0.36, activePresetCfg.canvasGradient[1]);
+        grad.addColorStop(0.72, activePresetCfg.canvasGradient[2]);
+        grad.addColorStop(1, activePresetCfg.canvasGradient[3]);
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, width, height);
+        drawGlowingWave(ctx, width, height);
       } else {
         ctx.fillStyle = activePresetCfg ? activePresetCfg.canvasBg : isDark ? "#0b0c10" : "#f4f4f5";
         ctx.fillRect(0, 0, width, height);
@@ -1666,8 +1670,11 @@ function InboxDashboardContent({
                             setShowQuickStyle(false);
                           }}
                           className={`w-full rounded-2xl sm:rounded-3xl border p-5 sm:p-8 shadow-xl relative flex flex-col justify-between min-h-[260px] sm:min-h-[300px] transition-colors duration-200 ${cardContainerClass}`}
+                          style={{
+                            background: !quickPhoto && quickCfg ? quickCfg.bgGradient : undefined,
+                          }}
                         >
-                          {/* Background layer for photo or ambient glow */}
+                          {/* Background layer for photo, wave, or ambient glow */}
                           <div className="absolute inset-0 rounded-2xl sm:rounded-3xl overflow-hidden pointer-events-none">
                             {quickPhoto ? (
                               <>
@@ -1678,6 +1685,8 @@ function InboxDashboardContent({
                                 />
                                 <div className="absolute inset-0 bg-black/45" />
                               </>
+                            ) : quickCfg ? (
+                              <WaveOverlay />
                             ) : (
                               <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-2xl" />
                             )}

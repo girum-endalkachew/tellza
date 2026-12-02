@@ -32,15 +32,20 @@ import {
 } from "lucide-react";
 
 export type Preset =
-  | "sceneline_sage"
-  | "sceneline_terracotta"
-  | "sceneline_twilight"
-  | "sceneline_espresso"
-  | "sceneline_ocean"
-  | "sceneline_sand"
-  | "clean"
-  | "bold"
-  | "nordic";
+  | "mint_gold"
+  | "peach_petal"
+  | "magenta_soda"
+  | "butter_glow"
+  | "magenta_crown"
+  | "lilac_crown"
+  | "cobalt_whisper"
+  | "tangerine_eclipse"
+  | "sage_petal"
+  | "salmon_gold"
+  | "apricot_crush"
+  | "rose_velvet"
+  | "olive_rave"
+  | "azure_soda";
 
 export type AspectRatio = "story" | "square" | "landscape";
 export type FontStyle = "sans" | "serif" | "mono";
@@ -48,15 +53,16 @@ export type FrameShape = "rounded" | "squircle" | "brutalist" | "polaroid";
 
 export interface PresetConfig {
   name: string;
-  category: string;
+  category: "Pastel" | "Vibrant" | "Deep";
   bgClass: string;
+  bgGradient: string;
   cardBg: string;
   textColor: string;
   subColor: string;
   accentColor: string;
   badgeBg: string;
   canvasBg: string;
-  canvasGradient?: string[];
+  canvasGradient: [string, string, string, string];
   canvasCardBg: string;
   canvasCardBorder: string;
   canvasText: string;
@@ -64,177 +70,351 @@ export interface PresetConfig {
   isDark: boolean;
 }
 
+export function WaveOverlay() {
+  return (
+    <svg
+      viewBox="0 0 400 500"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      className="absolute inset-0 w-full h-full pointer-events-none select-none"
+    >
+      <defs>
+        <filter id="tellza-wave-glow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="5" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <linearGradient id="tellza-wave-stroke" x1="0%" y1="100%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="rgba(255,255,255,0.25)" />
+          <stop offset="50%" stopColor="rgba(255,255,255,0.75)" />
+          <stop offset="100%" stopColor="rgba(255,255,255,0.3)" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M -20 340 C 110 315, 220 165, 420 135"
+        fill="none"
+        stroke="url(#tellza-wave-stroke)"
+        strokeWidth="3.5"
+        filter="url(#tellza-wave-glow)"
+        opacity="0.85"
+      />
+    </svg>
+  );
+}
+
+export function drawGlowingWave(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number
+) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(-width * 0.05, height * 0.68);
+  ctx.bezierCurveTo(
+    width * 0.28,
+    height * 0.63,
+    width * 0.55,
+    height * 0.33,
+    width * 1.05,
+    height * 0.27
+  );
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.58)";
+  ctx.lineWidth = Math.max(4, width * 0.0045);
+  ctx.shadowColor = "rgba(255, 255, 255, 0.85)";
+  ctx.shadowBlur = Math.max(18, width * 0.022);
+  ctx.stroke();
+  ctx.restore();
+}
+
 export const PRESET_STYLES: Record<Preset, PresetConfig> = {
-  sceneline_sage: {
-    name: "Sage Satin",
-    category: "Refined",
-    bgClass: "bg-[#254636]",
-    cardBg: "bg-[#2d5542] border-[#396b53] shadow-2xl",
-    textColor: "text-[#10241a]",
-    subColor: "text-[#4b8268]",
-    accentColor: "#1a3628",
-    badgeBg: "bg-[#10241a]/15 text-[#10241a] border-[#10241a]/20",
-    canvasBg: "#254636",
-    canvasCardBg: "#2d5542",
-    canvasCardBorder: "#396b53",
-    canvasText: "#10241a",
-    canvasSubText: "#4b8268",
-    isDark: true,
-  },
-  sceneline_terracotta: {
-    name: "Copper Amber",
-    category: "Refined",
-    bgClass: "bg-[#ab5321]",
-    cardBg: "bg-[#c6652c] border-[#dc7739] shadow-2xl",
-    textColor: "text-[#2e1204]",
-    subColor: "text-[#ffc5a1]",
-    accentColor: "#3a1705",
-    badgeBg: "bg-[#2e1204]/15 text-[#2e1204] border-[#2e1204]/20",
-    canvasBg: "#ab5321",
-    canvasCardBg: "#c6652c",
-    canvasCardBorder: "#dc7739",
-    canvasText: "#2e1204",
-    canvasSubText: "#632709",
-    isDark: true,
-  },
-  sceneline_twilight: {
-    name: "Twilight Slate",
-    category: "Refined",
-    bgClass: "bg-[#3e3b52]",
-    cardBg: "bg-[#4a4662] border-[#595576] shadow-2xl",
-    textColor: "text-[#14121d]",
-    subColor: "text-[#a4a0c0]",
-    accentColor: "#1d1a29",
-    badgeBg: "bg-[#14121d]/15 text-[#14121d] border-[#14121d]/20",
-    canvasBg: "#3e3b52",
-    canvasCardBg: "#4a4662",
-    canvasCardBorder: "#595576",
-    canvasText: "#14121d",
-    canvasSubText: "#2a273b",
-    isDark: true,
-  },
-  sceneline_espresso: {
-    name: "Espresso Mocha",
-    category: "Refined",
-    bgClass: "bg-[#2b1f1a]",
-    cardBg: "bg-[#382a24] border-[#4a3931] shadow-2xl",
-    textColor: "text-[#140b07]",
-    subColor: "text-[#c2a99d]",
-    accentColor: "#1a0f0a",
-    badgeBg: "bg-[#140b07]/20 text-[#140b07] border-[#140b07]/30",
-    canvasBg: "#2b1f1a",
-    canvasCardBg: "#382a24",
-    canvasCardBorder: "#4a3931",
-    canvasText: "#140b07",
-    canvasSubText: "#523f36",
-    isDark: true,
-  },
-  sceneline_ocean: {
-    name: "Deep Teal",
-    category: "Refined",
-    bgClass: "bg-[#173038]",
-    cardBg: "bg-[#1f3f4a] border-[#2b5463] shadow-2xl",
-    textColor: "text-[#08181d]",
-    subColor: "text-[#87b3c2]",
-    accentColor: "#0d222a",
-    badgeBg: "bg-[#08181d]/15 text-[#08181d] border-[#08181d]/25",
-    canvasBg: "#173038",
-    canvasCardBg: "#1f3f4a",
-    canvasCardBorder: "#2b5463",
-    canvasText: "#08181d",
-    canvasSubText: "#355b69",
-    isDark: true,
-  },
-  sceneline_sand: {
-    name: "Dune Ochre",
-    category: "Refined",
-    bgClass: "bg-[#91714b]",
-    cardBg: "bg-[#a68257] border-[#bfa075] shadow-2xl",
-    textColor: "text-[#281b0a]",
-    subColor: "text-[#fae5ca]",
-    accentColor: "#33220c",
-    badgeBg: "bg-[#281b0a]/15 text-[#281b0a] border-[#281b0a]/20",
-    canvasBg: "#91714b",
-    canvasCardBg: "#a68257",
-    canvasCardBorder: "#bfa075",
-    canvasText: "#281b0a",
-    canvasSubText: "#4d3a22",
-    isDark: true,
-  },
-  clean: {
-    name: "Clean Milk",
-    category: "Minimal",
-    bgClass: "bg-[#f4f4f5]",
-    cardBg: "bg-white border-zinc-200 shadow-xl",
-    textColor: "text-zinc-900",
-    subColor: "text-zinc-500",
-    accentColor: "#18181b",
-    badgeBg: "bg-zinc-100 text-zinc-800 border-zinc-200",
-    canvasBg: "#f4f4f5",
-    canvasCardBg: "#ffffff",
-    canvasCardBorder: "#e4e4e7",
-    canvasText: "#18181b",
-    canvasSubText: "#71717a",
+  mint_gold: {
+    name: "Mint Gold",
+    category: "Pastel",
+    bgClass: "",
+    bgGradient: "linear-gradient(145deg, #FFF7FD 0%, #A2BEDF 36%, #509380 72%, #5E5844 100%)",
+    cardBg: "bg-white/65 backdrop-blur-xl border-white/80 shadow-xl",
+    textColor: "text-[#2C2A21]",
+    subColor: "text-[#4A4637]",
+    accentColor: "#509380",
+    badgeBg: "bg-[#509380]/15 text-[#2C2A21] border-[#509380]/30",
+    canvasBg: "#A2BEDF",
+    canvasGradient: ["#FFF7FD", "#A2BEDF", "#509380", "#5E5844"],
+    canvasCardBg: "rgba(255, 255, 255, 0.72)",
+    canvasCardBorder: "rgba(255, 255, 255, 0.9)",
+    canvasText: "#2C2A21",
+    canvasSubText: "#4A4637",
     isDark: false,
   },
-  bold: {
-    name: "Onyx Matte",
-    category: "Minimal",
-    bgClass: "bg-[#0f1115]",
-    cardBg: "bg-[#16181d] border-zinc-800 shadow-2xl",
+  peach_petal: {
+    name: "Peach Petal",
+    category: "Pastel",
+    bgClass: "",
+    bgGradient: "linear-gradient(145deg, #FFE6DA 0%, #FFCB76 36%, #C9CD8D 72%, #A0C69C 100%)",
+    cardBg: "bg-white/65 backdrop-blur-xl border-white/80 shadow-xl",
+    textColor: "text-[#1E3A2F]",
+    subColor: "text-[#3B594C]",
+    accentColor: "#E08E26",
+    badgeBg: "bg-[#FFCB76]/25 text-[#1E3A2F] border-[#E08E26]/30",
+    canvasBg: "#FFCB76",
+    canvasGradient: ["#FFE6DA", "#FFCB76", "#C9CD8D", "#A0C69C"],
+    canvasCardBg: "rgba(255, 255, 255, 0.72)",
+    canvasCardBorder: "rgba(255, 255, 255, 0.9)",
+    canvasText: "#1E3A2F",
+    canvasSubText: "#3B594C",
+    isDark: false,
+  },
+  magenta_soda: {
+    name: "Magenta Soda",
+    category: "Vibrant",
+    bgClass: "",
+    bgGradient: "linear-gradient(145deg, #F9CFFF 0%, #FF7ED9 36%, #E55B94 72%, #AF3549 100%)",
+    cardBg: "bg-white/65 backdrop-blur-xl border-white/80 shadow-xl",
+    textColor: "text-[#4A0E24]",
+    subColor: "text-[#701D3B]",
+    accentColor: "#AF3549",
+    badgeBg: "bg-[#AF3549]/15 text-[#4A0E24] border-[#AF3549]/30",
+    canvasBg: "#FF7ED9",
+    canvasGradient: ["#F9CFFF", "#FF7ED9", "#E55B94", "#AF3549"],
+    canvasCardBg: "rgba(255, 255, 255, 0.72)",
+    canvasCardBorder: "rgba(255, 255, 255, 0.9)",
+    canvasText: "#4A0E24",
+    canvasSubText: "#701D3B",
+    isDark: false,
+  },
+  butter_glow: {
+    name: "Butter Glow",
+    category: "Vibrant",
+    bgClass: "",
+    bgGradient: "linear-gradient(145deg, #D9F800 0%, #D2C300 36%, #C79D00 72%, #A97100 100%)",
+    cardBg: "bg-white/65 backdrop-blur-xl border-white/80 shadow-xl",
+    textColor: "text-[#2E2200]",
+    subColor: "text-[#4D3A00]",
+    accentColor: "#A97100",
+    badgeBg: "bg-[#A97100]/15 text-[#2E2200] border-[#A97100]/30",
+    canvasBg: "#D2C300",
+    canvasGradient: ["#D9F800", "#D2C300", "#C79D00", "#A97100"],
+    canvasCardBg: "rgba(255, 255, 255, 0.74)",
+    canvasCardBorder: "rgba(255, 255, 255, 0.9)",
+    canvasText: "#2E2200",
+    canvasSubText: "#4D3A00",
+    isDark: false,
+  },
+  magenta_crown: {
+    name: "Magenta Crown",
+    category: "Deep",
+    bgClass: "",
+    bgGradient: "linear-gradient(145deg, #2A0F49 0%, #53226E 36%, #85488E 72%, #BA61AC 100%)",
+    cardBg: "bg-black/35 backdrop-blur-xl border-white/20 shadow-2xl",
     textColor: "text-white",
-    subColor: "text-zinc-400",
-    accentColor: "#f4f4f5",
-    badgeBg: "bg-zinc-800 text-zinc-300 border-zinc-700",
-    canvasBg: "#0f1115",
-    canvasCardBg: "#16181d",
-    canvasCardBorder: "#27272a",
+    subColor: "text-purple-100/85",
+    accentColor: "#E89CE0",
+    badgeBg: "bg-white/15 text-white border-white/25",
+    canvasBg: "#53226E",
+    canvasGradient: ["#2A0F49", "#53226E", "#85488E", "#BA61AC"],
+    canvasCardBg: "rgba(18, 8, 34, 0.48)",
+    canvasCardBorder: "rgba(255, 255, 255, 0.22)",
     canvasText: "#ffffff",
-    canvasSubText: "#a1a1aa",
+    canvasSubText: "#f3e8ff",
     isDark: true,
   },
-  nordic: {
-    name: "Alabaster Bone",
-    category: "Refined",
-    bgClass: "bg-[#eae8e4]",
-    cardBg: "bg-[#f5f4f0] border-[#d8d5ce] shadow-xl",
-    textColor: "text-zinc-900",
-    subColor: "text-zinc-600",
-    accentColor: "#27272a",
-    badgeBg: "bg-zinc-200/60 text-zinc-800 border-zinc-300",
-    canvasBg: "#eae8e4",
-    canvasCardBg: "#f5f4f0",
-    canvasCardBorder: "#d8d5ce",
-    canvasText: "#18181b",
-    canvasSubText: "#52525b",
+  lilac_crown: {
+    name: "Lilac Crown",
+    category: "Deep",
+    bgClass: "",
+    bgGradient: "linear-gradient(145deg, #6E86C3 0%, #66609C 36%, #5E2A83 72%, #4A0C4A 100%)",
+    cardBg: "bg-black/35 backdrop-blur-xl border-white/20 shadow-2xl",
+    textColor: "text-white",
+    subColor: "text-indigo-100/85",
+    accentColor: "#A5B4FC",
+    badgeBg: "bg-white/15 text-white border-white/25",
+    canvasBg: "#66609C",
+    canvasGradient: ["#6E86C3", "#66609C", "#5E2A83", "#4A0C4A"],
+    canvasCardBg: "rgba(18, 12, 38, 0.48)",
+    canvasCardBorder: "rgba(255, 255, 255, 0.22)",
+    canvasText: "#ffffff",
+    canvasSubText: "#e0e7ff",
+    isDark: true,
+  },
+  cobalt_whisper: {
+    name: "Cobalt Whisper",
+    category: "Pastel",
+    bgClass: "",
+    bgGradient: "linear-gradient(145deg, #FFEBE8 0%, #E3D2F8 36%, #5AD3FF 72%, #92B393 100%)",
+    cardBg: "bg-white/65 backdrop-blur-xl border-white/80 shadow-xl",
+    textColor: "text-[#132A2E]",
+    subColor: "text-[#2E4F54]",
+    accentColor: "#0284C7",
+    badgeBg: "bg-[#5AD3FF]/20 text-[#132A2E] border-[#0284C7]/30",
+    canvasBg: "#E3D2F8",
+    canvasGradient: ["#FFEBE8", "#E3D2F8", "#5AD3FF", "#92B393"],
+    canvasCardBg: "rgba(255, 255, 255, 0.72)",
+    canvasCardBorder: "rgba(255, 255, 255, 0.9)",
+    canvasText: "#132A2E",
+    canvasSubText: "#2E4F54",
+    isDark: false,
+  },
+  tangerine_eclipse: {
+    name: "Tangerine Eclipse",
+    category: "Deep",
+    bgClass: "",
+    bgGradient: "linear-gradient(145deg, #090200 0%, #3D1E00 36%, #733B00 72%, #A06A31 100%)",
+    cardBg: "bg-black/40 backdrop-blur-xl border-white/20 shadow-2xl",
+    textColor: "text-white",
+    subColor: "text-amber-100/80",
+    accentColor: "#F59E0B",
+    badgeBg: "bg-white/15 text-amber-200 border-white/20",
+    canvasBg: "#3D1E00",
+    canvasGradient: ["#090200", "#3D1E00", "#733B00", "#A06A31"],
+    canvasCardBg: "rgba(12, 6, 2, 0.55)",
+    canvasCardBorder: "rgba(255, 255, 255, 0.2)",
+    canvasText: "#ffffff",
+    canvasSubText: "#fde68a",
+    isDark: true,
+  },
+  sage_petal: {
+    name: "Sage Petal",
+    category: "Pastel",
+    bgClass: "",
+    bgGradient: "linear-gradient(145deg, #E6FFEE 0%, #AAFBCF 36%, #ACE3BB 72%, #A5C5A9 100%)",
+    cardBg: "bg-white/65 backdrop-blur-xl border-white/80 shadow-xl",
+    textColor: "text-[#183324]",
+    subColor: "text-[#2F543F]",
+    accentColor: "#15803D",
+    badgeBg: "bg-[#15803D]/15 text-[#183324] border-[#15803D]/25",
+    canvasBg: "#AAFBCF",
+    canvasGradient: ["#E6FFEE", "#AAFBCF", "#ACE3BB", "#A5C5A9"],
+    canvasCardBg: "rgba(255, 255, 255, 0.72)",
+    canvasCardBorder: "rgba(255, 255, 255, 0.9)",
+    canvasText: "#183324",
+    canvasSubText: "#2F543F",
+    isDark: false,
+  },
+  salmon_gold: {
+    name: "Salmon Gold",
+    category: "Deep",
+    bgClass: "",
+    bgGradient: "linear-gradient(145deg, #FFF5EF 0%, #F0A88C 36%, #BF6849 72%, #6A402F 100%)",
+    cardBg: "bg-black/30 backdrop-blur-xl border-white/25 shadow-2xl",
+    textColor: "text-white",
+    subColor: "text-orange-50/85",
+    accentColor: "#FDBA74",
+    badgeBg: "bg-white/15 text-white border-white/25",
+    canvasBg: "#BF6849",
+    canvasGradient: ["#FFF5EF", "#F0A88C", "#BF6849", "#6A402F"],
+    canvasCardBg: "rgba(35, 16, 10, 0.45)",
+    canvasCardBorder: "rgba(255, 255, 255, 0.25)",
+    canvasText: "#ffffff",
+    canvasSubText: "#ffedd5",
+    isDark: true,
+  },
+  apricot_crush: {
+    name: "Apricot Crush",
+    category: "Vibrant",
+    bgClass: "",
+    bgGradient: "linear-gradient(145deg, #FFD39B 0%, #FFBC82 36%, #F9A200 72%, #E88600 100%)",
+    cardBg: "bg-white/65 backdrop-blur-xl border-white/80 shadow-xl",
+    textColor: "text-[#3D2200]",
+    subColor: "text-[#5C3600]",
+    accentColor: "#C25E00",
+    badgeBg: "bg-[#C25E00]/15 text-[#3D2200] border-[#C25E00]/30",
+    canvasBg: "#FFBC82",
+    canvasGradient: ["#FFD39B", "#FFBC82", "#F9A200", "#E88600"],
+    canvasCardBg: "rgba(255, 255, 255, 0.72)",
+    canvasCardBorder: "rgba(255, 255, 255, 0.9)",
+    canvasText: "#3D2200",
+    canvasSubText: "#5C3600",
+    isDark: false,
+  },
+  rose_velvet: {
+    name: "Rose Velvet",
+    category: "Deep",
+    bgClass: "",
+    bgGradient: "linear-gradient(145deg, #BD6797 0%, #9B4066 36%, #7A1A4C 72%, #4B0929 100%)",
+    cardBg: "bg-black/35 backdrop-blur-xl border-white/20 shadow-2xl",
+    textColor: "text-white",
+    subColor: "text-pink-100/85",
+    accentColor: "#F9A8D4",
+    badgeBg: "bg-white/15 text-white border-white/25",
+    canvasBg: "#9B4066",
+    canvasGradient: ["#BD6797", "#9B4066", "#7A1A4C", "#4B0929"],
+    canvasCardBg: "rgba(28, 4, 16, 0.48)",
+    canvasCardBorder: "rgba(255, 255, 255, 0.22)",
+    canvasText: "#ffffff",
+    canvasSubText: "#fce7f3",
+    isDark: true,
+  },
+  olive_rave: {
+    name: "Olive Rave",
+    category: "Vibrant",
+    bgClass: "",
+    bgGradient: "linear-gradient(145deg, #00AD6C 0%, #00B96F 36%, #00CA7E 72%, #00CF85 100%)",
+    cardBg: "bg-white/70 backdrop-blur-xl border-white/85 shadow-xl",
+    textColor: "text-[#052E1C]",
+    subColor: "text-[#0B4A2E]",
+    accentColor: "#047857",
+    badgeBg: "bg-[#047857]/15 text-[#052E1C] border-[#047857]/30",
+    canvasBg: "#00B96F",
+    canvasGradient: ["#00AD6C", "#00B96F", "#00CA7E", "#00CF85"],
+    canvasCardBg: "rgba(255, 255, 255, 0.78)",
+    canvasCardBorder: "rgba(255, 255, 255, 0.92)",
+    canvasText: "#052E1C",
+    canvasSubText: "#0B4A2E",
+    isDark: false,
+  },
+  azure_soda: {
+    name: "Azure Soda",
+    category: "Vibrant",
+    bgClass: "",
+    bgGradient: "linear-gradient(145deg, #0073B5 0%, #008FEF 36%, #6EBFFF 72%, #BCDCFF 100%)",
+    cardBg: "bg-white/70 backdrop-blur-xl border-white/85 shadow-xl",
+    textColor: "text-[#072B47]",
+    subColor: "text-[#13466E]",
+    accentColor: "#0073B5",
+    badgeBg: "bg-[#0073B5]/15 text-[#072B47] border-[#0073B5]/30",
+    canvasBg: "#008FEF",
+    canvasGradient: ["#0073B5", "#008FEF", "#6EBFFF", "#BCDCFF"],
+    canvasCardBg: "rgba(255, 255, 255, 0.78)",
+    canvasCardBorder: "rgba(255, 255, 255, 0.92)",
+    canvasText: "#072B47",
+    canvasSubText: "#13466E",
     isDark: false,
   },
 };
 
 export const PRESET_SWATCHES: Record<Preset, string> = {
-  sceneline_sage: "#254636",
-  sceneline_terracotta: "#ab5321",
-  sceneline_twilight: "#3e3b52",
-  sceneline_espresso: "#2b1f1a",
-  sceneline_ocean: "#173038",
-  sceneline_sand: "#91714b",
-  clean: "#ffffff",
-  bold: "#0f1115",
-  nordic: "#eae8e4",
+  mint_gold: "linear-gradient(135deg, #FFF7FD 0%, #A2BEDF 35%, #509380 70%, #5E5844 100%)",
+  peach_petal: "linear-gradient(135deg, #FFE6DA 0%, #FFCB76 35%, #C9CD8D 70%, #A0C69C 100%)",
+  magenta_soda: "linear-gradient(135deg, #F9CFFF 0%, #FF7ED9 35%, #E55B94 70%, #AF3549 100%)",
+  butter_glow: "linear-gradient(135deg, #D9F800 0%, #D2C300 35%, #C79D00 70%, #A97100 100%)",
+  magenta_crown: "linear-gradient(135deg, #2A0F49 0%, #53226E 35%, #85488E 70%, #BA61AC 100%)",
+  lilac_crown: "linear-gradient(135deg, #6E86C3 0%, #66609C 35%, #5E2A83 70%, #4A0C4A 100%)",
+  cobalt_whisper: "linear-gradient(135deg, #FFEBE8 0%, #E3D2F8 35%, #5AD3FF 70%, #92B393 100%)",
+  tangerine_eclipse: "linear-gradient(135deg, #090200 0%, #3D1E00 35%, #733B00 70%, #A06A31 100%)",
+  sage_petal: "linear-gradient(135deg, #E6FFEE 0%, #AAFBCF 35%, #ACE3BB 70%, #A5C5A9 100%)",
+  salmon_gold: "linear-gradient(135deg, #FFF5EF 0%, #F0A88C 35%, #BF6849 70%, #6A402F 100%)",
+  apricot_crush: "linear-gradient(135deg, #FFD39B 0%, #FFBC82 35%, #F9A200 70%, #E88600 100%)",
+  rose_velvet: "linear-gradient(135deg, #BD6797 0%, #9B4066 35%, #7A1A4C 70%, #4B0929 100%)",
+  olive_rave: "linear-gradient(135deg, #00AD6C 0%, #00B96F 35%, #00CA7E 70%, #00CF85 100%)",
+  azure_soda: "linear-gradient(135deg, #0073B5 0%, #008FEF 35%, #6EBFFF 70%, #BCDCFF 100%)",
 };
 
 export const ALL_PRESETS: Preset[] = [
-  // 6 Refined styles (Existing)
-  "sceneline_sage",
-  "sceneline_terracotta",
-  "sceneline_twilight",
-  "sceneline_espresso",
-  "sceneline_ocean",
-  "sceneline_sand",
-  // 3 Minimal styles (Existing)
-  "clean",
-  "bold",
-  "nordic",
+  "mint_gold",
+  "peach_petal",
+  "magenta_soda",
+  "butter_glow",
+  "magenta_crown",
+  "lilac_crown",
+  "cobalt_whisper",
+  "tangerine_eclipse",
+  "sage_petal",
+  "salmon_gold",
+  "apricot_crush",
+  "rose_velvet",
+  "olive_rave",
+  "azure_soda",
 ];
 
 const PROMPT_INSPIRATIONS = [
@@ -288,14 +468,14 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     }
   }, []);
 
-  const [preset, setPreset] = useState<Preset>("sceneline_sage");
+  const [preset, setPreset] = useState<Preset>("mint_gold");
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>("story");
   const [fontStyle, setFontStyle] = useState<FontStyle>("sans");
   const [frameShape, setFrameShape] = useState<FrameShape>("rounded");
 
   // Custom photo background & themes extension state
   const [bgMode, setBgMode] = useState<"preset" | "photo">("preset");
-  const [presetCategory, setPresetCategory] = useState<"All" | "Refined" | "Minimal">("All");
+  const [presetCategory, setPresetCategory] = useState<"All" | "Pastel" | "Vibrant" | "Deep">("All");
   const [customBgImage, setCustomBgImage] = useState<string | null>(null);
   const [bgBlur, setBgBlur] = useState<number>(12);
   const [bgDim, setBgDim] = useState<number>(40);
@@ -386,7 +566,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
   };
 
   const handleResetStudio = () => {
-    setPreset("sceneline_sage");
+    setPreset("mint_gold");
     setBgMode("preset");
     setPresetCategory("All");
     handleRemovePhoto();
@@ -488,10 +668,12 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
     } else if (currentPreset.canvasGradient) {
       const grad = ctx.createLinearGradient(0, 0, width, height);
       grad.addColorStop(0, currentPreset.canvasGradient[0]);
-      grad.addColorStop(0.5, currentPreset.canvasGradient[1]);
-      grad.addColorStop(1, currentPreset.canvasGradient[2]);
+      grad.addColorStop(0.36, currentPreset.canvasGradient[1]);
+      grad.addColorStop(0.72, currentPreset.canvasGradient[2]);
+      grad.addColorStop(1, currentPreset.canvasGradient[3]);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, width, height);
+      drawGlowingWave(ctx, width, height);
     } else {
       ctx.fillStyle = currentPreset.canvasBg;
       ctx.fillRect(0, 0, width, height);
@@ -886,7 +1068,7 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-medium text-muted-foreground">Filter category</span>
                   <div className="flex gap-1 overflow-x-auto scrollbar-none">
-                    {(["All", "Refined", "Minimal"] as const).map((cat) => (
+                    {(["All", "Pastel", "Vibrant", "Deep"] as const).map((cat) => (
                       <button
                         key={cat}
                         type="button"
@@ -1329,8 +1511,11 @@ export function StudioView({ initialHeadline, initialBody }: StudioViewProps) {
             }`}
             style={{
               fontFamily: getFontFamily(),
+              background: bgMode === "photo" && customBgImage ? undefined : currentPreset.bgGradient,
             }}
           >
+            {/* Glowing Wave Line Overlay for Preset Themes */}
+            {!(bgMode === "photo" && customBgImage) && <WaveOverlay />}
             {/* Custom Background Photo Layer */}
             {bgMode === "photo" && customBgImage && (
               <>
