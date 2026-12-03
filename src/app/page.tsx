@@ -20,6 +20,7 @@ import {
   ChevronRight,
   ArrowLeft,
   CheckCircle2,
+  Wand2,
 } from "lucide-react";
 
 export default function HomePage() {
@@ -87,6 +88,42 @@ export default function HomePage() {
       const generated = name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9_-]/g, "");
       setHandle(generated);
     }
+  };
+
+  const generateMemorableHandle = () => {
+    const baseName = displayName
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "")
+      .slice(0, 12);
+
+    const personalized = baseName
+      ? [
+          `its${baseName}`,
+          `ask${baseName}`,
+          `hey${baseName}`,
+          `${baseName}irl`,
+          `real${baseName}`,
+          `unknown${baseName}`,
+        ]
+      : [];
+
+    const curated = [
+      "moonlight",
+      "itsalex",
+      "unknownjohn",
+      "midnightowl",
+      "velvetecho",
+      "goldenhour",
+      "silentstar",
+      "lunarwave",
+      "neonwhisper",
+      "skylinevibe",
+    ];
+
+    const pool = [...personalized, ...curated].filter((item) => item !== handle);
+    const pick = pool[Math.floor(Math.random() * pool.length)] || "moonlight";
+    setHandle(pick);
   };
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
@@ -387,13 +424,24 @@ export default function HomePage() {
                   </p>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="handle"
-                    className="block text-xs font-medium text-foreground uppercase tracking-wider"
-                  >
-                    Public Handle
-                  </label>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="handle"
+                      className="block text-xs font-medium text-foreground uppercase tracking-wider"
+                    >
+                      Username (Personal Inbox Link)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={generateMemorableHandle}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary/10 hover:bg-primary/20 text-primary text-[11px] font-semibold transition-colors cursor-pointer"
+                    >
+                      <Wand2 className="w-3 h-3" />
+                      <span>Generate username</span>
+                    </button>
+                  </div>
+
                   <div className="flex rounded-lg border border-border bg-input/40 overflow-hidden focus-within:ring-2 focus-within:ring-ring transition-all">
                     <span className="px-3 py-2.5 bg-secondary/50 text-muted-foreground font-mono text-xs flex items-center border-r border-border">
                       tellza.me/u/
@@ -402,7 +450,7 @@ export default function HomePage() {
                       id="handle"
                       type="text"
                       required
-                      placeholder="alex"
+                      placeholder="itsalex"
                       value={handle}
                       onChange={(e) =>
                         setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""))
@@ -410,9 +458,32 @@ export default function HomePage() {
                       className="w-full px-3.5 py-2.5 bg-transparent text-foreground placeholder:text-muted-foreground font-mono text-xs focus:outline-none"
                     />
                   </div>
+
+                  {/* Clickable Example Suggestions */}
+                  <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                    <span className="text-[11px] text-muted-foreground">Examples:</span>
+                    {["itsalex", "unknownjohn", "moonlight"].map((example) => (
+                      <button
+                        key={example}
+                        type="button"
+                        onClick={() => setHandle(example)}
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-mono border transition-colors cursor-pointer ${
+                          handle === example
+                            ? "bg-primary text-primary-foreground border-primary font-semibold"
+                            : "bg-secondary/60 hover:bg-secondary text-muted-foreground hover:text-foreground border-border/60"
+                        }`}
+                      >
+                        @{example}
+                      </button>
+                    ))}
+                  </div>
+
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-[11px] text-muted-foreground">
-                      Your unique public link for receiving messages.
+                      Your username becomes your personal inbox link:{" "}
+                      <span className="font-mono text-foreground">
+                        tellza.me/u/{handle || "yourname"}
+                      </span>
                     </p>
                     {handleStatus === "checking" && (
                       <span className="text-[11px] text-muted-foreground font-mono shrink-0">Checking...</span>
