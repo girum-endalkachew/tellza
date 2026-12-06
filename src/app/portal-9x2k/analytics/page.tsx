@@ -17,6 +17,11 @@ import {
   Activity,
   Users,
   Compass,
+  Download,
+  Copy,
+  Check,
+  X,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ADMIN_API_PATH } from "@/lib/admin/constants";
@@ -74,6 +79,8 @@ export default function AdminAnalyticsPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [timeRange, setTimeRange] = useState<"24h" | "7d" | "30d">("7d");
   const [hoveredBarIndex, setHoveredBarIndex] = useState<number | null>(null);
+  const [showRecapModal, setShowRecapModal] = useState(false);
+  const [copiedRecap, setCopiedRecap] = useState(false);
 
   const fetchAnalytics = async () => {
     try {
@@ -145,6 +152,16 @@ export default function AdminAnalyticsPage() {
               </button>
             ))}
           </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowRecapModal(true)}
+            className="rounded-xl text-xs gap-1.5 bg-primary/10 text-primary border-primary/25 hover:bg-primary/20 cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Recap Card</span>
+          </Button>
 
           <Button
             variant="outline"
@@ -522,6 +539,193 @@ export default function AdminAnalyticsPage() {
           </div>
         </div>
       </div>
+
+      {/* Weekly Recap / Milestone Card Generator Modal */}
+      <AnimatePresence>
+        {showRecapModal && (
+          <div
+            onClick={() => setShowRecapModal(false)}
+            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 12 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-card border border-border rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-4 my-6"
+            >
+              <div className="flex items-center justify-between border-b border-border/50 pb-3">
+                <div>
+                  <h3 className="text-sm font-bold text-foreground">Weekly Recap Card</h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    Live milestone card for {timeRange === "24h" ? "Today" : timeRange === "7d" ? "This Week" : "This Month"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowRecapModal(false)}
+                  className="p-1.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Live Preview Card */}
+              <div
+                className="w-full aspect-[4/5] rounded-2xl p-6 flex flex-col justify-between text-white shadow-xl relative overflow-hidden select-none"
+                style={{
+                  background: "linear-gradient(155deg, #2b6cb0 0%, #1e4d6b 45%, #166534 80%, #052e16 100%)",
+                }}
+              >
+                <div className="flex items-center justify-between text-[11px] font-semibold tracking-tight text-white/90">
+                  <span>#tellza</span>
+                  <span>Your Space. Your Rules.</span>
+                </div>
+
+                <div className="space-y-4 my-auto">
+                  <div className="text-xs font-bold uppercase tracking-widest text-white/80">
+                    {timeRange === "24h" ? "TODAY" : timeRange === "7d" ? "THIS WEEK" : "THIS MONTH"}
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="flex items-baseline gap-3">
+                      <span className="text-4xl font-black tracking-tight">
+                        {(data?.summary.totalVisitors ?? 0).toLocaleString()}
+                      </span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-white/85">
+                        VISITORS
+                      </span>
+                    </div>
+
+                    <div className="flex items-baseline gap-3">
+                      <span className="text-4xl font-black tracking-tight">
+                        {(data?.summary.totalMessages ?? 0).toLocaleString()}
+                      </span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-white/85">
+                        MESSAGES DELIVERED
+                      </span>
+                    </div>
+
+                    <div className="flex items-baseline gap-3">
+                      <span className="text-4xl font-black tracking-tight">
+                        {(data?.summary.totalSpaces ?? 0).toLocaleString()}
+                      </span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-white/85">
+                        INBOXES CREATED
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-center space-y-1 pt-2 border-t border-white/15">
+                  <div className="text-sm font-black tracking-tight uppercase">
+                    SAY IT. STAY UNKNOWN.
+                  </div>
+                  <div className="text-[11px] font-mono text-white/80">
+                    tellza.vercel.app
+                  </div>
+                </div>
+              </div>
+
+              {/* Export Actions */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <Button
+                  onClick={() => {
+                    const width = 1080;
+                    const height = 1350;
+                    const canvas = document.createElement("canvas");
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext("2d");
+                    if (!ctx) return;
+
+                    const grad = ctx.createLinearGradient(0, 0, width, height);
+                    grad.addColorStop(0, "#2b6cb0");
+                    grad.addColorStop(0.45, "#1e4d6b");
+                    grad.addColorStop(0.8, "#166534");
+                    grad.addColorStop(1, "#052e16");
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, 0, width, height);
+
+                    const fontSans = "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+                    ctx.fillStyle = "rgba(255,255,255,0.9)";
+                    ctx.font = `600 32px ${fontSans}`;
+                    ctx.textAlign = "left";
+                    ctx.fillText("#tellza", 72, 92);
+                    ctx.textAlign = "right";
+                    ctx.fillText("Your Space. Your Rules.", width - 72, 92);
+
+                    const label = timeRange === "24h" ? "TODAY" : timeRange === "7d" ? "THIS WEEK" : "THIS MONTH";
+                    ctx.textAlign = "left";
+                    ctx.fillStyle = "rgba(255,255,255,0.85)";
+                    ctx.font = `700 36px ${fontSans}`;
+                    ctx.fillText(label, 72, 340);
+
+                    const rows = [
+                      { val: (data?.summary.totalVisitors ?? 0).toLocaleString(), lbl: "VISITORS" },
+                      { val: (data?.summary.totalMessages ?? 0).toLocaleString(), lbl: "MESSAGES DELIVERED" },
+                      { val: (data?.summary.totalSpaces ?? 0).toLocaleString(), lbl: "INBOXES CREATED" },
+                    ];
+                    let y = 470;
+                    for (const row of rows) {
+                      ctx.fillStyle = "#ffffff";
+                      ctx.font = `900 108px ${fontSans}`;
+                      ctx.fillText(row.val, 72, y);
+                      const numW = ctx.measureText(row.val).width;
+                      ctx.fillStyle = "rgba(255,255,255,0.85)";
+                      ctx.font = `700 34px ${fontSans}`;
+                      ctx.fillText(row.lbl, 72 + numW + 28, y - 16);
+                      y += 165;
+                    }
+
+                    ctx.textAlign = "center";
+                    ctx.fillStyle = "#ffffff";
+                    ctx.font = `900 44px ${fontSans}`;
+                    ctx.fillText("SAY IT. STAY UNKNOWN.", width / 2, height - 130);
+                    ctx.fillStyle = "rgba(255,255,255,0.82)";
+                    ctx.font = `500 30px ${fontSans}`;
+                    ctx.fillText("tellza.vercel.app", width / 2, height - 76);
+
+                    canvas.toBlob((blob) => {
+                      if (!blob) return;
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = `tellza-recap-${timeRange}-${Date.now()}.png`;
+                      document.body.appendChild(a);
+                      a.click();
+                      document.body.removeChild(a);
+                      URL.revokeObjectURL(url);
+                    });
+                  }}
+                  className="rounded-xl h-10 text-xs font-semibold gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download PNG</span>
+                </Button>
+
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    const summaryText = `#tellza (${timeRange.toUpperCase()})\n• ${(data?.summary.totalVisitors ?? 0).toLocaleString()} Visitors\n• ${(data?.summary.totalMessages ?? 0).toLocaleString()} Messages Delivered\n• ${(data?.summary.totalSpaces ?? 0).toLocaleString()} Inboxes Created\n\nSAY IT. STAY UNKNOWN.\ntellza.vercel.app`;
+                    navigator.clipboard.writeText(summaryText);
+                    setCopiedRecap(true);
+                    setTimeout(() => setCopiedRecap(false), 2000);
+                  }}
+                  className="rounded-xl h-10 text-xs font-semibold gap-1.5 cursor-pointer"
+                >
+                  {copiedRecap ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-500" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )}
+                  <span>{copiedRecap ? "Copied Text!" : "Copy Caption"}</span>
+                </Button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
